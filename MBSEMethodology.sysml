@@ -220,6 +220,10 @@ library package MBSEMethodology {
             doc /* The tools that facilitate the behavior. */
         }
 
+        view views[*] {
+            doc /* The views associated with the behavior. */
+        }
+
         action subbehavior[0..*] : MethodologyBehavior :>> subactions {
             doc /* The processes and methods the behavior is composed of. */
         }

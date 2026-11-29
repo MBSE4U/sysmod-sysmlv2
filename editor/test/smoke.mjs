@@ -407,7 +407,7 @@ check("SYSMOD Delivery Drone example: no roles or products from the forks and pe
     const drone = load(names.map(n => ({ name: `DeliveryDroneSystem${n}.sysml`, content: read(`examples/DeliveryDroneSystem${n}.sysml`) })));
     // SYSMODDefaultProcess distributes the output products with forks (e.g. forkSpecifySystem::in_systemSpecificationProduct):
     // their pins are no products, and the performers of the process (e.g. SYSMODDefaultProcess::systemArchitect) no roles.
-    const leaked = list => list.filter(e => e.id.startsWith("SYSMODProcesses::SYSMODDefaultProcess::")).map(e => e.id);
+    const leaked = list => list.filter(e => e.id.startsWith("SYSMODMethodology::SYSMODDefaultProcess::")).map(e => e.id);
     assert.deepEqual(leaked(drone.model.artifacts), [], "products of the library process");
     assert.deepEqual(leaked(drone.model.roles), [], "roles of the library process");
 });
@@ -445,8 +445,8 @@ check("overview for management: stages, sub-projects, on demand, who does what, 
     assert.deepEqual(deliverable("Trade study report").producedBy.map(s => s.title), ["Specify trade study"]);
     assert.ok(o.roles.some(r => r.label === "System analyst" && !r.staffed), "roles of the methodology without a role in the environment");
     // The library process without an environment: the declared performer types.
-    const library = buildFromAnalysis(analyzeWith(engine, libraries, { libraryNames, browseLibraries: ["SYSMODProcesses.sysml"], ...ANALYSIS_OPTIONS }), libraries, { libraryNames }).model;
-    const lo = buildOverview(library, library.get("SYSMODProcesses::SYSMODDefaultProcess"));
+    const library = buildFromAnalysis(analyzeWith(engine, libraries, { libraryNames, browseLibraries: ["SYSMODMethodology.sysml"], ...ANALYSIS_OPTIONS }), libraries, { libraryNames }).model;
+    const lo = buildOverview(library, library.get("SYSMODMethodology::SYSMODDefaultProcess"));
     assert.equal(lo.environmentId, null);
     assert.equal(lo.stages.length, 13);
     assert.deepEqual(lo.stages[0].leads.map(p => p.label), ["Project manager"]);

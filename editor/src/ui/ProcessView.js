@@ -114,7 +114,7 @@ export class ProcessView extends EventTarget {
         if (!isBehavior(process)) process = candidates.find(p => !p.library) || candidates[0] || null;
         if (!process) {
             this.root.innerHTML = `<div class="fv-empty"><p>No process with steps yet.</p>
-                <p>Open a document with processes, e.g. <strong>SYSMODProcesses.sysml</strong> or <strong>ISO15288Processes.sysml</strong> in the Documents panel, or an example.</p></div>`;
+                <p>Open a document with processes, e.g. <strong>SYSMODMethodology.sysml</strong> or <strong>ISO15288Processes.sysml</strong> in the Documents panel, or an example.</p></div>`;
             return;
         }
         this.overview = null;

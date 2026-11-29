@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1000" height="360" viewBox="0 0 1000 360" font-family="Segoe UI, Helvetica, Arial, sans-serif">
-  <!-- Rendering of DD::PRJ::verificationMatrixView : SYSMODViews::VerificationMatrixView (render asElementTable).
+  <!-- Rendering of DD::PRJ::verificationMatrixView : SYSMODMethodology::ViewDefinitions::VerificationMatrixView (render asElementTable).
        Exposed: DD_SPECIFICATION::Requirements::** and DD::PRJ::deliveryDroneVerificationContext (hypothetical view usage; not yet declared in the project),
        filtered by @SysML::VerificationCaseUsage or @SysML::RequirementUsage or @ExtendedRequirementMetadata.
        Rows are the two leaf system requirements; the only verification case in the model is maxPayloadTest : MaxPayloadTest, specified in DD_SPECIFICATION::Verification and bound in the verification context.

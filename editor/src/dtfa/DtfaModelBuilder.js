@@ -351,7 +351,7 @@ export function buildDtfaModel(symbols, { documentOf = () => "", truncated = fal
     }
 
     // The products of parameters that are declared in a library document the engine did not browse (e.g. the products of
-    // SYSMODProcesses in a project document): products from their general type info, so that the views can show them.
+    // SYSMODMethodology in a project document): products from their general type info, so that the views can show them.
     for (const element of [...model.elements.values()]) {
         if (!(element instanceof Method || element instanceof Process)) continue;
         for (const feature of [...element.inputFeatures, ...element.outputFeatures]) {

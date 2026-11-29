@@ -35,7 +35,7 @@ export const config = {
     // from the repository root), then the GitHub copy.
     libraries: [
         "MBSEMethodology.sysml", "DTFA.sysml", "ISO15288Processes.sysml", "SYSMODBase.sysml", "SYSMOD.sysml",
-        "SYSMODProcesses.sysml", "SYSMOD4AI.sysml", "SYSMODRequirementsBoilerPlates.sysml", "SYSMODViews.sysml",
+        "SYSMODMethodology.sysml", "SYSMOD4AI.sysml", "SYSMODRequirementsBoilerPlates.sysml",
     ].map(name => ({ name, urls: [`../${name}`, `https://cdn.jsdelivr.net/gh/MBSE4U/sysmod-sysmlv2@main/${name}`] })),
 
     // Examples of this repository, opened from the "Examples" menu.

@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1000" height="480" viewBox="0 0 1000 480" font-family="Segoe UI, Helvetica, Arial, sans-serif">
-  <!-- Rendering of DD::PRJ::projectCoverView : SYSMODViews::ProjectView (render asTreeDiagram).
+  <!-- Rendering of DD::PRJ::projectCoverView : SYSMODMethodology::ViewDefinitions::ProjectView (render asTreeDiagram).
        Exposed: DD::PRJ ('Delivery Drone Project') via "expose this" (inherited from SYSMOD::Project), filtered by @ProjectMetadata.
        Shows the project with its purpose, projectOwner, and subProjects as an owned-membership tree.
        Illustrative example. -->

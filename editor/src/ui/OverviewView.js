@@ -91,7 +91,7 @@ export class OverviewView extends EventTarget {
         const process = this.processFor(state);
         if (!process) {
             this.root.innerHTML = `<div class="fv-empty"><p>No process with steps yet.</p>
-                <p>Open an example, e.g. the SYSMOD Delivery Drone project, or the library <strong>SYSMODProcesses.sysml</strong> in the Libraries panel.</p></div>`;
+                <p>Open an example, e.g. the SYSMOD Delivery Drone project, or the library <strong>SYSMODMethodology.sysml</strong> in the Libraries panel.</p></div>`;
             return;
         }
         this.processId = process.id;

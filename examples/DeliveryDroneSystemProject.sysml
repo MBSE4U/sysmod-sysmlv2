@@ -25,7 +25,7 @@ package <DD> DeliveryDrone {
      */
 
     private import SYSMOD::*;
-    private import SYSMODProcesses::*;
+    private import SYSMODMethodology::*;
     private import RequirementDerivation::*;
 
     occurrence def <DDMBSEEnvironment> 'Delivery Drone MBSE Environment' :> MBSEMethodology::MBSEEnvironment {
@@ -48,7 +48,7 @@ package <DD> DeliveryDrone {
             //
             // Process Status
             //
-            action SYSMODDefaultProcess : SYSMODProcesses::SYSMODDefaultProcess :> processes {
+            action SYSMODDefaultProcess : SYSMODMethodology::SYSMODDefaultProcess :> processes {
                 doc
                 /* The status of the SYSMOD steps in the Delivery Drone project. The project redefines the
                 * steps of the default process and sets their @StepStatus. The SYSMOD Map reads it with
@@ -320,7 +320,6 @@ package <DD> DeliveryDrone {
         //
         // Views
         //
-        private import SYSMODViews::*;
 
         view projectCoverView : ViewDefinitions::ProjectView { 
             doc

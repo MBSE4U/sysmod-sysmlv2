@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1000" height="540" viewBox="0 0 1000 540" font-family="Segoe UI, Helvetica, Arial, sans-serif">
-  <!-- Rendering of DD::PRJ::problemStatementView : SYSMODViews::ProblemStatementView (render asTreeDiagram).
+  <!-- Rendering of DD::PRJ::problemStatementView : SYSMODMethodology::ViewDefinitions::ProblemStatementView (render asTreeDiagram).
        Exposed: DD::PRJ::problemStatement (view usage inherited from SYSMOD::Project), filtered by
        @SysML::ConcernUsage and name == "problemStatement". Shown with its subject (brownfield system)
        and stakeholder (project owner) as owned members. Illustrative example. -->

@@ -242,7 +242,7 @@ export class ElementsView extends EventTarget {
             roles: () => model.inScope(model.roles, environmentId),
             tools: () => model.inScope(model.tools, environmentId),
             // All products: those of the environment and its methodology first, then those of the libraries
-            // (e.g. SYSMODProcesses::Products::SystemSpecification), so that new inputs and outputs can be chosen.
+            // (e.g. SYSMODMethodology::Products::SystemSpecification), so that new inputs and outputs can be chosen.
             products: () => {
                 const used = [...model.inScope(model.artifacts, environmentId), ...c.behaviors.flatMap(b => [...c.inputsOf(b), ...c.outputsOf(b)])].filter(Boolean);
                 const byName = (a, b) => a.name.localeCompare(b.name);

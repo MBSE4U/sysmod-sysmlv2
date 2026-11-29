@@ -264,10 +264,10 @@ library package SYSMOD {
         // 
         // SYSMOD Processes
         //
-        action defaultProcess : SYSMODProcesses::SYSMODDefaultProcess {
+        action defaultProcess : SYSMODMethodology::SYSMODDefaultProcess {
             doc
             /* The SYSMOD process performed by the project. It defaults to SYSMODDefaultProcess and can be redefined with a specialization of it to tailor the process. */
-            in item projectDescription = new SYSMODProcesses::Products::ProjectDescription(
+            in item projectDescription = new SYSMODMethodology::Products::ProjectDescription(
                 projectPurpose = Project::purpose,
                 projectScope = Project::scope,
                 projectOwnerName = Project::projectOwner.name);

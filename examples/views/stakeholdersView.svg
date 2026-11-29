@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1000" height="394" viewBox="0 0 1000 394" font-family="Segoe UI, Helvetica, Arial, sans-serif">
-  <!-- Rendering of DD::PRJ::stakeholdersView : SYSMODViews::StakeholdersView (render asElementTable).
+  <!-- Rendering of DD::PRJ::stakeholdersView : SYSMODMethodology::ViewDefinitions::StakeholdersView (render asElementTable).
        Exposed (assumed usage, not in the model): DD::PRJ::projectStakeholders, filtered by @StakeholderMetadata,
        i.e., johnFinch (projectOwner), logisticCompany, droneOperator, recipient, regulator, and flightTestTeam.
        One row per stakeholder; attention = risk * effort with the LevelKind values. Illustrative example. -->

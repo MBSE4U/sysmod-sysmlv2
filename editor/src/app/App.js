@@ -1151,7 +1151,7 @@ export class App {
         const element = model.get(id);
         if (!element) return id;
         const last = k => String(k).split("::").pop().replace(/^'|'$/g, "");
-        // A library element, e.g. SYSMODProcesses::Products::SystemSpecification, is not necessarily imported by name.
+        // A library element, e.g. SYSMODMethodology::Products::SystemSpecification, is not necessarily imported by name.
         if (element.library) return id;
         const clash = [...model.elements.keys(), ...Object.keys(model.generals || {})].some(k => k !== id && last(k) === element.name);
         return clash ? id : quoteName(element.name);

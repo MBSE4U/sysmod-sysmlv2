@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1000" height="380" viewBox="0 0 1000 380" font-family="Segoe UI, Helvetica, Arial, sans-serif">
-  <!-- Rendering of DD::PRJ::tradeStudyView : SYSMODViews::TradeStudyView (render asElementTable).
+  <!-- Rendering of DD::PRJ::tradeStudyView : SYSMODMethodology::ViewDefinitions::TradeStudyView (render asElementTable).
        Exposed: DD::PRJ::chargingConceptStudy, filtered by @SysML::AnalysisCaseUsage or @SysML::ReferenceUsage
        or @SysML::ConcernUsage or @SysML::AttributeUsage.
        Rows are the alternatives (subject alternatives), columns the criteria (systemObjectives) with their weights,

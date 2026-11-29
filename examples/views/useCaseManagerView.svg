@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1000" height="640" viewBox="0 0 1000 640" font-family="Segoe UI, Helvetica, Arial, sans-serif">
-  <!-- Rendering of DD::PRJ::useCaseManagerView : SYSMODViews::AIUseCase4ManagersView (render as4Managers).
+  <!-- Rendering of DD::PRJ::useCaseManagerView : SYSMODMethodology::ViewDefinitions::AIUseCase4ManagersView (render as4Managers).
        Exposed: DD_SPECIFICATION::UseCases::*, filtered by @SysML::UseCaseDefinition.
        A single 16:9 management slide generated from the create_prompt of as4Managers; same content as useCaseManagerView.html.
        Illustrative example of an AI rendering. -->

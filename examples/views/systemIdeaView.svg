@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1000" height="520" viewBox="0 0 1000 520" font-family="Segoe UI, Helvetica, Arial, sans-serif">
-  <!-- Rendering of DD::PRJ::systemIdeaView : SYSMODViews::SystemIdeaView (render asInterconnectionDiagram).
+  <!-- Rendering of DD::PRJ::systemIdeaView : SYSMODMethodology::ViewDefinitions::SystemIdeaView (render asInterconnectionDiagram).
        Exposed: PRJ::deliveryDroneSystemIdeaContext::** and PRJ::deliveryDroneSystemIdeaContextImpl::**
        (hypothetical view usage, not yet in the model). Shown as one diagram of the white box context
        DD_SYSTEMIDEA::DeliveryDroneSystemIdeaContextImpl: boundary, actors, and interfaces are unchanged

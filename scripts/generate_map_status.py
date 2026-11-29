@@ -5,10 +5,10 @@ The JSON file is read-only: it is fully regenerated from the SysML v2 sources
 each time the library or the examples change. Do not edit it by hand.
 
 Sources:
-  SYSMOD.sysml        the steps of SYSMODDefaultProcess (action usages annotated with @StepStatus),
+  SYSMODMethodology.sysml the steps of SYSMODDefaultProcess (action usages annotated with @StepStatus),
                       the literals of StepStatusKind, and the defaults of the StepStatus metadata
   examples/*.sysml    the #project occurrence defs; a project sets the status of a step by
-                      redefining it in its default process (with SYSMOD::SYSMODProcesses::* imported):
+                      redefining it in its default process (with SYSMODMethodology::* imported):
 
                         action :>> defaultProcess {
                             action :>> describeSystemIdea { @StepStatus { status = StepStatusKind::done; percentage = 1.0 as Percentage; } }
@@ -45,6 +45,7 @@ from generate_views_doc import (  # noqa: E402  (reuse the minimal SysML v2 pars
     EXAMPLES_DIR,
     ROOT,
     SYSMOD_FILE,
+    VIEWS_FILE,
     declared,
     find_package,
     library_version,
@@ -64,14 +65,14 @@ def warn(message):
 
 
 def is_step_status(element):
-    """True for a metadata usage '@StepStatus' or '@SYSMODProcesses::StepStatus'."""
+    """True for a metadata usage '@StepStatus' or '@SYSMODMethodology::StepStatus'."""
     words = element.words
     return len(words) >= 2 and words[0] == "@" and short(words[1]) == "StepStatus"
 
 
 def read_library(sysmod_elements):
     """The steps of the default process in order, the status literals, and the metadata defaults."""
-    processes = find_package(sysmod_elements, "SYSMODProcesses")
+    processes = find_package(sysmod_elements, "SYSMODMethodology")
 
     default_process = next(
         (e for e in walk(processes.children) if declared(e, "action", "def") == "SYSMODDefaultProcess"), None)
@@ -162,7 +163,7 @@ def read_project_status(project, steps, literals, defaults, file_label):
 
 
 def generate():
-    _, sysmod_elements = parse(SYSMOD_FILE)
+    _, sysmod_elements = parse(VIEWS_FILE)  # SYSMODMethodology.sysml
     steps, literals, defaults = read_library(sysmod_elements)
     if not steps:
         raise SystemExit("error: no steps with @StepStatus found in SYSMODDefaultProcess")

@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1000" height="640" viewBox="0 0 1000 640" font-family="Segoe UI, Helvetica, Arial, sans-serif">
-  <!-- Rendering of DD::PRJ::sysmodMapView : SYSMODViews::SYSMODMapView (render asSYSMODMap).
+  <!-- Rendering of DD::PRJ::sysmodMapView : SYSMODMethodology::ViewDefinitions::SYSMODMapView (render asSYSMODMap).
        Exposed: DD::PRJ ('Delivery Drone Project') via "expose this", filtered by @ProjectMetadata (inherited from ProjectView).
        Rows A concerns, B black box, C white box; columns 1 brownfield to 7 verification and validation.
        Cell status from the @StepStatus of the steps of the project's defaultProcess (examples/views/sysmodMapStatus.json).

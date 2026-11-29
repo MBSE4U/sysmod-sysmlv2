@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""Generate SYSMODViews.md from the SYSMODViews library.
+"""Generate SYSMODViews.md from the views of the SYSMODMethodology library.
 
 The Markdown file is read-only: it is fully regenerated from the SysML v2 sources
 each time the library changes. Do not edit it by hand.
 
 Sources:
-  SYSMOD15288.sysml   ISO 15288 processes (ISO15288Processes) with their stakeholders and concerns
-  SYSMODViews.sysml   viewpoints, views
-  SYSMOD.sysml        SYSMOD process steps refining the ISO 15288 processes
+  ISO15288Processes.sysml ISO 15288 processes (ISO15288Processes) with their stakeholders and concerns
+  SYSMODMethodology.sysml SYSMOD process steps refining the ISO 15288 processes, viewpoints, views
+  SYSMOD.sysml        the SYSMOD Project with its features (artifacts)
   examples/*.sysml    view usages of the #project occurrence defs, linking the SYSMOD steps to the views
-  examples/views/     example SVG renderings; the first 'SYSMODViews::<ViewDef>' in a file names its view
+  examples/views/     example SVG renderings; the first 'SYSMODMethodology::ViewDefinitions::<ViewDef>' in a file names its view
 
 Traceability:
   process    <- stakeholder   "(ISO/IEC/IEEE 15288 <process names> process[es])" in the stakeholder doc
@@ -18,7 +18,7 @@ Traceability:
   viewpoint  <- view          satisfy requirement features of the view def (including inherited ones)
 
 View dependencies (correspondences between the views, chapter 6):
-  view       -> artifact      #viewedArtifact dependencies in SYSMODViews.sysml (inherited if not declared)
+  view       -> artifact      #viewedArtifact dependencies in SYSMODMethodology.sysml (inherited if not declared)
   artifact   -> artifact      builds on: inputs of the SYSMOD step (or of its nested action) creating the artifact,
                               i.e., the flows and bindings of SYSMODDefaultProcess and the step parameters in SYSMOD.sysml
                               traces to: relationships of the Project features in SYSMOD.sysml
@@ -38,9 +38,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-VIEWS_FILE = ROOT / "SYSMODViews.sysml"
+VIEWS_FILE = ROOT / "SYSMODMethodology.sysml"
 SYSMOD_FILE = ROOT / "SYSMOD.sysml"
-ISO15288_FILE = ROOT / "SYSMOD15288.sysml"
+ISO15288_FILE = ROOT / "ISO15288Processes.sysml"
 EXAMPLES_DIR = ROOT / "examples"
 RENDERED_VIEWS_DIR = EXAMPLES_DIR / "views"
 OUTPUT_FILE = ROOT / "SYSMODViews.md"
@@ -317,7 +317,7 @@ def read_processes(package, sysmod_elements):
         group = process.group or group
         process.group = group
 
-    steps = find_package(sysmod_elements, "SYSMODProcesses")
+    steps = find_package(sysmod_elements, "SYSMODMethodology")
     for element in steps.children:
         words = element.words
         if words[:3] == ["#", "refinement", "dependency"] and "to" in words:
@@ -512,7 +512,7 @@ def read_step_views(sysmod_elements, project_files, views):
     e.g., 'flow from describeProblemStatement.problemStatement to project.problemStatement'.
     'expose this' exposes the project itself, which the steps assigning project features set up.
     """
-    process_package = find_package(sysmod_elements, "SYSMODProcesses")
+    process_package = find_package(sysmod_elements, "SYSMODMethodology")
     step_types, producers = {}, {}
     for element in process_package.children:
         if declared(element, "action", "def") == "SYSMODDefaultProcess":
@@ -573,13 +573,13 @@ def subsetted_features(project, name):
 
 
 def find_examples(views):
-    """Example SVGs; the first 'SYSMODViews::<ViewDef>' in the file, e.g., in its header comment, names the view."""
+    """Example SVGs; the first 'SYSMODMethodology::ViewDefinitions::<ViewDef>' in the file, e.g., in its header comment, names the view."""
     if not RENDERED_VIEWS_DIR.is_dir():
         return
     for path in sorted(RENDERED_VIEWS_DIR.glob("*.svg")):
-        match = re.search(r"SYSMODViews::(\w+)", path.read_text(encoding="utf-8", errors="ignore"))
+        match = re.search(r"SYSMODMethodology::ViewDefinitions::(\w+)", path.read_text(encoding="utf-8", errors="ignore"))
         if not match:
-            warn(f"example {relpath(path)} does not name a SYSMODViews view")
+            warn(f"example {relpath(path)} does not name a SYSMODMethodology view")
         elif match.group(1) not in views:
             warn(f"example {relpath(path)}: unknown view {match.group(1)}")
         else:
@@ -638,7 +638,7 @@ def read_viewed_artifacts(library, views):
 
 def read_artifacts(sysmod_elements):
     """The artifacts (Project features) with the SYSMOD step creating them, the inputs of that step, and their relationships."""
-    package = find_package(sysmod_elements, "SYSMODProcesses")
+    package = find_package(sysmod_elements, "SYSMODMethodology")
     step_defs = {declared(e, "action", "def"): e for e in package.children if declared(e, "action", "def")}
     process = step_defs["SYSMODDefaultProcess"]
 
@@ -883,14 +883,14 @@ def render(version, processes, stakeholders, concerns, viewpoints, views, render
 
     w("<!--")
     w("  GENERATED FILE - DO NOT EDIT.")
-    w("  Generated from SYSMOD15288.sysml, SYSMODViews.sysml, and SYSMOD.sysml by scripts/generate_views_doc.py.")
+    w("  Generated from ISO15288Processes.sysml, SYSMODMethodology.sysml, and SYSMOD.sysml by scripts/generate_views_doc.py.")
     w("  Edit the library and rerun the script instead.")
     w("-->")
     w("")
     w("# SYSMOD Views")
     w("")
-    w(f"> This document is generated from the SYSMODViews library ({version}). It is read-only; "
-      "changes are made in [SYSMOD15288.sysml](SYSMOD15288.sysml) and [SYSMODViews.sysml](SYSMODViews.sysml) and the document is regenerated "
+    w(f"> This document is generated from the views of the SYSMODMethodology library ({version}). It is read-only; "
+      "changes are made in [ISO15288Processes.sysml](ISO15288Processes.sysml) and [SYSMODMethodology.sysml](SYSMODMethodology.sysml) and the document is regenerated "
       "with `python scripts/generate_views_doc.py`.")
     w("")
     w("The SYSMOD views follow ISO/IEC/IEEE 42010: stakeholders derived from the ISO/IEC/IEEE 15288 "
@@ -991,7 +991,7 @@ def render(version, processes, stakeholders, concerns, viewpoints, views, render
     # 4. Viewpoints
     w("## 4. Viewpoints")
     w("")
-    w("Viewpoints of the package `SYSMODViews::Viewpoints`. The stakeholders are the stakeholders of the framed concerns.")
+    w("Viewpoints of the package `SYSMODMethodology::Viewpoints`. The stakeholders are the stakeholders of the framed concerns.")
     w("")
     w("| Viewpoint | Concerns | Stakeholders | Views |")
     w("|---|---|---|---|")
@@ -1016,7 +1016,7 @@ def render(version, processes, stakeholders, concerns, viewpoints, views, render
     # 5. Views
     w("## 5. Views")
     w("")
-    w("View definitions of the SYSMODViews library with their backward traceability "
+    w("View definitions of the SYSMODMethodology library with their backward traceability "
       "view → viewpoint → concern → stakeholder → ISO 15288 process, and examples.")
     w("")
     w("| View | SYSMOD steps | Viewpoints | Concerns | Stakeholders |")
@@ -1109,9 +1109,9 @@ def render(version, processes, stakeholders, concerns, viewpoints, views, render
       "in the sense of ISO/IEC/IEEE 42010. They are not maintained by hand but derived from the library:")
     w("")
     w("- Each view definition names the Project features, i.e., the artifacts, that a conforming view shows "
-      "(`#viewedArtifact` dependencies in [SYSMODViews.sysml](SYSMODViews.sysml)).")
+      "(`#viewedArtifact` dependencies in [SYSMODMethodology.sysml](SYSMODMethodology.sysml)).")
     w("- **Builds on:** the SYSMOD step that creates the artifacts of a view reads artifacts that earlier steps "
-      "created (the inputs of the step or of its nested action in `SYSMOD::SYSMODProcesses`). "
+      "created (the inputs of the step or of its nested action in `SYSMODMethodology`). "
       "The view builds on the views showing these artifacts.")
     w("- **Traces to:** the Project relates its artifacts by model relationships, e.g., the specification context "
       "specializes the system idea context, the system requirements frame the stakeholder needs, and the product "
@@ -1213,9 +1213,10 @@ def library_version(elements):
 
 def generate():
     views_source, views_elements = parse(VIEWS_FILE)
-    _, sysmod_elements = parse(SYSMOD_FILE)
+    _, project_elements = parse(SYSMOD_FILE)
+    sysmod_elements = views_elements + project_elements  # steps (SYSMODMethodology) and Project features (SYSMOD)
     _, iso_elements = parse(ISO15288_FILE)
-    library = find_package(views_elements, "SYSMODViews")
+    library = find_package(views_elements, "SYSMODMethodology")
     iso = find_package(iso_elements, "ISO15288Processes")
 
     processes = read_processes(iso, sysmod_elements)

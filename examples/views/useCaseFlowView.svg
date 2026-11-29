@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1000" height="560" viewBox="0 0 1000 560" font-family="Segoe UI, Helvetica, Arial, sans-serif">
-  <!-- Rendering of DD::PRJ::useCaseFlowView : SYSMODViews::UseCaseFlowView (render inherited from StandardViewDefinitions::ActionFlowView).
+  <!-- Rendering of DD::PRJ::useCaseFlowView : SYSMODMethodology::ViewDefinitions::UseCaseFlowView (render inherited from StandardViewDefinitions::ActionFlowView).
        Exposed: DD_SPECIFICATION::UseCases::DeliverPackage (hypothetical view usage; not yet declared in the project).
        Shows the successions, the merge m1, the item flows from ucPlanDelivery.task, and the parameter bindings.
        Illustrative example; layout and notation details are hand-drawn. -->

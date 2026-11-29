@@ -75,6 +75,6 @@ package MicroStory_SupplierHandover {
             }
         }
 
-        view specificationTreeView : SYSMODViews::ViewDefinitions::SpecificationTreeView { expose this; }
+        view specificationTreeView : SYSMODMethodology::ViewDefinitions::SpecificationTreeView { expose this; }
     }
 }

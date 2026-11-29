@@ -44,7 +44,7 @@ export function plainSummary(doc, max = 220) {
     return sentence;
 }
 
-/** True if a product is a project, e.g. SYSMODProcesses::Products::Project or a product that specializes it. */
+/** True if a product is a project, e.g. SYSMODMethodology::Products::Project or a product that specializes it. */
 export function isProjectProduct(product) {
     return product instanceof Artifact && (product.name === "Project" || (product.typeIds || []).some(t => lastSegment(t) === "Project"));
 }

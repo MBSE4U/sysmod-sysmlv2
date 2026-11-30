@@ -5,8 +5,9 @@ The Markdown file is read-only: it is fully regenerated from the SysML v2 source
 each time the library changes. Do not edit it by hand.
 
 Sources:
-  ISO15288Processes.sysml ISO 15288 processes (ISO15288Processes) with their stakeholders and concerns
-  SYSMODMethodology.sysml SYSMOD process steps refining the ISO 15288 processes, viewpoints, views
+  SYSMODMethodology.sysml SYSMOD process steps refining the ISO 15288 processes, viewpoints, views (package
+                      SYSMODMethodology), and the ISO 15288 processes with their stakeholders and concerns
+                      (package ISO15288Processes)
   SYSMOD.sysml        the SYSMOD Project with its features (artifacts)
   examples/*.sysml    view usages of the #project occurrence defs, linking the SYSMOD steps to the views
   examples/views/     example SVG renderings; the first 'SYSMODMethodology::ViewDefinitions::<ViewDef>' in a file names its view
@@ -40,7 +41,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 VIEWS_FILE = ROOT / "SYSMODMethodology.sysml"
 SYSMOD_FILE = ROOT / "SYSMOD.sysml"
-ISO15288_FILE = ROOT / "ISO15288Processes.sysml"
 EXAMPLES_DIR = ROOT / "examples"
 RENDERED_VIEWS_DIR = EXAMPLES_DIR / "views"
 OUTPUT_FILE = ROOT / "SYSMODViews.md"
@@ -952,14 +952,14 @@ def render(version, processes, stakeholders, concerns, viewpoints, views, render
 
     w("<!--")
     w("  GENERATED FILE - DO NOT EDIT.")
-    w("  Generated from ISO15288Processes.sysml, SYSMODMethodology.sysml, and SYSMOD.sysml by scripts/generate_views_doc.py.")
+    w("  Generated from SYSMODMethodology.sysml and SYSMOD.sysml by scripts/generate_views_doc.py.")
     w("  Edit the library and rerun the script instead.")
     w("-->")
     w("")
     w("# SYSMOD Views")
     w("")
     w(f"> This document is generated from the views of the SYSMODMethodology library ({version}). It is read-only; "
-      "changes are made in [ISO15288Processes.sysml](ISO15288Processes.sysml) and [SYSMODMethodology.sysml](SYSMODMethodology.sysml) and the document is regenerated "
+      "changes are made in [SYSMODMethodology.sysml](SYSMODMethodology.sysml) and the document is regenerated "
       "with `python scripts/generate_views_doc.py`.")
     w("")
     w("The SYSMOD views follow ISO/IEC/IEEE 42010: stakeholders derived from the ISO/IEC/IEEE 15288 "
@@ -1284,9 +1284,8 @@ def generate():
     views_source, views_elements = parse(VIEWS_FILE)
     _, project_elements = parse(SYSMOD_FILE)
     sysmod_elements = views_elements + project_elements  # steps (SYSMODMethodology) and Project features (SYSMOD)
-    _, iso_elements = parse(ISO15288_FILE)
     library = find_package(views_elements, "SYSMODMethodology")
-    iso = find_package(iso_elements, "ISO15288Processes")
+    iso = find_package(views_elements, "ISO15288Processes")  # second library package of SYSMODMethodology.sysml
 
     processes = read_processes(iso, sysmod_elements)
     stakeholders = read_stakeholders(find_package(iso.children, "Stakeholders"), processes)

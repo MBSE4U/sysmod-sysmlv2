@@ -30,11 +30,12 @@ export const config = {
         ],
     },
 
-    // The libraries are parsed together with the user's documents: MBSEMethodology, the DTFA extension and SYSMOD.
+    // The libraries are parsed together with the user's documents: MBSEMethodology, the DTFA extension and SYSMOD
+    // (SYSMODMethodology.sysml also contains the library package ISO15288Processes).
     // Each library is loaded from the first URL that works: the copy in this repository (when the editor is served
     // from the repository root), then the GitHub copy.
     libraries: [
-        "MBSEMethodology.sysml", "DTFA.sysml", "ISO15288Processes.sysml", "SYSMODBase.sysml", "SYSMOD.sysml",
+        "MBSEMethodology.sysml", "DTFA.sysml", "SYSMOD.sysml",
         "SYSMODMethodology.sysml", "SYSMOD4AI.sysml", "SYSMODRequirementsBoilerPlates.sysml",
     ].map(name => ({ name, urls: [`../${name}`, `https://cdn.jsdelivr.net/gh/MBSE4U/sysmod-sysmlv2@main/${name}`] })),
 

@@ -456,13 +456,13 @@ check("overview for management: stages, sub-projects, on demand, who does what, 
 check("editing the libraries: a model edit of a library element changes the library document", () => {
     const docs = libraries.map(l => ({ ...l }));
     const text = name => docs.find(d => d.name === name).content;
-    const analyzed = () => buildFromAnalysis(analyzeWith(engine, docs, { libraryNames, browseLibraries: ["ISO15288Processes.sysml"], ...ANALYSIS_OPTIONS }), docs, { libraryNames });
+    const analyzed = () => buildFromAnalysis(analyzeWith(engine, docs, { libraryNames, browseLibraries: ["SYSMODMethodology.sysml"], ...ANALYSIS_OPTIONS }), docs, { libraryNames });
     const before = analyzed();
     const id = "ISO15288Processes::Stakeholders::SystemArchitect";
     assert.ok(before.model.get(id) && before.model.get(id).library, "a library element");
     const edits = new TextModelEditor({ locate: before.locate, documentText: text }).setDoc(id, "Improved in the editor.");
-    assert.deepEqual([...new Set(edits.map(e => e.document))], ["ISO15288Processes.sysml"]);
-    const target = docs.find(d => d.name === "ISO15288Processes.sysml");
+    assert.deepEqual([...new Set(edits.map(e => e.document))], ["SYSMODMethodology.sysml"]);
+    const target = docs.find(d => d.name === "SYSMODMethodology.sysml");
     target.content = applyEditsToText(target.content, edits);
     const after = analyzed();
     assert.deepEqual(errorsOf(after), []);

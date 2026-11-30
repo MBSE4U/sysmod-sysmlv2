@@ -4,7 +4,7 @@
     "SYSMOD4AI": "SYSMOD4AI.sysml",
     "SYSMODRequirementsBoilerplates": "SYSMODRequirementsBoilerPlates.sysml",
     "SYSMODMethodology": "SYSMODMethodology.sysml",
-    "ISO15288Processes": "SYSMOD15288.sysml",
+    "ISO15288Processes": "SYSMODMethodology.sysml",
     "MBSEMethodology": "MBSEMethodology.sysml",
     "DTFA": "DTFA.sysml"
   },
@@ -24,10 +24,6 @@
       "algorithm": "NONE"
     },
     "SYSMODMethodology.sysml": {
-      "value": "",
-      "algorithm": "NONE"
-    },
-    "SYSMOD15288.sysml": {
       "value": "",
       "algorithm": "NONE"
     },

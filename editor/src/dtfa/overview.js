@@ -4,7 +4,7 @@
 //
 // Pure functions on the domain model (no DOM), shared by the Overview and the Processes view and tested in Node.
 
-import { Process, Method, Artifact } from "./model.js";
+import { Process, Method, Artifact, Role } from "./model.js";
 
 const isBehavior = e => e instanceof Process || e instanceof Method;
 const lastSegment = id => String(id || "").split("::").pop();
@@ -169,6 +169,23 @@ export function buildOverview(model, process) {
         if (!roles.some(r => r.key === p.key || r.label === p.label)) roles.push(p);
     }
 
+    // The organization units of the people (MBSEMethodology::OrgUnit::assignedRoles), and the roles grouped by unit in
+    // the order of the organization (a role in several units goes with the first one); roles without a unit come last.
+    const unitsOf = p => (environmentId && p.id && model.get(p.id) instanceof Role
+        ? model.unitsOfRole(p.id, environmentId).map(u => ({ id: u.id, label: humanize(u.name) })) : []);
+    for (const stage of all) for (const p of [...stage.leads, ...stage.supports]) p.units = unitsOf(p);
+    for (const r of roles) r.units = unitsOf(r);
+    const roleGroups = [];
+    if (roles.some(r => r.units.length)) {
+        for (const unit of model.orgUnitsOf(environmentId)) {
+            const members = roles.filter(r => r.units.length && r.units[0].id === unit.id);
+            if (members.length) roleGroups.push({ unit: { id: unit.id, label: humanize(unit.name) }, roles: members });
+        }
+        const without = roles.filter(r => !r.units.length);
+        if (without.length) roleGroups.push({ unit: null, roles: without });
+        roles.splice(0, roles.length, ...roleGroups.flatMap(g => g.roles));
+    }
+
     // The projects that a stage hands over to sub-projects are the sub-projects, not the project itself.
     const subProjects = subProjectSpan(stages);
     if (subProjects) for (const p of subProjects.products) { p.label = "Sub-project"; p.subProject = true; }
@@ -195,7 +212,7 @@ export function buildOverview(model, process) {
         process, environmentId,
         title: humanize(process.name),
         summary: plainSummary(processDoc, 320),
-        stages, onDemand, roles, deliverables, subProjects,
+        stages, onDemand, roles, roleGroups, deliverables, subProjects,
     };
 }
 

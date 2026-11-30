@@ -2060,6 +2060,11 @@ body.resizing { cursor: col-resize; user-select: none; }
 .oc-role:hover { border-color: var(--accent); color: var(--accent); }
 .oc-reports { font-size: 11px; color: var(--muted); border: 1px dashed var(--line); border-radius: 4px; padding: 0 6px; }
 .oc-unassigned { margin: 28px auto 0; max-width: 760px; text-align: center; font-size: 12.5px; }
+/* Overview: the organization units of the people */
+.ov-unit { display: block; font-size: 10.5px; color: var(--muted); line-height: 1.2; }
+.ov-raci thead .ov-unit-head { text-align: center; font-size: 11.5px; text-transform: uppercase; letter-spacing: .03em; color: var(--accent); border-bottom: 2px solid color-mix(in srgb, var(--accent) 35%, transparent); }
+.ov-raci thead .ov-unit-head.ov-no-unit { color: var(--muted); border-bottom-color: var(--line); }
+.ov-raci .ov-group-start { border-left: 2px solid var(--line); }
 
     </style>
     
@@ -8304,7 +8309,7 @@ const __module23 = (() => {
 //
 // Pure functions on the domain model (no DOM), shared by the Overview and the Processes view and tested in Node.
 
-const { Process, Method, Artifact } = __module3;
+const { Process, Method, Artifact, Role } = __module3;
 
 const isBehavior = e => e instanceof Process || e instanceof Method;
 const lastSegment = id => String(id || "").split("::").pop();
@@ -8469,6 +8474,23 @@ function buildOverview(model, process) {
         if (!roles.some(r => r.key === p.key || r.label === p.label)) roles.push(p);
     }
 
+    // The organization units of the people (MBSEMethodology::OrgUnit::assignedRoles), and the roles grouped by unit in
+    // the order of the organization (a role in several units goes with the first one); roles without a unit come last.
+    const unitsOf = p => (environmentId && p.id && model.get(p.id) instanceof Role
+        ? model.unitsOfRole(p.id, environmentId).map(u => ({ id: u.id, label: humanize(u.name) })) : []);
+    for (const stage of all) for (const p of [...stage.leads, ...stage.supports]) p.units = unitsOf(p);
+    for (const r of roles) r.units = unitsOf(r);
+    const roleGroups = [];
+    if (roles.some(r => r.units.length)) {
+        for (const unit of model.orgUnitsOf(environmentId)) {
+            const members = roles.filter(r => r.units.length && r.units[0].id === unit.id);
+            if (members.length) roleGroups.push({ unit: { id: unit.id, label: humanize(unit.name) }, roles: members });
+        }
+        const without = roles.filter(r => !r.units.length);
+        if (without.length) roleGroups.push({ unit: null, roles: without });
+        roles.splice(0, roles.length, ...roleGroups.flatMap(g => g.roles));
+    }
+
     // The projects that a stage hands over to sub-projects are the sub-projects, not the project itself.
     const subProjects = subProjectSpan(stages);
     if (subProjects) for (const p of subProjects.products) { p.label = "Sub-project"; p.subProject = true; }
@@ -8495,7 +8517,7 @@ function buildOverview(model, process) {
         process, environmentId,
         title: humanize(process.name),
         summary: plainSummary(processDoc, 320),
-        stages, onDemand, roles, deliverables, subProjects,
+        stages, onDemand, roles, roleGroups, deliverables, subProjects,
     };
 }
 
@@ -9105,7 +9127,8 @@ class OverviewView extends EventTarget {
         const openAttrs = (id, tip) => openable(id) ? ` data-open="${escapeHtml(id)}" tabindex="0" role="link" title="${escapeHtml(tip)}"` : "";
         const person = p => {
             const tip = p.staffed ? `${p.label}: open the role` : environment ? `${environment.name} has no role for this yet` : "a role of the methodology";
-            return `<span class="ov-person${p.staffed ? "" : " unstaffed"}${openable(p.id) ? " ov-open" : ""}"${openable(p.id) ? openAttrs(p.id, `${tip}${p.staffed ? "" : " · click: open the role"}`) : ` title="${escapeHtml(tip)}"`}>${escapeHtml(p.label)}</span>`;
+            const units = (p.units || []).map(u => u.label).join(", ");
+            return `<span class="ov-person${p.staffed ? "" : " unstaffed"}${openable(p.id) ? " ov-open" : ""}"${openable(p.id) ? openAttrs(p.id, `${tip}${units ? ` (${units})` : ""}${p.staffed ? "" : " · click: open the role"}`) : ` title="${escapeHtml(tip)}"`}>${escapeHtml(p.label)}${units ? `<span class="ov-unit">${escapeHtml(units)}</span>` : ""}</span>`;
         };
         const people = list => list.length ? list.map(person).join("") : `<span class="ov-none">–</span>`;
         const deliverables = stage => stage.outputs.length
@@ -9157,17 +9180,20 @@ class OverviewView extends EventTarget {
 
         // Who does what: the stages (rows) and the roles (columns).
         const all = [...o.stages, ...o.onDemand];
-        const cell = (stage, role) => {
+        const cell = (stage, role, start = false) => {
             const lead = stage.leads.some(p => p.key === role.key || p.label === role.label);
             const support = stage.supports.some(p => p.key === role.key || p.label === role.label);
             const owns = stage.owners.filter(x => x.roles.includes(role.label)).map(x => x.product);
             const label = lead ? "Lead" : support ? "Support" : "";
             const tip = [label && `${role.label}: ${label.toLowerCase()}s ${stage.title.toLowerCase()}`, owns.length && `owns ${owns.join(", ")}`].filter(Boolean).join("; ");
-            return `<td class="${lead ? "lead" : support ? "support" : ""}"${tip ? ` title="${escapeHtml(tip)}"` : ""}>${label ? `<span>${label}</span>` : ""}${owns.length ? `<span class="ov-owner" aria-label="owner">★</span>` : ""}</td>`;
+            return `<td class="${lead ? "lead" : support ? "support" : ""}${start ? " ov-group-start" : ""}"${tip ? ` title="${escapeHtml(tip)}"` : ""}>${label ? `<span>${label}</span>` : ""}${owns.length ? `<span class="ov-owner" aria-label="owner">★</span>` : ""}</td>`;
         };
+        // The first role of each organization unit (but the first unit) starts a group: a line between the units.
+        const groupStart = r => o.roleGroups.some((g, i) => i > 0 && g.roles[0] === r);
         const raci = `<div class="ov-table-wrap"><table class="ov-table ov-raci">
-            <thead><tr><th>Stage</th>${o.roles.map(r => `<th class="${r.staffed ? "" : "unstaffed"}"${openAttrs(r.id, `${r.label}: open the role`)}>${escapeHtml(r.label)}</th>`).join("")}</tr></thead>
-            <tbody>${all.map(s => `<tr${isSelected(s) ? ' class="selected"' : ""}><th${openAttrs(s.step.id, `${s.title}: open the step`)}>${s.number ? `${s.number}. ` : "⟳ "}${escapeHtml(s.title)}</th>${o.roles.map(r => cell(s, r)).join("")}</tr>`).join("")}</tbody>
+            <thead>${o.roleGroups.length ? `<tr><th rowspan="2">Stage</th>${o.roleGroups.map((g, i) => `<th colspan="${g.roles.length}" class="ov-unit-head${i ? " ov-group-start" : ""}${g.unit ? "" : " ov-no-unit"}"${g.unit ? openAttrs(g.unit.id, `${g.unit.label}: open the organization unit`) : ""}>${escapeHtml(g.unit ? g.unit.label : "No organization unit")}</th>`).join("")}</tr>` : ""}
+                <tr>${o.roleGroups.length ? "" : "<th>Stage</th>"}${o.roles.map(r => `<th class="${r.staffed ? "" : "unstaffed"}${groupStart(r) ? " ov-group-start" : ""}"${openAttrs(r.id, `${r.label}: open the role`)}>${escapeHtml(r.label)}</th>`).join("")}</tr></thead>
+            <tbody>${all.map(s => `<tr${isSelected(s) ? ' class="selected"' : ""}><th${openAttrs(s.step.id, `${s.title}: open the step`)}>${s.number ? `${s.number}. ` : "⟳ "}${escapeHtml(s.title)}</th>${o.roles.map(r => cell(s, r, groupStart(r))).join("")}</tr>`).join("")}</tbody>
         </table></div>`;
 
         const stageRef = s => `<button type="button" class="fv-link" data-open="${escapeHtml(s.step.id)}">${s.number ? s.number : "⟳"} ${escapeHtml(s.title)}</button>`;

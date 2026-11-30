@@ -444,6 +444,14 @@ check("overview for management: stages, sub-projects, on demand, who does what, 
     assert.deepEqual(deliverable("Sub-project").usedBy.map(s => s.title), ["Integrate sub-projects"], "the integration takes the sub-projects back");
     assert.deepEqual(deliverable("Trade study report").producedBy.map(s => s.title), ["Specify trade study"]);
     assert.ok(o.roles.some(r => r.label === "System analyst" && !r.staffed), "roles of the methodology without a role in the environment");
+    // The people with their organization units, and the roles grouped by unit (Who does what).
+    assert.deepEqual(stage("Specify system").leads.map(p => p.units.map(u => u.label)), [["Systems engineering"]]);
+    assert.deepEqual(o.roleGroups.map(g => [g.unit ? g.unit.label : null, g.roles.map(r => r.label)]), [
+        ["Systems engineering", ["System architect", "Requirements engineer"]],
+        ["Test and verification", ["Verification engineer"]],
+        ["Project office", ["Project manager"]],
+        [null, o.roles.filter(r => !r.units.length).map(r => r.label)],
+    ]);
     // The library process without an environment: the declared performer types.
     const library = buildFromAnalysis(analyzeWith(engine, libraries, { libraryNames, browseLibraries: ["SYSMODProcesses.sysml"], ...ANALYSIS_OPTIONS }), libraries, { libraryNames }).model;
     const lo = buildOverview(library, library.get("SYSMODProcesses::SYSMODDefaultProcess"));

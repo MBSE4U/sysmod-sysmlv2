@@ -65,6 +65,23 @@ export function environmentElementLines(kind, name, doc = "") {
     return [doc ? `${head} { ${docComment(doc, "")} }` : `${head};`];
 }
 
+/** The kinds of organization units (MBSEMethodology::OrgUnitKind), for choices and labels. */
+export const ORG_UNIT_KINDS = [
+    { value: "company", label: "Company" },
+    { value: "division", label: "Division" },
+    { value: "department", label: "Department" },
+    { value: "team", label: "Team" },
+    { value: "businessFunction", label: "Business function" },
+    { value: "externalPartner", label: "External partner" },
+];
+
+/** An organization unit: a top-level unit of an environment (orgUnits) or a sub-unit of a unit (subUnits). */
+export function orgUnitLines(name, { kind = "", sub = false } = {}) {
+    checkName(name);
+    const head = `part ${name} : MBSEMethodology::OrgUnit :> ${sub ? "subUnits" : "orgUnits"}`;
+    return kind ? [`${head} {`, `${INDENT}attribute :>> kind = MBSEMethodology::OrgUnitKind::${kind};`, "}"] : [`${head};`];
+}
+
 function docComment(text, indent) {
     const lines = String(text).replace(/\*\//g, "* /").split(/\r?\n/);
     if (lines.length === 1) return `doc /* ${lines[0]} */`;

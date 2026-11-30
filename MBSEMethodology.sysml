@@ -52,6 +52,11 @@ library package MBSEMethodology {
         analysis analyses[*] {
             doc /* Analyses of the MBSE environment, e.g., a Digital Thread Flow Analysis (library package DTFA). */
         }
+        part orgUnits[*] : OrgUnit {
+            doc /* The organization of the environment: its top-level organization units, e.g., the company and the
+                 * external partners such as suppliers. The roles of the environment are assigned to them.
+                 */
+        }
 
         connection toolConnections [*] connect tools to methodology {
             doc /* Connects a tool of the environment to the methodology that uses it. */
@@ -64,6 +69,49 @@ library package MBSEMethodology {
     // ------------------------------------------------------------
     // Things
     // ------------------------------------------------------------
+    // ------------------------------------------------------------
+    // Organization
+    // ------------------------------------------------------------
+    // A simplified Organization Structure Metamodel (OMG OSM, bmi/06-11-02) for the modeling of processes: the
+    // organization units and the roles assigned to them. OSM OrgUnit and BusinessFunction are OrgUnit (with its kind),
+    // the OrgUnit hierarchy is subUnits, an OrgRelationship of type reports-to beside the hierarchy is reportsTo,
+    // and an OrgPosition with its OrgAssignments is represented by the role assigned to the unit: the methodology
+    // asks who performs a method, not which person holds which position. A LegalEntity such as a company or a supplier
+    // is a top-level unit of kind company or externalPartner.
+
+    enum def OrgUnitKind {
+        doc /* The kind of an organization unit. */
+        enum company { doc /* A legal entity that develops the system, e.g., the manufacturer (OSM Company). */ }
+        enum division { doc /* A large part of a company, e.g., a business unit. */ }
+        enum department { doc /* A permanent unit of a company or division, e.g., systems engineering. */ }
+        enum team { doc /* A group that works together, permanent or for a project. */ }
+        enum businessFunction { doc /* A functional capability across the structure, e.g., quality assurance (OSM BusinessFunction). */ }
+        enum externalPartner { doc /* An organization outside the company, e.g., a supplier that develops a sub-project or a customer. */ }
+    }
+
+    part def OrgUnit {
+        doc /* A unit of the organization in which the methodology is performed, e.g., a company, a department, a team,
+             * a business function, or an external partner such as a supplier (OSM OrgUnit). Its roles are performed by
+             * the people of the unit.
+             */
+        attribute kind : OrgUnitKind[0..1] {
+            doc /* The kind of the unit, e.g., department or externalPartner. */
+        }
+        part subUnits[*] : OrgUnit {
+            doc /* The units of which the unit consists, e.g., the departments of a company (the OSM hierarchy of OrgUnits). */
+        }
+        ref part assignedRoles[*] : Role {
+            doc /* The roles assigned to the unit: the people of the unit take them on in the methodology (in OSM, the
+                 * OrgPositions of the unit and the OrgAssignments of persons to them).
+                 */
+        }
+        ref part reportsTo[0..1] : OrgUnit {
+            doc /* A reporting line besides the hierarchy of sub-units, e.g., a project team that reports to a
+                 * steering board in a matrix organization (OSM OrgRelationship of type reports-to).
+                 */
+        }
+    }
+
     item def Product {
         doc /* A work product that methodology behaviors need (inputs) and produce (outputs), e.g., a requirements
              * specification or an architecture description. A role owns it, and an authoritative tool holds its master data

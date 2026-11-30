@@ -504,6 +504,24 @@ check("a list of performers with qualified names is read (the engine gives no va
     assert.deepEqual(drone.model.performersOf(method, env, ["additional"]).map(r => r.name).sort(), ["projectManager", "systemArchitect"]);
 });
 
+check("organization units (simplified OSM): hierarchy, kind, assigned roles, reports-to", () => {
+    const names = ["Project", "ControlStationProject", "ControlStationHandover", "DomainLibrary", "Stakeholders", "Idea", "Specification",
+        "BrownfieldArchitecture", "FunctionalArchitecture", "LogicalArchitecture", "ProductArchitecture"];
+    const drone = load(names.map(n => ({ name: `DeliveryDroneSystem${n}.sysml`, content: read(`examples/DeliveryDroneSystem${n}.sysml`) })));
+    const env = "DeliveryDrone::'Delivery Drone MBSE Environment'";
+    const units = drone.model.orgUnitsOf(env);
+    assert.deepEqual(units.map(u => u.name), ["droneCompany", "systemsEngineering", "testAndVerification", "projectOffice", "controlStationSupplier"]);
+    const unit = name => units.find(u => u.name === name);
+    assert.equal(unit("droneCompany").kind, "company");
+    assert.equal(unit("droneCompany").parentId, null);
+    assert.equal(unit("systemsEngineering").parentId, unit("droneCompany").id);
+    assert.equal(unit("projectOffice").kind, "businessFunction");
+    assert.deepEqual(unit("systemsEngineering").roleIds.map(id => drone.model.get(id).name), ["systemArchitect", "requirementsEngineer"]);
+    assert.equal(unit("controlStationSupplier").kind, "externalPartner");
+    assert.equal(unit("controlStationSupplier").reportsToId, unit("projectOffice").id, "the feature chain droneCompany.projectOffice");
+    assert.deepEqual(drone.model.unitsOfRole(`${env}::projectManager`, env).map(u => u.name), ["projectOffice"]);
+});
+
 check("specializations: a role inherits the doc and the responsibilities of its general role", () => {
     const result = load([{ name: "Spec.sysml", content: `package Spec {
         private import MBSEMethodology::*;

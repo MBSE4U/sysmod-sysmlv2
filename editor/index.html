@@ -81,6 +81,7 @@
             <div class="view-bar">
                 <div class="view-tabs" role="tablist" aria-label="Editor">
                     <button type="button" role="tab" data-view-tab="environment" aria-controls="view-environment" title="MBSE environment: roles, tools, methodology, products">Environment</button>
+                    <button type="button" role="tab" data-view-tab="organization" aria-controls="view-organization" title="The organization units of the environment and the roles assigned to them (simplified OMG OSM)">Organization</button>
                     <button type="button" role="tab" data-view-tab="roles" aria-controls="view-roles" title="The roles and what they perform, use, produce and need">Roles</button>
                     <button type="button" role="tab" data-view-tab="tools" aria-controls="view-tools" title="The tools and what they facilitate">Tools</button>
                     <button type="button" role="tab" data-view-tab="methodology" aria-controls="view-methodology" title="The processes and methods with their performers, tools, inputs and outputs">Methodology</button>
@@ -100,6 +101,7 @@
                 <button type="button" id="redo" class="history-button" data-action="redo" disabled>↷ Redo</button>
             </div>
             <section id="view-environment" class="view" role="tabpanel" aria-label="MBSE environment"><div id="environment"></div></section>
+            <section id="view-organization" class="view" role="tabpanel" aria-label="Organization" hidden><div id="organization"></div></section>
             <section id="view-roles" class="view" role="tabpanel" aria-label="Roles" hidden><div id="roles" class="el-host"></div></section>
             <section id="view-tools" class="view" role="tabpanel" aria-label="Tools" hidden><div id="tools" class="el-host"></div></section>
             <section id="view-methodology" class="view" role="tabpanel" aria-label="Methodology" hidden><div id="methodology" class="el-host"></div></section>

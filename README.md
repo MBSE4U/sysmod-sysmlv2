@@ -71,7 +71,7 @@ SYSMOD4AI.sysml                                     # AI-assisted extension (AI 
 SYSMODRequirementsBoilerPlates.sysml                # Reusable quantitative requirement patterns (MaxValue, MinValue, ...)
 SYSMOD15288.sysml                                   # ISO/IEC/IEEE 15288 processes with their stakeholders and concerns
 SYSMODViews.sysml                                   # Viewpoints and views (ISO/IEC/IEEE 42010)
-MBSEMethodology.sysml                               # MBSE methodology concepts: MBSE environment, tools, roles, methodology, processes, methods, products
+MBSEMethodology.sysml                               # MBSE methodology concepts: MBSE environment, tools, roles, organization units, methodology, processes, methods, products
 DTFA.sysml                                          # Digital Thread Flow Analysis, an extension of MBSEMethodology owned by the MBSE environment
 editor/                                             # MBSE Methodology editor (static web app, see editor/README.md)
 SYSMODViews.md                                      # Generated, read-only documentation of SYSMODViews.sysml

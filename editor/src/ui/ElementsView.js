@@ -50,6 +50,8 @@ export class ElementsView extends EventTarget {
             if (editRelation) { this.editRelation(editRelation.dataset.editRelation); return; }
             const removeRelation = e.target.closest("[data-remove-relation]");
             if (removeRelation) { this.removeFromRelation(removeRelation.dataset.removeRelation, removeRelation.dataset.target); return; }
+            const roleUnits = e.target.closest("[data-edit-role-units]");
+            if (roleUnits) { this.editRoleUnits(roleUnits.dataset.editRoleUnits); return; }
             const editDoc = e.target.closest("[data-edit-doc]");
             if (editDoc) { this.editDescription(editDoc.dataset.editDoc); return; }
             const openElement = e.target.closest("[data-open-element]");
@@ -309,6 +311,20 @@ export class ElementsView extends EventTarget {
         this.emitChanges(ctx, this.relationChanges(ctx, chosen), `remove ${ctx.model.nameOf(targetId, targetId)} from ${label.toLowerCase()} of ${ctx.element.name}`);
     }
 
+    /** Chooses the organization units a role is assigned to. */
+    async editRoleUnits(roleId) {
+        const { model, environmentId } = this.state;
+        const role = model.get(roleId);
+        const units = model.orgUnitsOf(environmentId);
+        const path = u => { const names = []; for (let x = u; x; x = model.get(x.parentId)) names.unshift(x.name); return names.join(" › "); };
+        const values = await formDialog({
+            title: `Organization units of ${role.name}`, submitLabel: "Save",
+            fields: [{ name: "units", label: "Assigned to", type: "checkboxes", value: model.unitsOfRole(roleId, environmentId).map(u => u.id),
+                options: units.map(u => ({ value: u.id, label: path(u) })) }],
+        });
+        if (values) this.dispatchEvent(new CustomEvent("command", { detail: { command: "setRoleUnits", id: roleId, args: { environmentId, unitIds: values.units } } }));
+    }
+
     /** Edits the description (doc comment) of an element of the table. */
     async editDescription(id) {
         const element = this.state.model.get(id);
@@ -341,6 +357,13 @@ export class ElementsView extends EventTarget {
             const name = (model.generals[g] && model.generals[g].name) || model.nameOf(g, g.split("::").pop());
             rows.push({ relation: "Specializes", e: general, name, namespace: namespace(g), kind: general ? general.kindLabel : (model.generals[g] && model.generals[g].kind) ? "Definition" : "" });
         }
+        // A role: the organization units it is assigned to (MBSEMethodology::OrgUnit::assignedRoles).
+        if (kindOf(element) === "role" && environmentId) {
+            const units = model.unitsOfRole(element.id, environmentId);
+            const editableUnits = canEdit && model.orgUnitsOf(environmentId).length;
+            units.forEach((u, i) => rows.push({ relation: "Organization units", first: i === 0, e: u, name: u.name, kind: "Organization unit", unitRelation: editableUnits }));
+            if (!units.length) rows.push({ relation: "Organization units", first: true, empty: true, unitRelation: editableUnits });
+        }
         for (const column of graph.columns) for (const section of column.sections) {
             const items = section.items.filter(Boolean);
             const editableRelation = canEdit && relations[section.label];
@@ -352,7 +375,8 @@ export class ElementsView extends EventTarget {
         const counts = new Map();
         rows.forEach(r => { if (r.e && !r.namespace) counts.set(r.name, (counts.get(r.name) || 0) + 1); });
         rows.forEach(r => { if (r.e && !r.namespace && counts.get(r.name) > 1) r.namespace = namespace(r.e.id); });
-        const relationCell = r => r.first === false ? "" : `${escapeHtml(r.relation)}${r.editableRelation
+        const relationCell = r => r.first === false ? "" : `${escapeHtml(r.relation)}${r.unitRelation
+            ? ` <button type="button" class="el-edit" data-edit-role-units="${escapeHtml(element.id)}" title="Choose the organization units of ${escapeHtml(element.name)}" aria-label="Edit the organization units">✎</button>` : ""}${r.editableRelation
             ? ` <button type="button" class="el-edit" data-edit-relation="${escapeHtml(r.relation)}" title="Choose the ${escapeHtml(r.relation.toLowerCase())} of ${escapeHtml(element.name)}" aria-label="Edit ${escapeHtml(r.relation)}">✎</button>` : ""}`;
         const elementCell = r => {
             if (r.empty) return '<span class="fv-muted">–</span>';

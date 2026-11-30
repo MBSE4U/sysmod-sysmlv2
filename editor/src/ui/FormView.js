@@ -15,7 +15,7 @@
 import {
     MBSEEnvironment, FlowAnalysis, Process, Role, Tool, Method, Artifact, Handover, ToolTransition, Measure, ToolPolicyRule,
     STEP_DEFINITION_LANES, RATINGS, POLICY_STATUS, laneValue,
-} from "../dtfa/model.js";
+, OrgUnit } from "../dtfa/model.js";
 
 /** The collections of an MBSE environment that have a collection editor (see FormView.collectionForm). */
 const COLLECTIONS = {
@@ -195,7 +195,8 @@ export class FormView extends EventTarget {
      */
     modeSwitch(element) {
         const kind = element instanceof Role ? "roles" : element instanceof Tool ? "tools"
-            : element instanceof Method || element instanceof Process ? "methods" : element instanceof Artifact ? "products" : null;
+            : element instanceof Method || element instanceof Process ? "methods" : element instanceof Artifact ? "products"
+                : element instanceof OrgUnit ? "organization" : null;
         if (!kind) return "";
         const id = escapeHtml(element.id);
         return `<span class="ev-modes" role="group" aria-label="Show ${escapeHtml(element.name)} as">
@@ -494,8 +495,23 @@ export class FormView extends EventTarget {
         const { model } = this.state;
         const steps = this.allSteps().map(u => u.step);
         let usage = "";
+        if (element instanceof OrgUnit) {
+            const parent = model.get(element.parentId);
+            const kinds = { company: "Company", division: "Division", department: "Department", team: "Team", businessFunction: "Business function", externalPartner: "External partner" };
+            return this.header(element) + this.environmentLine(element)
+                + `<dl class="fv-dl"><dt>Kind</dt><dd>${escapeHtml(kinds[element.kind] || "–")}</dd>
+                    <dt>Part of</dt><dd>${parent ? this.link(parent.id, parent.name) : "–"}</dd>
+                    <dt>Reports to</dt><dd>${element.reportsToId ? this.link(element.reportsToId, model.nameOf(element.reportsToId)) : "–"}</dd></dl>`
+                + this.docSection(element)
+                + `<section class="fv-section"><h3>Assigned roles</h3>${this.chips(element.roleIds, "None.")}</section>
+                <section class="fv-section"><h3>Sub-units</h3>${this.chips(model.orgUnits.filter(u => u.parentId === element.id).map(u => u.id), "None.")}</section>
+                <p class="fv-line fv-muted">Edit the kind, roles, sub-units and reporting line in the table of the Organization tab (Table above).</p>`
+                + this.deleteButton(element);
+        }
         if (element instanceof Role) {
-            return this.header(element) + this.environmentLine(element) + this.typesLine(element) + this.docSection(element)
+            const units = element.environmentId ? model.unitsOfRole(element.id, element.environmentId) : [];
+            return this.header(element) + this.environmentLine(element)
+                + (units.length ? `<p class="fv-line">Organization unit${units.length === 1 ? "" : "s"}: ${units.map(u => this.link(u.id, u.name)).join(", ")}</p>` : "") + this.typesLine(element) + this.docSection(element)
                 + this.methodologySection(element, false) + this.roleSections(element) + this.specializedBySection(element) + this.deleteButton(element);
         } else if (element instanceof Method) {
             const rules = model.rules.filter(r => r.methodId === element.id || element.redefinedIds.includes(r.methodId));

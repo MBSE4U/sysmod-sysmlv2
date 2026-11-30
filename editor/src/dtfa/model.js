@@ -82,6 +82,25 @@ export class Role extends EnvironmentElement { static label = "Role"; }
 /** A tool (MBSEMethodology::Tool): a column of the Tools Roles Methods Matrix. */
 export class Tool extends EnvironmentElement { static label = "Tool"; }
 
+/**
+ * An organization unit (MBSEMethodology::OrgUnit, a simplified OMG OSM OrgUnit): a company, department, team, business
+ * function or external partner of an MBSE environment, with the roles assigned to it.
+ */
+export class OrgUnit extends EnvironmentElement {
+    static label = "Organization unit";
+    constructor(props) {
+        super(props);
+        /** The kind (MBSEMethodology::OrgUnitKind), e.g. "department", or "". */
+        this.kind = "";
+        /** The unit it is a sub-unit of, or null for a top-level unit (MBSEEnvironment::orgUnits). */
+        this.parentId = null;
+        /** The roles assigned to it (OrgUnit::assignedRoles). */
+        this.roleIds = [];
+        /** The unit it reports to besides the hierarchy (OrgUnit::reportsTo), or null. */
+        this.reportsToId = null;
+    }
+}
+
 /** A product (MBSEMethodology::Product): the data of the digital thread that the methods need and produce. */
 export class Artifact extends EnvironmentElement { static label = "Product"; }
 
@@ -290,6 +309,8 @@ export class DtfaModel {
         this.tools = [];
         this.methods = [];
         this.artifacts = [];
+        /** All organization units. @type {OrgUnit[]} */
+        this.orgUnits = [];
         /** Product ownerships (ProductOwnershipConnection): { behaviorId, paramId, slot }, e.g. "connect projectManager to setupProject.projectCover". */
         this.ownerships = [];
         /** @type {Map<string, ModelElement>} */
@@ -333,6 +354,16 @@ export class DtfaModel {
         };
         visit(environmentId);
         return scope;
+    }
+
+    /** The organization units of an environment (declared or inherited), in declaration order. */
+    orgUnitsOf(environmentId) {
+        return this.inScope(this.orgUnits, environmentId);
+    }
+
+    /** The organization units of an environment to which a role is assigned. */
+    unitsOfRole(roleId, environmentId) {
+        return this.orgUnitsOf(environmentId).filter(u => u.roleIds.includes(roleId));
     }
 
     /**

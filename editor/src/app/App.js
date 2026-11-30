@@ -11,7 +11,7 @@ import { makeResizable } from "../ui/splitter.js";
 import { Workspace, SourceDocument } from "../workspace/Workspace.js";
 import { TextModelProvider } from "../workspace/TextModelProvider.js";
 import {
-    TextModelEditor, ModelEditError, environmentElementLines, quoteName, analysisLines, methodLines, redefinitionLines, valueLines,
+    TextModelEditor, ModelEditError, environmentElementLines, orgUnitLines, ORG_UNIT_KINDS, quoteName, analysisLines, methodLines, redefinitionLines, valueLines,
     stepDefinitionLines, toolTransitionLines, measureLines, policyRuleLines, stringLiteral, listValue,
 } from "../workspace/TextModelEditor.js";
 import { SysmlEngine } from "../engine/SysmlEngine.js";
@@ -19,7 +19,7 @@ import { LocalFileRepository } from "../repository/LocalFileRepository.js";
 import { CancelledError } from "../repository/ModelRepository.js";
 import {
     MBSEEnvironment, FlowAnalysis, Role, Tool, Method, Process, Artifact, Handover, ToolTransition, Measure, ToolPolicyRule,
-    STEP_DEFINITION_LANES, RATINGS, POLICY_STATUS, laneValue,
+    STEP_DEFINITION_LANES, RATINGS, POLICY_STATUS, laneValue, OrgUnit,
 } from "../dtfa/model.js";
 import { analyzeAll } from "../dtfa/DtfaAnalyzer.js";
 import { behaviorEdits } from "../dtfa/edits.js";
@@ -35,11 +35,12 @@ import { PolicyView } from "../ui/PolicyView.js";
 import { FormView } from "../ui/FormView.js";
 import { ProcessView } from "../ui/ProcessView.js";
 import { OverviewView } from "../ui/OverviewView.js";
+import { OrganizationView } from "../ui/OrganizationView.js";
 import { ElementsView } from "../ui/ElementsView.js";
 import { formDialog, confirmDialog, infoDialog } from "../ui/FormDialog.js";
 
 const $ = selector => document.querySelector(selector);
-const VIEWS = ["environment", "roles", "tools", "methodology", "products", "process", "overview", "text", "form", "matrix", "steps", "policy"];
+const VIEWS = ["environment", "organization", "roles", "tools", "methodology", "products", "process", "overview", "text", "form", "matrix", "steps", "policy"];
 const LIBRARY_EDITING_KEY = "mbse-methodology-editor.library-editing";
 const AUTOSAVE_KEY = "mbse-methodology-editor.autosave";
 /** The pause after the last change before it is written (typing in the text editor writes once, not per key). */
@@ -140,6 +141,7 @@ export class App {
         this.formView = new FormView($("#form"));
         this.processView = new ProcessView($("#process"));
         this.overviewView = new OverviewView($("#overview"));
+        this.organizationView = new OrganizationView($("#organization"));
         this.elementViews = Object.fromEntries(["roles", "tools", "methodology", "products"].map(kind => [kind, new ElementsView($(`#${kind}`), kind)]));
         this.wireUi();
 
@@ -343,6 +345,7 @@ export class App {
         if (element instanceof Method || element instanceof Process) return "methodology";
         if (element instanceof Artifact) return "products";
         if (element instanceof MBSEEnvironment) return "environment";
+        if (element instanceof OrgUnit) return "organization";
         return null;
     }
 
@@ -362,6 +365,7 @@ export class App {
             const steps = model.flowOf(process).steps;
             return selected && steps.some(s => s.id === selected) ? selected : process.id;
         }
+        if (view === "organization") return this.organizationView.currentId || selected;
         if (view === "overview") {
             const process = model.get(this.overviewView.processId);
             if (!process) return selected;
@@ -409,6 +413,7 @@ export class App {
         if (this.view === "form") this.formView.show(state);
         if (this.view === "process") this.processView.show(state);
         if (this.view === "overview") this.overviewView.show(state);
+        if (this.view === "organization") this.organizationView.show(state);
         if (this.elementViews[this.view]) this.elementViews[this.view].show(state);
         // The form follows the selection: its tab too.
         if (this.view === "form") this.updateViewTabs();
@@ -428,6 +433,7 @@ export class App {
         else if (element instanceof Tool) this.setView("tools");
         else if (element instanceof Method || element instanceof Process) this.setView("methodology");
         else if (element instanceof Artifact) this.setView("products");
+        else if (element instanceof OrgUnit) this.setView("organization");
     }
 
     /**
@@ -1147,6 +1153,17 @@ export class App {
      * SYSMODDefaultProcess, "systemArchitect" is the performer SYSMODDefaultProcess::systemArchitect, not the role of the
      * environment.
      */
+    /**
+     * The reference to an organization unit from another unit: a feature chain from the environment, e.g.
+     * "droneCompany.projectOffice" (a qualified name "droneCompany::projectOffice" is not accessible in a binding).
+     */
+    featureChain(id, model) {
+        const unit = model.get(id);
+        const environmentId = unit && unit.environmentId;
+        if (!environmentId || !id.startsWith(environmentId + "::")) return this.nameRef(id, model);
+        return id.slice(environmentId.length + 2).split(/::(?=(?:[^']*'[^']*')*[^']*$)/).join(".");
+    }
+
     nameRef(id, model) {
         const element = model.get(id);
         if (!element) return id;
@@ -1673,6 +1690,62 @@ export class App {
                 return { edits, label: label || `change ${element.name}`, select: ids.get(element.id) || element.id };
             },
 
+            /**
+             * Adds an organization unit (MBSEMethodology::OrgUnit): a top-level unit of an MBSE environment
+             * (MBSEEnvironment::orgUnits) or a sub-unit of a unit (OrgUnit::subUnits).
+             */
+            async addOrgUnit(element, result, { name, kind = "" } = {}) {
+                const sub = element instanceof OrgUnit;
+                if (!sub && !(element instanceof MBSEEnvironment)) throw new ModelEditError("Add an organization unit to an MBSE environment or to a unit.");
+                if (!name) {
+                    const values = await formDialog({
+                        title: sub ? `Add a sub-unit to ${element.name}` : `Add an organization unit to ${element.name}`, submitLabel: "Add",
+                        fields: [{ name: "name", label: "Name", value: "", required: true, hint: "e.g. systemsEngineering" },
+                            { name: "kind", label: "Kind", type: "select", value: sub ? "department" : "company", options: ORG_UNIT_KINDS.map(k => ({ value: k.value, label: k.label })) }],
+                        validate: v => this.validateNewName(v.name, element.id, result),
+                    });
+                    if (!values) return null;
+                    ({ name, kind } = values);
+                } else {
+                    const problem = this.validateNewName(name, element.id, result);
+                    if (problem) throw new ModelEditError(problem);
+                }
+                const lines = orgUnitLines(name, { kind, sub });
+                const edits = this.createModelEditor(result).addElement(element.id, lines);
+                return { edits, label: `add the organization unit ${name}`, select: `${element.id}::${name}` };
+            },
+
+            /**
+             * Sets the kind, the assigned roles or the reporting line of an organization unit: { kind?, roleIds?,
+             * reportsToId? } (null or [] removes the value).
+             */
+            async setOrgUnit(element, result, { kind, roleIds, reportsToId } = {}) {
+                const { model } = result;
+                if (!(element instanceof OrgUnit)) throw new ModelEditError(`${element.name} is no organization unit.`);
+                if (!result.locate(element.id)) throw new ModelEditError(`${element.name} is declared in ${model.nameOf(element.environmentId, "another environment")}; change it there.`);
+                const pairs = [];
+                if (kind !== undefined) pairs.push(["kind", kind ? `MBSEMethodology::OrgUnitKind::${kind}` : null]);
+                if (roleIds !== undefined) pairs.push(["assignedRoles", roleIds.length ? listValue(roleIds.map(id => this.nameRef(id, model))) : null]);
+                if (reportsToId !== undefined) pairs.push(["reportsTo", reportsToId ? this.featureChain(reportsToId, model) : null]);
+                const edits = this.createModelEditor(result).setValues(element.id, pairs);
+                return { edits, label: `change the organization unit ${element.name}`, select: element.id };
+            },
+
+            /** Assigns a role to organization units: { environmentId, unitIds } (the units' assignedRoles change). */
+            async setRoleUnits(element, result, { environmentId, unitIds = [] }) {
+                const { model } = result;
+                const editor = this.createModelEditor(result);
+                const edits = [];
+                for (const unit of model.orgUnitsOf(environmentId)) {
+                    const has = unit.roleIds.includes(element.id), wants = unitIds.includes(unit.id);
+                    if (has === wants) continue;
+                    if (!result.locate(unit.id)) throw new ModelEditError(`${unit.name} is declared in ${model.nameOf(unit.environmentId, "another environment")}; change it there.`);
+                    const roleIds = wants ? [...unit.roleIds, element.id] : unit.roleIds.filter(id => id !== element.id);
+                    edits.push(...editor.setValues(unit.id, [["assignedRoles", roleIds.length ? listValue(roleIds.map(id => this.nameRef(id, model))) : null]]));
+                }
+                return { edits, label: `assign ${element.name} to organization units`, select: element.id };
+            },
+
             async setDoc(element, result, { text }) {
                 if (text === element.doc) return null;
                 if (element instanceof Handover) throw new ModelEditError("A hand-over is derived from the inputs and outputs of the methods; describe its tool transition.");
@@ -1801,9 +1874,20 @@ export class App {
         this.processView.addEventListener("view", e => this.setView(e.detail.view));
         this.formView.addEventListener("collection", e => this.openTable(e.detail.kind, e.detail.id));
         // Diagram | Table in a form: the element on the right side of its tab, as diagram or table.
-        this.formView.addEventListener("elementMode", e => { ElementsView.mode = e.detail.mode; this.openElement(e.detail.id); });
+        this.formView.addEventListener("elementMode", e => {
+            const model = this.analysis && this.analysis.result.model;
+            if (model && model.get(e.detail.id) instanceof OrgUnit) OrganizationView.mode = e.detail.mode;
+            else ElementsView.mode = e.detail.mode;
+            this.openElement(e.detail.id);
+        });
         this.formView.addEventListener("formOf", e => this.openFormOf(e.detail.kind, e.detail.environmentId));
         this.overviewView.addEventListener("view", e => this.setView(e.detail.view));
+        const organization = this.organizationView;
+        organization.addEventListener("select", e => this.select(e.detail.id, { reveal: false }));
+        organization.addEventListener("open", e => this.openElement(e.detail.id));
+        organization.addEventListener("form", e => this.openForm(e.detail.id));
+        organization.addEventListener("reveal", e => this.reveal(e.detail.id));
+        organization.addEventListener("command", e => this.runCommand(e.detail.command, e.detail.id, e.detail.args));
         for (const view of Object.values(this.elementViews)) {
             view.addEventListener("select", e => this.select(e.detail.id, { reveal: false }));
             view.addEventListener("open", e => this.openElement(e.detail.id));
@@ -1893,7 +1977,9 @@ export class App {
             const button = e.target.closest("[data-text-mode]");
             if (!button) return;
             const { textMode, id } = button.dataset;
+            const model = this.analysis && this.analysis.result.model;
             if (textMode === "form") this.openForm(id);
+            else if (model && model.get(id) instanceof OrgUnit) { OrganizationView.mode = textMode; this.openElement(id); }
             else { ElementsView.mode = textMode; this.openElement(id); }
         });
         // The side panel is resizable.

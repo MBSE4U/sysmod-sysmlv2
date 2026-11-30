@@ -18,7 +18,7 @@
 //   documentOf(id) -> name of the declaring document
 
 import {
-    DtfaModel, MBSEEnvironment, FlowAnalysis, Role, Process, Tool, Method, Artifact, Step, Handover, ToolTransition, Measure, ToolPolicyRule,
+    DtfaModel, MBSEEnvironment, FlowAnalysis, Role, Process, Tool, Method, Artifact, Step, Handover, ToolTransition, Measure, ToolPolicyRule, OrgUnit,
 } from "./model.js";
 
 /** The DTFA and MBSEMethodology definitions whose conformance the engine reports for each symbol. */
@@ -26,6 +26,7 @@ export const LANGUAGE_TYPES = [
     "DTFA::DigitalThreadFlowAnalysis", "DTFA::ToolTransition", "DTFA::Measure", "DTFA::ToolPolicyRule", "DTFA::StepDefinition",
     "MBSEMethodology::MBSEEnvironment", "MBSEMethodology::Role", "MBSEMethodology::Tool", "MBSEMethodology::Process",
     "MBSEMethodology::Method", "MBSEMethodology::Product", "MBSEMethodology::Methodology", "MBSEMethodology::MethodologyBehavior",
+    "MBSEMethodology::OrgUnit",
 ];
 
 /** The packages of the languages: their features are the metamodel, not elements of the user's methodology. */
@@ -72,6 +73,7 @@ const KINDS = [
     { type: "MBSEMethodology::Process", Class: Process, kinds: ["actionUsage", "actionDefinition"] },
     { type: "MBSEMethodology::Method", Class: Method, kinds: ["actionUsage", "actionDefinition"] },
     { type: "MBSEMethodology::Product", Class: Artifact, kinds: ["itemUsage", "itemDefinition"], environment: true },
+    { type: "MBSEMethodology::OrgUnit", Class: OrgUnit, kinds: ["partUsage"], environment: true },
 ];
 
 const isRedefinition = symbol => (symbol.specializations || []).some(s => s.kind === "redefines");
@@ -103,10 +105,13 @@ function namesInValueText(text) {
         .map(s => s.trim()).filter(s => /^[A-Za-z_][A-Za-z0-9_]*(::[A-Za-z_][A-Za-z0-9_]*)*$/.test(s));
 }
 
-/** The names in the text of a value that may be qualified with quoted segments, e.g. "(a, Pkg::'Name with spaces'::b)". */
+/**
+ * The names in the text of a value that may be qualified with quoted segments or be feature chains, e.g.
+ * "(a, Pkg::'Name with spaces'::b, unit.subUnit)".
+ */
 function referencesInValueText(text) {
     const segment = "(?:[A-Za-z_][A-Za-z0-9_]*|'(?:[^'\\\\]|\\\\.)*')";
-    const name = new RegExp(`^${segment}(?:::${segment})*$`);
+    const name = new RegExp(`^${segment}(?:::${segment})*(?:\\.${segment})*$`);
     return String(text || "").replace(/^\s*\(([\s\S]*)\)\s*$/, "$1").split(",").map(s => s.trim()).filter(s => name.test(s));
 }
 
@@ -177,6 +182,7 @@ export function buildDtfaModel(symbols, { documentOf = () => "", truncated = fal
         else if (element instanceof Method) model.methods.push(element);
         else if (element instanceof Process) model.processes.push(element);
         else if (element instanceof Artifact) model.artifacts.push(element);
+        else if (element instanceof OrgUnit) model.orgUnits.push(element);
     }
 
     // 2. Owners: the nearest registered element that contains the element; the environment that declares it.
@@ -240,11 +246,17 @@ export function buildDtfaModel(symbols, { documentOf = () => "", truncated = fal
         const raw = rawValues(symbol).filter(v => v && v.ref).map(v => v.ref);
         if (raw.length || !symbol.valueText) return raw;
         const resolved = [];
-        for (const name of referencesInValueText(symbol.valueText)) {
-            if (name.includes("::")) { if (get(name)) resolved.push(name); continue; }
+        for (const reference of referencesInValueText(symbol.valueText)) {
+            // A feature chain, e.g. "droneCompany.projectOffice": its first feature, then the nested features.
+            const [name, ...chain] = reference.split(/\.(?=(?:[^']*'[^']*')*[^']*$)/);
+            const rest = chain.length ? "::" + chain.join("::") : "";
+            if (name.includes("::")) { if (get(name + rest)) resolved.push(name + rest); continue; }
             for (let scope = ownerOf(symbol.id); scope; scope = ownerOf(scope)) {
                 const candidate = `${scope}::${name}`;
-                if (candidate !== symbol.id && get(candidate) && !candidate.startsWith(symbol.id + "::")) { resolved.push(candidate); break; }
+                if (candidate !== symbol.id && get(candidate) && !candidate.startsWith(symbol.id + "::")) {
+                    if (get(candidate + rest)) resolved.push(candidate + rest);
+                    break;
+                }
             }
         }
         return resolved;
@@ -261,6 +273,15 @@ export function buildDtfaModel(symbols, { documentOf = () => "", truncated = fal
         if (raw.length) return raw.filter(v => v !== null && v !== undefined).map(v => (v && v.ref ? lastSegment(v.ref) : v));
         return namesInValueText(symbol.valueText).map(lastSegment);
     };
+    // Organization units: their parent unit, kind, assigned roles and reporting line.
+    for (const unit of model.orgUnits) {
+        const owner = model.get(unit.ownerId);
+        unit.parentId = owner instanceof OrgUnit ? owner.id : null;
+        unit.kind = String(literals(unit.id, "kind")[0] || "");
+        unit.roleIds = refs(unit.id, "assignedRoles").filter(id => model.get(id) instanceof Role);
+        unit.reportsToId = refs(unit.id, "reportsTo").find(id => model.get(id) instanceof OrgUnit) || null;
+    }
+
     /** The end of a connection: the feature that the connector end references (also through a feature chain). */
     const endOf = (connectionId, endIndex) => {
         const ends = (get(connectionId).childIds || []).map(get).filter(e => e && (e.referencedId || (e.specializations || []).some(sp => sp.kind === "subsets" && sp.chain)));

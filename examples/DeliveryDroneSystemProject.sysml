@@ -39,7 +39,35 @@ package <DD> DeliveryDrone {
         part verificationEngineer : Roles::VerificationEngineer :> roles;
         part projectManager : Roles::ProjectManager :> roles;
         part requirementsEngineer : Roles::RequirementsEngineer :> roles;
-    
+
+        // Organization of the Delivery Drone MBSE Environment (MBSEMethodology::OrgUnit, a simplified OMG OSM)
+        part droneCompany : MBSEMethodology::OrgUnit :> orgUnits {
+            doc /* The company that develops the delivery drone system. */
+            attribute :>> kind = MBSEMethodology::OrgUnitKind::company;
+            part systemsEngineering : MBSEMethodology::OrgUnit :> subUnits {
+                doc /* The department that specifies the system and designs its architecture. */
+                attribute :>> kind = MBSEMethodology::OrgUnitKind::department;
+                ref part :>> assignedRoles = (systemArchitect, requirementsEngineer);
+            }
+            part testAndVerification : MBSEMethodology::OrgUnit :> subUnits {
+                doc /* The department that verifies the system on the test bench and in flight tests. */
+                attribute :>> kind = MBSEMethodology::OrgUnitKind::department;
+                ref part :>> assignedRoles = verificationEngineer;
+            }
+            part projectOffice : MBSEMethodology::OrgUnit :> subUnits {
+                doc /* Plans and steers the projects of the company. */
+                attribute :>> kind = MBSEMethodology::OrgUnitKind::businessFunction;
+                ref part :>> assignedRoles = projectManager;
+            }
+        }
+        part controlStationSupplier : MBSEMethodology::OrgUnit :> orgUnits {
+            doc /* The supplier that develops the control station as a sub-project, with the handover package
+                 * DeliveryDroneSystemControlStationHandover and without access to the parent project.
+                 */
+            attribute :>> kind = MBSEMethodology::OrgUnitKind::externalPartner;
+            ref part :>> reportsTo = droneCompany.projectOffice;
+        }
+
         // Methodology used in the Delivery Drone MBSE Environment
         part sysmodMethodology :>> methodology {
             part :>> tools :> SYSMODEnvironment::tools;

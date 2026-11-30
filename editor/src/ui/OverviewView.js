@@ -106,7 +106,8 @@ export class OverviewView extends EventTarget {
         const openAttrs = (id, tip) => openable(id) ? ` data-open="${escapeHtml(id)}" tabindex="0" role="link" title="${escapeHtml(tip)}"` : "";
         const person = p => {
             const tip = p.staffed ? `${p.label}: open the role` : environment ? `${environment.name} has no role for this yet` : "a role of the methodology";
-            return `<span class="ov-person${p.staffed ? "" : " unstaffed"}${openable(p.id) ? " ov-open" : ""}"${openable(p.id) ? openAttrs(p.id, `${tip}${p.staffed ? "" : " · click: open the role"}`) : ` title="${escapeHtml(tip)}"`}>${escapeHtml(p.label)}</span>`;
+            const units = (p.units || []).map(u => u.label).join(", ");
+            return `<span class="ov-person${p.staffed ? "" : " unstaffed"}${openable(p.id) ? " ov-open" : ""}"${openable(p.id) ? openAttrs(p.id, `${tip}${units ? ` (${units})` : ""}${p.staffed ? "" : " · click: open the role"}`) : ` title="${escapeHtml(tip)}"`}>${escapeHtml(p.label)}${units ? `<span class="ov-unit">${escapeHtml(units)}</span>` : ""}</span>`;
         };
         const people = list => list.length ? list.map(person).join("") : `<span class="ov-none">–</span>`;
         const deliverables = stage => stage.outputs.length
@@ -158,17 +159,20 @@ export class OverviewView extends EventTarget {
 
         // Who does what: the stages (rows) and the roles (columns).
         const all = [...o.stages, ...o.onDemand];
-        const cell = (stage, role) => {
+        const cell = (stage, role, start = false) => {
             const lead = stage.leads.some(p => p.key === role.key || p.label === role.label);
             const support = stage.supports.some(p => p.key === role.key || p.label === role.label);
             const owns = stage.owners.filter(x => x.roles.includes(role.label)).map(x => x.product);
             const label = lead ? "Lead" : support ? "Support" : "";
             const tip = [label && `${role.label}: ${label.toLowerCase()}s ${stage.title.toLowerCase()}`, owns.length && `owns ${owns.join(", ")}`].filter(Boolean).join("; ");
-            return `<td class="${lead ? "lead" : support ? "support" : ""}"${tip ? ` title="${escapeHtml(tip)}"` : ""}>${label ? `<span>${label}</span>` : ""}${owns.length ? `<span class="ov-owner" aria-label="owner">★</span>` : ""}</td>`;
+            return `<td class="${lead ? "lead" : support ? "support" : ""}${start ? " ov-group-start" : ""}"${tip ? ` title="${escapeHtml(tip)}"` : ""}>${label ? `<span>${label}</span>` : ""}${owns.length ? `<span class="ov-owner" aria-label="owner">★</span>` : ""}</td>`;
         };
+        // The first role of each organization unit (but the first unit) starts a group: a line between the units.
+        const groupStart = r => o.roleGroups.some((g, i) => i > 0 && g.roles[0] === r);
         const raci = `<div class="ov-table-wrap"><table class="ov-table ov-raci">
-            <thead><tr><th>Stage</th>${o.roles.map(r => `<th class="${r.staffed ? "" : "unstaffed"}"${openAttrs(r.id, `${r.label}: open the role`)}>${escapeHtml(r.label)}</th>`).join("")}</tr></thead>
-            <tbody>${all.map(s => `<tr${isSelected(s) ? ' class="selected"' : ""}><th${openAttrs(s.step.id, `${s.title}: open the step`)}>${s.number ? `${s.number}. ` : "⟳ "}${escapeHtml(s.title)}</th>${o.roles.map(r => cell(s, r)).join("")}</tr>`).join("")}</tbody>
+            <thead>${o.roleGroups.length ? `<tr><th rowspan="2">Stage</th>${o.roleGroups.map((g, i) => `<th colspan="${g.roles.length}" class="ov-unit-head${i ? " ov-group-start" : ""}${g.unit ? "" : " ov-no-unit"}"${g.unit ? openAttrs(g.unit.id, `${g.unit.label}: open the organization unit`) : ""}>${escapeHtml(g.unit ? g.unit.label : "No organization unit")}</th>`).join("")}</tr>` : ""}
+                <tr>${o.roleGroups.length ? "" : "<th>Stage</th>"}${o.roles.map(r => `<th class="${r.staffed ? "" : "unstaffed"}${groupStart(r) ? " ov-group-start" : ""}"${openAttrs(r.id, `${r.label}: open the role`)}>${escapeHtml(r.label)}</th>`).join("")}</tr></thead>
+            <tbody>${all.map(s => `<tr${isSelected(s) ? ' class="selected"' : ""}><th${openAttrs(s.step.id, `${s.title}: open the step`)}>${s.number ? `${s.number}. ` : "⟳ "}${escapeHtml(s.title)}</th>${o.roles.map(r => cell(s, r, groupStart(r))).join("")}</tr>`).join("")}</tbody>
         </table></div>`;
 
         const stageRef = s => `<button type="button" class="fv-link" data-open="${escapeHtml(s.step.id)}">${s.number ? s.number : "⟳"} ${escapeHtml(s.title)}</button>`;

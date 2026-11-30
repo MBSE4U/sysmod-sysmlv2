@@ -230,10 +230,10 @@ package <DD> DeliveryDrone {
         part deliveryDroneProductContext :>> productContext : DD_PRODUCT::DeliveryDroneProductContext :> deliveryDroneSpecificationContext {
             part deliveryDroneSystem :>> deliveryDroneSystem, deliveryDroneSpecificationContext::deliveryDroneSystem, Project::productContext::productSystem;
         }
-        variation part deliveryDroneProductContextImpl :>> productContextImpl :> deliveryDroneProductContext, deliveryDroneSpecificationContextImpl = deliveryDroneProductContextImpl::convertibleDeliveryDroneProductContextImpl {
+        variation part deliveryDroneProductContextImpl :>> productContextImpl :> deliveryDroneProductContext, deliveryDroneSpecificationContextImpl {
             @ModelingMetadata::Rationale {
                 text = "Convertible drones: the highest evaluation in the charging concept trade study, without a separate charger fleet to buy, operate, and maintain.";
-                explanation = PRJ::chargingConceptStudy meta SysML::Usage;
+                explanation = PRJ::chargingConceptStudy meta SysML::Type;
             }
             variant part convertibleDeliveryDroneProductContextImpl : DD_PRODUCT::DeliveryDroneProductContextImpl {
                 doc /* Convertible drones: every delivery drone can carry the optional air charger and serve as charger drone. Selected. */
@@ -251,7 +251,6 @@ package <DD> DeliveryDrone {
             }
         }
         // References to the variants for the trade study: an analysis cannot reference variants directly
-        // (SysML v2 Pilot Implementation 0.63.1: "Must be an accessible feature").
         ref part convertibleDronesAlternative : DD_PRODUCT::DeliveryDroneProductContextImpl = deliveryDroneProductContextImpl::convertibleDeliveryDroneProductContextImpl;
         ref part dedicatedChargerDronesAlternative : DD_PRODUCT::DedicatedChargerProductContextImpl = deliveryDroneProductContextImpl::dedicatedChargerProductContextImpl;
 

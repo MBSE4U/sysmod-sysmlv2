@@ -38,7 +38,8 @@ package MicroStory_Verification {
     }
 
     #project occurrence def 'Delivery Drone Project' {
-        // the verification context owns the verification cases
+        // the verification context specializes the specification
+        // context and owns the verification cases
         part :>> verificationContext {
             verification maxPayloadTest : MaxPayloadTest :> verificationCases;
         }

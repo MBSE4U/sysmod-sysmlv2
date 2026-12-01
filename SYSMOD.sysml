@@ -242,9 +242,9 @@ library package SYSMOD {
         //
         // Verification
         //
-        part verificationContext : SystemContext {
+        part verificationContext :> specificationContext {
             doc
-            /* The context in which the verification takes place, including all relevant actors, e.g., the test systems, and the system of interest. It is not bound to an architecture: it can be any system context, e.g., one that specializes the white box product, logical, or specification context, or a context with a prototype or a simulation model as system of interest. */
+            /* The context in which the verification takes place, including all relevant actors, e.g., the test systems, and the system of interest. It specializes the black box specification context, so that its system of interest conforms to the black box specification system, the subject of the verification case definitions. It is not bound to an architecture: it can, e.g., specialize the white box product, logical, or specification context, or have a prototype or a simulation model that specializes the specification system as system of interest. */
 
             verification verificationCases[*] {
                 doc

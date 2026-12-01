@@ -1653,7 +1653,7 @@ Product "Verification and Validation": the verificationCases of the verification
 - **Created by:** `SpecifyVerificationContext`
 - **Builds on:** [SpecificationSystemView](#view-specificationsystemview) (`specificationContext`)
 - **Information provided:** —
-- **Traces to:** —
+- **Traces to:** [SpecificationSystemView](#view-specificationsystemview) (verificationContext.verificationCases specializes specificationContext)
 - **Input for:** —
 
 **Definition**
@@ -1699,7 +1699,7 @@ Product "Verification and Validation": matrix of the system requirements and the
 - **Created by:** `SpecifyVerificationContext`
 - **Builds on:** [SpecificationSystemView](#view-specificationsystemview) (`specificationContext`)
 - **Information provided:** —
-- **Traces to:** —
+- **Traces to:** [SpecificationSystemView](#view-specificationsystemview) (verificationContext.verificationCases specializes specificationContext)
 - **Input for:** —
 
 **Definition**
@@ -1986,8 +1986,8 @@ _Solid arrow: the target view builds on the source view. Dotted arrow: the sourc
 | [ProductArchitectureView](#view-productarchitectureview) | `productContext`, `productContextImpl` | `ModelSolutionArchitecture`, `IntegrateSubProjects` | [SpecificationSystemView](#view-specificationsystemview), [SpecificationTreeView](#view-specificationtreeview) | `functionalArchitectureDescription`, `logicalArchitectureDescription`, `productArchitectureDescription` | [SpecificationSystemView](#view-specificationsystemview), [SystemRequirementsView](#view-systemrequirementsview), [SpecificationTreeView](#view-specificationtreeview) | [SpecificationTreeView](#view-specificationtreeview) |
 | [ArchitectureAllocationView](#view-architectureallocationview) | `functional2logical`, `logical2product`, `functionalImpl2logicalImpl`, `logicalImpl2productImpl` | `ModelSolutionArchitecture` | [SpecificationSystemView](#view-specificationsystemview) | `functionalArchitectureDescription`, `logicalArchitectureDescription`, `productArchitectureDescription` | [FunctionalArchitectureView](#view-functionalarchitectureview), [LogicalArchitectureView](#view-logicalarchitectureview), [ProductArchitectureView](#view-productarchitectureview) | — |
 | [SpecificationTreeView](#view-specificationtreeview) | `subProjects`, `subProjects.handoverRequirements`, `systemRequirementSpecification`, `requirementFlowDowns` | `ModelSubProject`, `SpecifySystem` | [ProblemStatementView](#view-problemstatementview), [SpecificationSystemView](#view-specificationsystemview), [ProductArchitectureView](#view-productarchitectureview), [StakeholderNeedsView](#view-stakeholderneedsview), [SystemIdeaView](#view-systemideaview), [SystemObjectivesView](#view-systemobjectivesview), [TradeStudyView](#view-tradestudyview) | `verificationSpecification`, `specificationArchitectureDescription`, `useCaseDescriptions`, `systemRequirementsDescription`, `verificationArchitectureDescription` | [StakeholderNeedsView](#view-stakeholderneedsview), [SpecificationSystemView](#view-specificationsystemview) | [ProductArchitectureView](#view-productarchitectureview) |
-| [VerificationAndValidationView](#view-verificationandvalidationview) | `verificationContext.verificationCases` | `SpecifyVerificationContext` | [SpecificationSystemView](#view-specificationsystemview) | — | — | — |
-| [VerificationMatrixView](#view-verificationmatrixview) | `verificationContext.verificationCases` | `SpecifyVerificationContext` | [SpecificationSystemView](#view-specificationsystemview) | — | — | — |
+| [VerificationAndValidationView](#view-verificationandvalidationview) | `verificationContext.verificationCases` | `SpecifyVerificationContext` | [SpecificationSystemView](#view-specificationsystemview) | — | [SpecificationSystemView](#view-specificationsystemview) | — |
+| [VerificationMatrixView](#view-verificationmatrixview) | `verificationContext.verificationCases` | `SpecifyVerificationContext` | [SpecificationSystemView](#view-specificationsystemview) | — | [SpecificationSystemView](#view-specificationsystemview) | — |
 | [TradeStudyView](#view-tradestudyview) | `tradeStudies`, `systemObjectives` | `SpecifyTradeStudy`, `DefineSystemObjectives` | [SpecificationSystemView](#view-specificationsystemview), [StakeholderNeedsView](#view-stakeholderneedsview), [SystemIdeaView](#view-systemideaview) | `decisionSituation`, `systemObjectivesDescription` | [StakeholderNeedsView](#view-stakeholderneedsview), [SystemIdeaView](#view-systemideaview) | [SpecificationSystemView](#view-specificationsystemview), [UseCasesView](#view-usecasesview), [UseCaseFlowView](#view-usecaseflowview), [SystemRequirementsView](#view-systemrequirementsview), [SpecificationTreeView](#view-specificationtreeview) |
 
 Not tied to Project artifacts: [SingleStakeholderView](#view-singlestakeholderview), [StakeholderView](#view-stakeholderview), [SystemContextView](#view-systemcontextview), [SolutionArchitectureView](#view-solutionarchitectureview), [AIUseCaseView](#view-aiusecaseview), [AIUseCase4ManagersView](#view-aiusecase4managersview). They are base views or show whatever a project exposes, e.g., a use case package. See the views for the artifacts behind each dependency.

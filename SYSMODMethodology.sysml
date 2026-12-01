@@ -203,7 +203,7 @@ library package SYSMODMethodology {
             * Verification is split into two parts: specifySystem specifies the verification cases against the black box specification system
             * (nested step specifyVerificationCases) before any solution architecture is modeled and returns the verification context with them,
             * and specifyVerificationContext completes the verification context with the test systems and the system of interest, which can be
-            * any system, e.g., the product system, a prototype, or a simulation model. Verification engineers thus take part from the specification on.
+            * any specialization of the specification system, e.g., the product system, a prototype, or a simulation model. Verification engineers thus take part from the specification on.
             * The project that performs the process is referenced by thisProject. The project manager is the primary performer,
             * and the other roles are additional performers. Each step has a responsible role (responsibleFor), supporting roles
             * (supports), and owners of its output products (productOwnership), derived from the ISO/IEC/IEEE 15288 processes
@@ -685,7 +685,7 @@ library package SYSMODMethodology {
 
         action def SetupProject :> MBSEMethodology::Method {
             doc /* Sets up a new SYSMOD project by assigning the project owner, purpose, and scope. Covers parts of the ISO 15288 Project Planning process. */
-            ref occurrence project :>> this : SYSMOD::Project {
+            ref occurrence project : SYSMOD::Project :>> this {
                 doc /* The project that is set up. */
             }
 
@@ -1205,7 +1205,7 @@ library package SYSMODMethodology {
 
         action def SpecifyVerificationContext :> MBSEMethodology::Method {
             doc
-            /* Specifies the verification context returned by SpecifySystem: types it by a system context definition whose system of interest is the system under verification, which can be any system, e.g., the integrated product system, a prototype, or a simulation model, and adds the test systems, e.g., test benches or a wind tunnel, as actors. The verification cases of the context, specified in SpecifySystem, are bound to the system under verification and not changed. Refines the ISO 15288 Verification and Validation processes. */
+            /* Specifies the verification context returned by SpecifySystem: types it by a system context definition whose system of interest is the system under verification, which can be any specialization of the black box specification system, e.g., the integrated product system, a prototype, or a simulation model, since the verification context specializes the specification context, and adds the test systems, e.g., test benches or a wind tunnel, as actors. The verification cases of the context, specified in SpecifySystem, are bound to the system under verification and not changed. Refines the ISO 15288 Verification and Validation processes. */
             ref part :>> primaryPerformer : ISO15288Processes::Stakeholders::VerificationEngineer {
                 doc /* The verification engineer, who is responsible for the step. */
             }

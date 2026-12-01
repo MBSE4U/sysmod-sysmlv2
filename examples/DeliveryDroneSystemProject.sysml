@@ -280,7 +280,8 @@ package <DD> DeliveryDrone {
 
         //------------------------- Verification
         part deliveryDroneVerificationContext :>> verificationContext : DD_VV::DeliveryDroneVerificationContext :> convertibleDronesAlternative {
-            // It specializes the selected variant of the product architecture (convertible drones).
+            // It specializes the selected variant of the product architecture (convertible drones) and
+            // thereby the specification context, as required by SYSMOD::Project::verificationContext.
             doc /* The verification context holds the verification cases specified with the
                    system requirements (step specifySystem), adds the wind tunnel as test system,
                    and binds the verification cases to the product system as system of

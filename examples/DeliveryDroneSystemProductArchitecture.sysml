@@ -126,7 +126,8 @@ package <DD_VV> DeliveryDroneVerificationValidation {
 
     #systemContext part def DeliveryDroneVerificationContext :> DeliveryDroneProductContextImpl {
         doc
-        /* The verification context: the white box product context plus the
+        /* The verification context: the white box product context, which
+         * specializes the specification context as SYSMOD requires, plus the
          * test systems that the verification cases need as additional actors.
          * The verification case definitions, e.g., MaxPayloadTest, are part of the
          * specification (DD_SPECIFICATION::Verification); the project binds them

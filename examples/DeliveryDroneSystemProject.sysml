@@ -32,7 +32,10 @@ package <DD> DeliveryDrone {
 
         // External tools used in the Delivery Drone MBSE Environment
         part matlab :> tools;
-        part requirementsTool :> tools;
+        part requirementsTool :> tools {
+            doc /* The requirements management tool: it holds the master data of the system specification. */
+            ref item systemSpecification : SYSMODProcesses::Products::SystemSpecification :> ownedProducts;
+        }
 
         // Roles involved in the Delivery Drone MBSE Environment
         part systemArchitect : Roles::SystemArchitect :> roles;

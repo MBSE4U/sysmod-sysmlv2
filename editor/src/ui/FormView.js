@@ -12,6 +12,8 @@
 //
 // Events: "select" { id }, "command" { command, id, args }, "reveal" { id }, "view" { view }
 
+import { graphOf } from "./ElementGraph.js";
+import { RelationEditor, RELATIONS, relationKind } from "./relations.js";
 import {
     MBSEEnvironment, FlowAnalysis, Process, Role, Tool, Method, Artifact, Handover, ToolTransition, Measure, ToolPolicyRule,
     STEP_DEFINITION_LANES, RATINGS, POLICY_STATUS, laneValue,
@@ -141,38 +143,46 @@ export class FormView extends EventTarget {
     contextEnvironmentOf(element) {
         const { model } = this.state;
         if (element.environmentId && model.get(element.environmentId)) return element.environmentId;
-        const environment = model.environments.find(env => model.methodologyTree(env.id).some(n => n.element.id === element.id)
-            || model.inScope(model.roles, env.id).includes(element) || model.inScope(model.tools, env.id).includes(element));
+        // A library element, e.g. a SYSMOD product: in the current MBSE environment, else the first that uses it.
+        const uses = env => model.methodologyTree(env.id).some(n => n.element.id === element.id)
+            || model.inScope(model.roles, env.id).includes(element) || model.inScope(model.tools, env.id).includes(element);
+        const current = this.state.environmentId && model.get(this.state.environmentId);
+        if (current && (element.library || uses(current))) return current.id;
+        const environment = model.environments.find(uses);
         return environment ? environment.id : null;
     }
 
-    /**
-     * What the methodology declares for a role or tool: the methods and processes it is responsible for, supports
-     * or facilitates, also through the general types of the role (e.g. SystemArchitect) and inherited behaviors.
-     */
-    methodologySection(element, isTool) {
-        const { model } = this.state;
-        const environmentId = this.contextEnvironmentOf(element);
-        if (!environmentId) return "";
-        const tree = model.methodologyTree(environmentId);
-        const of = kinds => tree.filter(n => model.performersOf(n.element, environmentId, kinds).includes(element)).map(n => n.element.id);
-        const groups = isTool ? [["Facilitates", of(["tool"])]] : [["Responsible for", of(["primary"])], ["Supports", of(["additional"])]];
-        if (!groups.some(([, ids]) => ids.length)) return `<section class="fv-section"><h3>Methodology <span class="fv-muted">declared by the methodology of ${this.link(environmentId)}</span></h3>
-            <p class="fv-muted">The methodology declares no ${isTool ? "behavior that the tool facilitates" : "behavior for the role or its types"}.</p></section>`;
-        return `<section class="fv-section"><h3>Methodology <span class="fv-muted">declared by the methodology of ${this.link(environmentId)}</span></h3>
-            <dl class="fv-dl">${groups.filter(([, ids]) => ids.length).map(([label, ids]) => `<dt>${label}</dt><dd>${this.chips(ids, "")}</dd>`).join("")}</dl></section>`;
+    /** The relation editor for an element, in the MBSE environment of the element (see RelationEditor). */
+    relationEditor(element) {
+        return new RelationEditor({ ...this.state, environmentId: this.contextEnvironmentOf(element) }, (command, id, args) => this.emit(command, id, args));
     }
 
-    /** The roles and tools that the methodology declares for a method or process. */
-    performersSection(element) {
+    /**
+     * The relations of a role, tool, method, process or product that the methodology declares, as the diagram and the
+     * table show them (e.g. of a tool: Facilitates, Authoritative tool of, Additional products). Editable ones get ✎
+     * (choose the entries) and × (remove one).
+     */
+    relationsSection(element) {
         const { model } = this.state;
+        const kind = relationKind(element);
         const environmentId = this.contextEnvironmentOf(element);
-        if (!environmentId) return "";
-        const groups = [["Responsible", ["primary"]], ["Supporting", ["additional"]], ["Tools", ["tool"]]]
-            .map(([label, kinds]) => [label, model.performersOf(element, environmentId, kinds).map(e => e.id)]).filter(([, ids]) => ids.length);
-        if (!groups.length) return "";
-        return `<section class="fv-section"><h3>Performers <span class="fv-muted">declared by the methodology, in ${this.link(environmentId)}</span></h3>
-            <dl class="fv-dl">${groups.map(([label, ids]) => `<dt>${label}</dt><dd>${this.chips(ids, "")}</dd>`).join("")}</dl></section>`;
+        if (!kind || !environmentId) return "";
+        const editor = this.relationEditor(element);
+        const sections = graphOf(model, element, environmentId).columns.flatMap(c => c.sections).filter(s => RELATIONS[kind][s.label]);
+        if (!sections.length) return "";
+        const rows = sections.map(section => {
+            const items = section.items.filter(Boolean);
+            const canEdit = editor.editable(element, section.label);
+            if (!items.length && !canEdit) return "";
+            const label = escapeHtml(section.label);
+            const edit = canEdit ? ` <button type="button" class="el-edit" data-edit-relation="${label}" title="Choose the ${escapeHtml(section.label.toLowerCase())} of ${escapeHtml(element.name)}" aria-label="Edit ${label}">✎</button>` : "";
+            const chips = items.map(e => `<span class="fv-chip-wrap"><button type="button" class="fv-link fv-chip" data-select="${escapeHtml(e.id)}">${escapeHtml(e.name)}</button>${canEdit
+                ? `<button type="button" class="el-remove fv-chip-remove" data-remove-relation="${label}" data-target="${escapeHtml(e.id)}" title="Remove ${escapeHtml(e.name)} from ${escapeHtml(section.label.toLowerCase())}" aria-label="Remove ${escapeHtml(e.name)}">×</button>` : ""}</span>`).join("");
+            return `<dt>${label}${edit}</dt><dd>${items.length ? `<div class="fv-chips">${chips}</div>` : '<span class="fv-muted">–</span>'}</dd>`;
+        }).join("");
+        if (!rows) return "";
+        return `<section class="fv-section fv-relations"><h3>Methodology <span class="fv-muted">declared in ${this.link(environmentId)}</span></h3>
+            <dl class="fv-dl">${rows}</dl></section>`;
     }
 
     chips(ids, empty) {
@@ -512,18 +522,18 @@ export class FormView extends EventTarget {
             const units = element.environmentId ? model.unitsOfRole(element.id, element.environmentId) : [];
             return this.header(element) + this.environmentLine(element)
                 + (units.length ? `<p class="fv-line">Organization unit${units.length === 1 ? "" : "s"}: ${units.map(u => this.link(u.id, u.name)).join(", ")}</p>` : "") + this.typesLine(element) + this.docSection(element)
-                + this.methodologySection(element, false) + this.roleSections(element) + this.specializedBySection(element) + this.deleteButton(element);
+                + this.relationsSection(element) + this.roleSections(element) + this.specializedBySection(element) + this.deleteButton(element);
         } else if (element instanceof Method) {
             const rules = model.rules.filter(r => r.methodId === element.id || element.redefinedIds.includes(r.methodId));
             return this.header(element) + this.environmentLine(element) + this.typesLine(element) + this.docSection(element)
-                + this.stepSections(element) + this.performersSection(element) + this.behaviorStructureSection(element)
+                + this.stepSections(element) + this.relationsSection(element) + this.behaviorStructureSection(element)
                 + `<section class="fv-section"><h3>Tool policy rules</h3>${this.chips(rules.map(r => r.id), "None.")}</section>`
                 + this.deleteButton(element);
         } else if (element instanceof Tool) {
             const rules = model.rules.filter(r => r.toolId === element.id || element.redefinedIds.includes(r.toolId));
             usage = `<section class="fv-section"><h3>Process steps</h3>${this.chips([...new Set(steps.filter(s => s.toolId === element.id).map(s => s.id))], "None.")}</section>
-                <section class="fv-section"><h3>Tool policy rules</h3>${this.chips(rules.map(r => r.id), "None.")}</section>`
-                + this.methodologySection(element, true);
+                <section class="fv-section"><h3>Tool policy rules</h3>${this.chips(rules.map(r => r.id), "None.")}</section>`;
+            usage = this.relationsSection(element) + usage;
         } else if (element instanceof MBSEEnvironment) {
             const rules = model.rulesOf(element.id);
             usage = `<p class="fv-line">${element.generalIds.length ? `Specializes ${element.generalIds.map(g => this.link(g, g.split("::").pop())).join(", ")}. ` : ""}
@@ -547,10 +557,11 @@ export class FormView extends EventTarget {
             const outputOf = parameterOf("outputFeatures"), inputOf = parameterOf("inputFeatures");
             usage = (outputOf.length || inputOf.length ? `<section class="fv-section"><h3>Output of</h3>${this.chips(outputOf, "No process or method.")}</section>
                 <section class="fv-section"><h3>Input of</h3>${this.chips(inputOf, "No process or method.")}</section>` : "")
-                + (produced.length || needed.length || !(outputOf.length || inputOf.length) ? `<section class="fv-section"><h3>Produced by</h3>${this.chips(produced, "No process step.")}</section>
-                <section class="fv-section"><h3>Needed by</h3>${this.chips(needed, "No process step.")}</section>` : "");
+                + (produced.length || needed.length || !(outputOf.length || inputOf.length) ? `<section class="fv-section"><h3>Produced in flow analyses</h3>${this.chips(produced, "No process step.")}</section>
+                <section class="fv-section"><h3>Needed in flow analyses</h3>${this.chips(needed, "No process step.")}</section>` : "");
+            usage = this.relationsSection(element) + usage;
         }
-        if (element instanceof Process) usage = this.performersSection(element) + this.behaviorStructureSection(element);
+        if (element instanceof Process) usage = this.relationsSection(element) + this.behaviorStructureSection(element);
         if (element instanceof Tool || element instanceof Artifact) usage += this.specializedBySection(element);
         return this.header(element) + this.environmentLine(element) + this.typesLine(element) + this.docSection(element) + usage + this.deleteButton(element);
     }
@@ -769,6 +780,16 @@ export class FormView extends EventTarget {
     }
 
     onClick(e) {
+        const editRelation = e.target.closest("[data-edit-relation]");
+        const removeRelation = !editRelation && e.target.closest("[data-remove-relation]");
+        if (editRelation || removeRelation) {
+            const element = this.state.model.get(this.state.selectedId);
+            if (!element) return;
+            const editor = this.relationEditor(element);
+            if (editRelation) editor.edit(element, editRelation.dataset.editRelation);
+            else editor.remove(element, removeRelation.dataset.removeRelation, removeRelation.dataset.target);
+            return;
+        }
         const elementMode = e.target.closest("[data-element-mode]");
         if (elementMode) { this.dispatchEvent(new CustomEvent("elementMode", { detail: { id: elementMode.dataset.id, mode: elementMode.dataset.elementMode } })); return; }
         const tableOf = e.target.closest("[data-table-of]");

@@ -1746,6 +1746,44 @@ export class App {
                 return { edits, label: `assign ${element.name} to organization units`, select: element.id };
             },
 
+            /**
+             * Sets the products of tools (MBSEMethodology::Tool::ownedProducts: the tool is their authoritative tool;
+             * additionalProducts): changes [{ toolId, feature, productIds }]. A product is declared in the tool as
+             * "ref item systemSpecification : SYSMODProcesses::Products::SystemSpecification :> ownedProducts;".
+             */
+            async setToolProducts(element, result, { changes = [], label = "" }) {
+                const { model } = result;
+                const editor = this.createModelEditor(result);
+                const edits = [];
+                for (const { toolId, feature, productIds } of changes) {
+                    const tool = model.get(toolId);
+                    if (!tool) continue;
+                    if (!result.locate(tool.id)) throw new ModelEditError(`${tool.name} is declared in ${model.nameOf(tool.environmentId, "another environment")}; change it there.`);
+                    const current = tool.products[feature] || [];
+                    // Removed products: their features (a value list is set anew).
+                    const removed = current.filter(p => !productIds.includes(p.productId));
+                    // A value (":>> ownedProducts = plan;") is held by the redefinition of the feature itself.
+                    const valueFeatures = new Set(current.filter(p => p.featureId.endsWith(`::${feature}`)).map(p => p.featureId));
+                    for (const featureId of new Set(removed.map(p => p.featureId))) {
+                        if (valueFeatures.has(featureId)) {
+                            const keep = current.filter(p => p.featureId === featureId && productIds.includes(p.productId)).map(p => this.nameRef(p.productId, model));
+                            edits.push(...editor.setValues(tool.id, [[feature, keep.length ? listValue(keep) : null]]));
+                        } else edits.push(...editor.deleteElement(featureId));
+                    }
+                    // Added products: a feature typed by the product.
+                    const taken = new Set(current.map(p => p.featureId.split("::").pop()));
+                    for (const productId of productIds.filter(id => !current.some(p => p.productId === id))) {
+                        const product = model.get(productId);
+                        const base = (product ? product.name : productId.split("::").pop()).replace(/^'|'$/g, "");
+                        let name = /^[A-Za-z_][A-Za-z0-9_]*$/.test(base) ? base.charAt(0).toLowerCase() + base.slice(1) : quoteName(base);
+                        for (let i = 2; taken.has(name) || result.locate(`${tool.id}::${name}`); i++) name = `${name.replace(/\d+$/, "")}${i}`;
+                        taken.add(name);
+                        edits.push(...editor.addElement(tool.id, [`ref item ${name} : ${this.nameRef(productId, model)} :> ${feature};`]));
+                    }
+                }
+                return { edits, label: label || `change the products of ${element.name}`, select: element.id };
+            },
+
             async setDoc(element, result, { text }) {
                 if (text === element.doc) return null;
                 if (element instanceof Handover) throw new ModelEditError("A hand-over is derived from the inputs and outputs of the methods; describe its tool transition.");

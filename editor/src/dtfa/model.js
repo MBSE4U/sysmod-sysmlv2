@@ -80,7 +80,23 @@ class EnvironmentElement extends ModelElement {
 export class Role extends EnvironmentElement { static label = "Role"; }
 
 /** A tool (MBSEMethodology::Tool): a column of the Tools Roles Methods Matrix. */
-export class Tool extends EnvironmentElement { static label = "Tool"; }
+export class Tool extends EnvironmentElement {
+    static label = "Tool";
+    constructor(props) {
+        super(props);
+        /**
+         * The products of the tool (MBSEMethodology::Tool): feature -> [{ productId, featureId }], for "ownedProducts"
+         * (it is their authoritative tool) and "additionalProducts", declared as
+         * "ref item systemSpecification : SYSMODProcesses::Products::SystemSpecification :> ownedProducts;" (featureId is
+         * that feature) or as a value ":>> ownedProducts = plan;" (featureId is the redefinition).
+         */
+        this.products = { ownedProducts: [], additionalProducts: [] };
+    }
+    /** The products the tool is the authoritative tool of (Tool::ownedProducts). */
+    get ownedProductIds() { return this.products.ownedProducts.map(p => p.productId); }
+    /** The products of which the tool holds data without being their authoritative tool (Tool::additionalProducts). */
+    get additionalProductIds() { return this.products.additionalProducts.map(p => p.productId); }
+}
 
 /**
  * An organization unit (MBSEMethodology::OrgUnit, a simplified OMG OSM OrgUnit): a company, department, team, business
@@ -354,6 +370,16 @@ export class DtfaModel {
         };
         visit(environmentId);
         return scope;
+    }
+
+    /** The tools of an environment that are the authoritative tool of a product (Tool::ownedProducts). */
+    authoritativeToolsOf(productId, environmentId) {
+        return this.inScope(this.tools, environmentId).filter(t => t.ownedProductIds.includes(productId));
+    }
+
+    /** The tools of an environment that hold data of a product without being its authoritative tool (Tool::additionalProducts). */
+    additionalToolsOf(productId, environmentId) {
+        return this.inScope(this.tools, environmentId).filter(t => t.additionalProductIds.includes(productId));
     }
 
     /** The organization units of an environment (declared or inherited), in declaration order. */

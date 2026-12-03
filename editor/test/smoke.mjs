@@ -508,6 +508,18 @@ check("organization units (simplified OSM): hierarchy, kind, assigned roles, rep
     assert.deepEqual(drone.model.unitsOfRole(`${env}::projectManager`, env).map(u => u.name), ["projectOffice"]);
 });
 
+check("tools: authoritative tool of products (Tool::ownedProducts), no products of the environment of their own", () => {
+    const names = ["Project", "ControlStationProject", "ControlStationHandover", "DomainLibrary", "Stakeholders", "Idea", "Specification",
+        "BrownfieldArchitecture", "FunctionalArchitecture", "LogicalArchitecture", "ProductArchitecture"];
+    const drone = load(names.map(n => ({ name: `DeliveryDroneSystem${n}.sysml`, content: read(`examples/DeliveryDroneSystem${n}.sysml`) })));
+    assert.deepEqual(errorsOf(drone).filter(e => /requirementsTool|ownedProducts/.test(e)), []);
+    const env = "DeliveryDrone::'Delivery Drone MBSE Environment'";
+    const tool = drone.model.get(`${env}::requirementsTool`);
+    assert.deepEqual(tool.ownedProductIds, ["SYSMODProcesses::Products::SystemSpecification"]);
+    assert.deepEqual(drone.model.authoritativeToolsOf("SYSMODProcesses::Products::SystemSpecification", env).map(t => t.name), ["requirementsTool"]);
+    assert.ok(!drone.model.get(`${env}::requirementsTool::systemSpecification`), "the feature is no product of its own");
+});
+
 check("specializations: a role inherits the doc and the responsibilities of its general role", () => {
     const result = load([{ name: "Spec.sysml", content: `package Spec {
         private import MBSEMethodology::*;

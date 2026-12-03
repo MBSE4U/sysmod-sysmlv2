@@ -79,8 +79,13 @@ const KINDS = [
 const isRedefinition = symbol => (symbol.specializations || []).some(s => s.kind === "redefines");
 
 /** @param {{referenced?: boolean}} options referenced: the element is the value of a reference, so redefinitions count */
+/** The features of a tool that hold its products (Tool::ownedProducts, Tool::additionalProducts): no products of their own. */
+export const TOOL_PRODUCT_FEATURES = { ownedProducts: "MBSEMethodology::Tool::ownedProducts", additionalProducts: "MBSEMethodology::Tool::additionalProducts" };
+
 export function elementClassOf(symbol, { referenced = false } = {}) {
     if (!symbol.types || !symbol.types.length) return null;
+    // "ref item spec : SystemSpecification :> ownedProducts;" in a tool refers to a product; it declares none.
+    if ((symbol.generalIds || []).some(g => g === TOOL_PRODUCT_FEATURES.ownedProducts || g === TOOL_PRODUCT_FEATURES.additionalProducts)) return null;
     const kind = KINDS.find(k => symbol.types.includes(k.type) && k.kinds.includes(symbol.kind));
     if (!kind) return null;
     if (kind.environment && isRedefinition(symbol) && !referenced) return null;
@@ -273,6 +278,22 @@ export function buildDtfaModel(symbols, { documentOf = () => "", truncated = fal
         if (raw.length) return raw.filter(v => v !== null && v !== undefined).map(v => (v && v.ref ? lastSegment(v.ref) : v));
         return namesInValueText(symbol.valueText).map(lastSegment);
     };
+    // The products of the tools: sub-features of ownedProducts / additionalProducts (typed by the product) and values.
+    for (const tool of model.tools) {
+        const symbol = get(tool.id);
+        for (const childId of (symbol && symbol.childIds) || []) {
+            const child = get(childId);
+            if (!child) continue;
+            for (const [feature, general] of Object.entries(TOOL_PRODUCT_FEATURES)) {
+                if (!(child.generalIds || []).includes(general)) continue;
+                const typing = (child.specializations || []).filter(s => s.kind === "typing").map(s => s.targetId);
+                const redefines = (child.specializations || []).some(s => s.kind === "redefines");
+                const productIds = redefines ? valueRefs(child) : typing.length ? [typing[0]] : valueRefs(child);
+                for (const productId of productIds) tool.products[feature].push({ productId, featureId: child.id });
+            }
+        }
+    }
+
     // Organization units: their parent unit, kind, assigned roles and reporting line.
     for (const unit of model.orgUnits) {
         const owner = model.get(unit.ownerId);

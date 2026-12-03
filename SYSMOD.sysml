@@ -683,7 +683,7 @@ library package SYSMOD {
         :>> baseType = systemUseCases meta SysML::Type;
         :> annotatedElement : SysML::UseCaseDefinition;
     }    
-    metadata def <secondaryUseCase> SecondaryUsageCaseMetadata
+    metadata def <secondaryUseCase> SecondaryUseCaseMetadata
         :> Metaobjects::SemanticMetadata {
         doc
         /* Enables the user-defined keyword #secondaryUseCase. */

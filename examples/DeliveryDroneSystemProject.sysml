@@ -50,8 +50,9 @@ package <DD> DeliveryDrone {
             //
             action SYSMODDefaultProcess : SYSMODMethodology::SYSMODDefaultProcess :> processes {
                 doc
-                /* The status of the SYSMOD steps in the Delivery Drone project. The project redefines the
-                * steps of the default process and sets their @StepStatus. The SYSMOD Map reads it with
+                /* The status of the SYSMOD steps in the Delivery Drone project (the rootProduct of this
+                * environment). This usage of SYSMODDefaultProcess redefines the steps and sets their
+                * @StepStatus; the project's defaultProcess stays untailored. The SYSMOD Map reads it with
                 * scripts/generate_map_status.py. The charging concept trade study is done, the control
                 * station sub-project is modeled and its product architecture integrated. Verification has
                 * only started: MaxPayloadTest is the first verification case of the verification context;
@@ -62,7 +63,14 @@ package <DD> DeliveryDrone {
                 action :>> identifyStakeholders { @StepStatus { status = StepStatusKind::done; percentage = 1.0 as Percentage; } }
                 action :>> identifyStakeholderNeeds { @StepStatus { status = StepStatusKind::done; percentage = 1.0 as Percentage; } }
                 action :>> describeSystemIdea { @StepStatus { status = StepStatusKind::done; percentage = 1.0 as Percentage; } }
-                action :>> specifySystem { @StepStatus { status = StepStatusKind::done; percentage = 1.0 as Percentage; } }
+                action :>> defineSystemObjectives { @StepStatus { status = StepStatusKind::done; percentage = 1.0 as Percentage; } }
+                action :>> specifySystem {
+                    @StepStatus { status = StepStatusKind::inProgress; percentage = 0.9 as Percentage; }
+                    action :>> modelSpecificationContext { @StepStatus { status = StepStatusKind::done; percentage = 1.0 as Percentage; } }
+                    action :>> identifyUseCases { @StepStatus { status = StepStatusKind::done; percentage = 1.0 as Percentage; } }
+                    action :>> specifySystemRequirements { @StepStatus { status = StepStatusKind::done; percentage = 1.0 as Percentage; } }
+                    action :>> specifyVerificationCases { @StepStatus { status = StepStatusKind::inProgress; percentage = 0.2 as Percentage; } }
+                }
                 action :>> modelSolutionArchitecture {
                     @StepStatus { status = StepStatusKind::done; percentage = 1.0 as Percentage; }
                     action :>> modelFunctionalArchitecture { @StepStatus { status = StepStatusKind::done; percentage = 1.0 as Percentage; } }
@@ -70,6 +78,8 @@ package <DD> DeliveryDrone {
                     action :>> modelProductArchitecture { @StepStatus { status = StepStatusKind::done; percentage = 1.0 as Percentage; } }
                 }
                 action :>> modelSubProject { @StepStatus { status = StepStatusKind::done; percentage = 1.0 as Percentage; } }
+                action :>> integrateSubProjects { @StepStatus { status = StepStatusKind::done; percentage = 1.0 as Percentage; } }
+                action :>> specifyVerificationContext { @StepStatus { status = StepStatusKind::inProgress; percentage = 0.2 as Percentage; } }
                 action :>> performVerification { @StepStatus { status = StepStatusKind::open; percentage = 0.0 as Percentage; } }
                 action :>> specifyTradeStudy { @StepStatus { status = StepStatusKind::done; percentage = 1.0 as Percentage; } }
             }
@@ -122,7 +132,9 @@ package <DD> DeliveryDrone {
                    agree with the problem statement (ISO 15288 Business or Mission Analysis). */
             attribute :>> name = "Logistic Company";
         }
-        part droneOperator : DroneOperator :> projectStakeholders {
+        part droneOperator : DroneOperator, DD_BROWNFIELD::Operator :> projectStakeholders {
+            doc /* The drone operator is also the operator actor of the brownfield context
+                   and is therefore also typed by the actor definition Operator. */
             attribute :>> name = "Drone Operator";
         }
         part recipient : Recipient :> projectStakeholders {

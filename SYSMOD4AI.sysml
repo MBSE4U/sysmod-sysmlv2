@@ -174,7 +174,7 @@ package SYSMOD4AI {
                 7. A specificationContext part usage is present and specializes systemIdeaContext; a specificationContextImpl part usage is present and specializes specificationContext and systemIdeaContextImpl.
                 8. A systemRequirementSpecification requirement usage is present and frames stakeholderNeeds.
                 9. A productContext part usage is present and specializes specificationContext; a productContextImpl part usage is present and specializes productContext and specificationContextImpl. A present functionalContextImpl part usage specializes functionalContext only; a present logicalContextImpl part usage specializes logicalContext and specificationContextImpl.
-                10. The cross-artifact traceability chain is intact: problemStatement <- stakeholderNeeds <- systemRequirementSpecification, and satisfy relationships exist at the system idea and functional, logical, and product architecture levels.
+                10. The cross-artifact traceability chain is intact: problemStatement <- stakeholderNeeds <- systemRequirementSpecification, the system idea satisfies the problemStatement, the product architecture (productSystemImpl) satisfies the systemRequirementSpecification, and the elements of the functional and logical architectures, if present, refine the system requirements with #refinement dependencies (no satisfy at these levels).
                 11. If both functionalContext and logicalContext are present, the functional2logical allocation is defined; if logicalContext is present, the logical2product allocation is defined. The same holds for the white box contexts and the functionalImpl2logicalImpl and logicalImpl2productImpl allocations.
                 12. Verification cases are specified before the solution architecture: the verification case definitions of the specification have the black-box specification system as subject; a present verificationContext specializes specificationContext and its system of interest is the system under verification, e.g., the product system, a prototype, or a simulation model, which specializes the specification system, and its verification case usages subset verificationCases and are typed by the verification case definitions of the specification.
                 13. If tradeStudies are present, each is typed by SYSMODTradeStudy and compares the variants of a project context that is a variation usage, and the variation is bound to the selected variant and carries Rationale metadata referring to the trade study.
@@ -240,7 +240,8 @@ package SYSMOD4AI {
                 6. Steps after setupProject are optional ([0..1] successions). Skip a step only when it does not apply (e.g. modelBrownfieldSystem for a pure greenfield project, the nested steps modelFunctionalArchitecture, modelLogicalArchitecture, and modelProductArchitecture of modelSolutionArchitecture, modelSubProject and integrateSubProjects for a project without sub-projects, or specifyTradeStudy when a decision has no alternatives), and tell the user which step was skipped and why.
                 7. After each step, show the user the result and the step's validation findings, and ask whether to continue with the next step, revise the current one, or stop.
                 8. If the user asks how a step relates to ISO/IEC/IEEE 15288, answer from the #refinement dependencies in SYSMODMethodology (e.g. SpecifySystem refines ISO15288Processes::SystemRequirementsDefinition).
-                9. Do not redefine the project's defaultProcess action usage unless the user explicitly asks to tailor the process; if so, redefine defaultProcess in the project with a specialization of SYSMODDefaultProcess and document every deviation in a doc comment.";
+                9. Do not redefine the project's defaultProcess action usage unless the user explicitly asks to tailor the process; if so, redefine defaultProcess in the project with a specialization of SYSMODDefaultProcess and document every deviation in a doc comment.
+                10. Record the progress of the steps with @StepStatus (status and percentage) in the MBSE environment of the project, not in the project: in the methodology of the environment whose rootProduct is the project, a usage of SYSMODDefaultProcess (subsetting processes) redefines the steps and the nested steps and sets their @StepStatus, e.g., 'action :>> setupProject { @StepStatus { status = StepStatusKind::done; percentage = 1.0 as Percentage; } }'. Setting the status is no tailoring of the defaultProcess. If the project has no MBSE environment yet, create one that specializes SYSMODEnvironment with the project as rootProduct.";
             create_questions = (
                 "Which project should the process be applied to?",
                 "Is it a greenfield project or does an existing (brownfield) system exist?",
@@ -250,14 +251,14 @@ package SYSMOD4AI {
             validation_prompt =
                 "Validate the project's progress against the SYSMOD default process and report findings grouped as errors, warnings, and suggestions.
                 Check:
-                1. For each step of SYSMODDefaultProcess and each nested step with StepStatus (modelFunctionalArchitecture, modelLogicalArchitecture, modelProductArchitecture), report its status: done (outputs exist and pass the validation_prompt of the corresponding AI metadata), in progress (outputs exist but have validation errors), skipped, or open.
+                1. For each step of SYSMODDefaultProcess and each nested step with StepStatus (modelSpecificationContext, identifyUseCases, specifySystemRequirements, specifyVerificationCases, modelFunctionalArchitecture, modelLogicalArchitecture, modelProductArchitecture), report its status: done (outputs exist and pass the validation_prompt of the corresponding AI metadata), in progress (outputs exist but have validation errors), skipped, or open.
                 2. No step is done while one of its inputs is missing or invalid (e.g. stakeholderNeeds without a problemStatement, systemRequirementSpecification without stakeholderNeeds, productContextImpl without a specificationContextImpl).
                 3. setupProject: the project has a purpose and the projectOwner has a name.
                 4. Only optional steps are skipped (modelBrownfieldSystem for greenfield projects, the nested steps modelFunctionalArchitecture, modelLogicalArchitecture, and modelProductArchitecture, modelSubProject, integrateSubProjects, specifyTradeStudy); mandatory artifacts (problemStatement, projectStakeholders, stakeholderNeeds, systemIdeaContext, systemObjectives, specificationContext, systemRequirementSpecification) are not skipped.
                 5. specifySystem: every requirement of the systemRequirementSpecification is verified by at least one verification case definition with the black-box specification system as subject, and each of them has a verification case usage in the verificationContext subsetting verificationCases; specifyVerificationContext: the verificationContext has the system under verification as system of interest, contains the test systems, and the subjects of its verification cases are bound to the system under verification. Flag verification case definitions created in specifyVerificationContext that do not exist in the specification. performVerification: each verification report subsets verificationReports of the verificationContext and states the verdicts of the verification cases it covers.
                 6. modelSubProject and integrateSubProjects: every sub-project has a handover package and receives requirementFlowDowns from the project; specifyVerificationContext uses the integrated product system or documents which building blocks are still black boxes.
                 7. specifyTradeStudy: every trade study passes the validation_prompt of tradeStudiesAI, and every architecture decision with documented alternatives has a trade study or a Rationale.
-                8. If the project redefines defaultProcess, the redefinition is typed by a specialization of SYSMODDefaultProcess and documents its deviations from the default process.
+                8. If the project redefines defaultProcess, the redefinition is typed by a specialization of SYSMODDefaultProcess and documents its deviations from the default process. The @StepStatus of the steps is recorded in the MBSE environment (the usage of SYSMODDefaultProcess in the methodology of the environment whose rootProduct is the project), not by redefining defaultProcess; report a recorded status that contradicts the status found in check 1 as a warning.
                 9. Name the next step to perform and the AI metadata to use for it.
                 Report each finding with the step name, the affected element, the violated SYSMOD rule, and a concrete suggestion for correction.";
         }
@@ -514,7 +515,7 @@ package SYSMOD4AI {
             name = "sysmod-stakeholder-needs";
             create_prompt =
                 "1. Analyze the projectStakeholders and the problemStatement and derive the high-level needs of each stakeholder.
-                2. For each stakeholder need, create a concern definition with the brownfield system as its first parameter (subject) and a typed stakeholder parameter for each stakeholder the need comes from. Create a concern usage redefining stakeholderNeeds that binds the subject to brownfieldContextImpl.soiImpl and binds each stakeholder parameter to the corresponding part usage in projectStakeholders.
+                2. For each stakeholder need, create a concern definition with the brownfield system as its first parameter (subject) and a typed stakeholder parameter for each stakeholder the need comes from. Create one concern usage redefining stakeholderNeeds that binds its subject to brownfieldContextImpl.soiImpl and keeps the frame of the problemStatement. Nest one concern usage per stakeholder need inside it, typed by the need's concern definition, that binds the subject to brownfieldContextImpl.soiImpl and binds each stakeholder parameter to the corresponding part usage in projectStakeholders (e.g., 'concern reliableDelivery : ReliableDelivery { subject :>> brownfieldSystem = ...; stakeholder :>> logisticCompany = logisticCompany; }').
                 3. Ensure each need is expressed from the stakeholder's perspective and describes what they need the system to do or be, not how.
                 4. Do not express needs as solution-specific requirements; keep them at the stakeholder intent level.
                 5. Create the SysML v2 textual notation for the stakeholderNeeds.
@@ -709,10 +710,11 @@ package SYSMOD4AI {
                 4. Each requirement specializes ExtendedRequirement and has the obligation attribute set (not ObligationKind::none).
                 5. Each requirement has the stability attribute set (not StabilityKind::none).
                 6. Each requirement has a non-empty motivation attribute explaining why the requirement exists.
-                7. Each requirement is traceable to at least one stakeholder need (via frame or derive relationships, or doc comment reference).
-                8. Each requirement text is verifiable — check for vague qualifiers without measurable criteria (e.g., 'fast', 'easy', 'reliable' without a threshold).
-                9. Each requirement is solution-neutral — check for implementation-specific language (named technologies, specific designs) that constrain the solution unnecessarily.
-                10. The set of requirements covers all defined use cases — every use case should be reflected in at least one functional requirement.
+                7. Each requirement frames at least one stakeholder need (frame relationship); in a sub-project, a requirement may instead be derived from a handover requirement (#derivation connection). A reference in a doc comment is not enough.
+                8. Each requirement declares at least one typed stakeholder parameter for the stakeholders of the need it frames (e.g., 'stakeholder logisticCompany : LogisticCompany;'), or, in a sub-project, for the handed-over stakeholders of the handover requirement it is derived from.
+                9. Each requirement text is verifiable — check for vague qualifiers without measurable criteria (e.g., 'fast', 'easy', 'reliable' without a threshold).
+                10. Each requirement is solution-neutral — check for implementation-specific language (named technologies, specific designs) that constrain the solution unnecessarily.
+                11. The set of requirements covers all defined use cases — every use case should be reflected in at least one functional requirement.
                 Report each finding with the element name, the violated SYSMOD rule, and a concrete suggestion for correction.";
         }
 
@@ -788,8 +790,9 @@ package SYSMOD4AI {
                 2. Redefine the inherited functionalSystem part (which redefines the black-box specification soi) as the root of the functional architecture (e.g., developed with the FAS method). It inherits the system ports, so functions can be related to the system's external interfaces. Define the top-level functions of the system as action usages within the functionalSystem.
                 3. Specialize functionalContext within functionalContextImpl (white box view) by redefining the inherited functionalSystemImpl part. Define the functional blocks as part usages within the functionalSystemImpl that perform the functions.
                 4. If allocations to the logical architecture are known, note them; the nested step modelLogicalArchitecture of modelSolutionArchitecture creates the functional2logical allocation (black box contexts) and the functionalImpl2logicalImpl allocation (white box contexts) in the project.
-                5. Create the SysML v2 textual notation for the functionalContext and the functionalContextImpl.
-                6. If the user asks to insert them into the SysML model, find the project and redefine the inherited functionalContext and functionalContextImpl part usages (note: multiplicity is [0..1]).";
+                5. Create #refinement dependencies from the functional blocks (or functions) to the system requirements they detail, e.g., 'private import ModelingMetadata::refinement; #refinement dependency MyFunctionalSystemImpl::batteryManagement to Requirements::AirCharging;'. The functional architecture refines the requirements; it does not satisfy them (only the product architecture does).
+                6. Create the SysML v2 textual notation for the functionalContext, the functionalContextImpl, and the #refinement dependencies.
+                7. If the user asks to insert them into the SysML model, find the project and redefine the inherited functionalContext and functionalContextImpl part usages (note: multiplicity is [0..1]).";
             create_questions = (
                 "Is a functional architecture required for this project?",
                 "What are the top-level functions the system must perform?",
@@ -801,7 +804,7 @@ package SYSMOD4AI {
                 1. If present, the functionalContext part usage specializes specificationContext, and the functionalContextImpl part usage specializes functionalContext but not specificationContextImpl.
                 2. A functionalSystem part is present as the root of the functional architecture, redefining the black-box specification soi; a functionalSystemImpl part redefines the functionalSystem.
                 3. At least one top-level function is defined as an action usage within the functionalSystem, and the functional blocks are part usages within the functionalSystemImpl.
-                4. Each top-level function is traceable to at least one system requirement (via satisfy, refine, or doc comment reference).
+                4. The functional architecture refines the system requirements with #refinement dependencies from its functional blocks (or functions) to the requirements they detail. It has no satisfy relationship to the requirements (only the product architecture satisfies them). Report a functional block without a #refinement dependency as a suggestion.
                 5. Functions are technology-independent — check for implementation-specific naming or structure that belongs in the logical or product architecture.
                 6. If a logicalContext is present in the project, a functional2logical allocation is defined connecting the functionalContext to the logicalContext; if a logicalContextImpl is present, a functionalImpl2logicalImpl allocation connects the functionalContextImpl to the logicalContextImpl.
                 7. The functionalSystemImpl contains only functional blocks — no physical structure of the system, which belongs in the logical or product contexts.
@@ -834,8 +837,9 @@ package SYSMOD4AI {
                 2. Specialize logicalContext and specificationContextImpl within logicalContextImpl (white box view) by redefining the inherited logicalSystemImpl part. Define logical components as part usages within logicalSystemImpl, representing technology-independent building blocks that realize the functional architecture.
                 3. If a functional architecture is present, create the functional2logical allocation (black box contexts) and the functionalImpl2logicalImpl allocation (white box contexts) by redefining the inherited allocation usages in the project, and allocate the functional blocks to the logical components within functionalImpl2logicalImpl.
                 4. If allocations to the product architecture are known, note them; the nested step modelProductArchitecture of modelSolutionArchitecture creates the logical2product and logicalImpl2productImpl allocations in the project.
-                5. Create the SysML v2 textual notation for the logicalContext and the logicalContextImpl.
-                6. If the user asks to insert them into the SysML model, find the project and redefine the inherited logicalContext and logicalContextImpl part usages (note: multiplicity is [0..1]).";
+                5. Create #refinement dependencies from the logical components to the system requirements they detail, e.g., '#refinement dependency MyLogicalSystemImpl::energyManagement to Requirements::AirCharging;' (with 'private import ModelingMetadata::refinement;'). The logical architecture refines the requirements; it does not satisfy them (only the product architecture does).
+                6. Create the SysML v2 textual notation for the logicalContext, the logicalContextImpl, and the #refinement dependencies.
+                7. If the user asks to insert them into the SysML model, find the project and redefine the inherited logicalContext and logicalContextImpl part usages (note: multiplicity is [0..1]).";
             create_questions = (
                 "Is a logical architecture required for this project?",
                 "What are the key logical components or subsystems?",
@@ -851,6 +855,7 @@ package SYSMOD4AI {
                 5. If a functionalContext is present in the project, a functional2logical allocation is defined connecting functionalContext to logicalContext, and a functionalImpl2logicalImpl allocation connects the white box contexts.
                 6. If a productContext is present in the project, a logical2product allocation is defined connecting logicalContext to productContext, and a logicalImpl2productImpl allocation connects the white box contexts.
                 7. Logical component interfaces are defined where components interact, using port and interface definitions.
+                8. The logical architecture refines the system requirements with #refinement dependencies from its logical components to the requirements they detail. It has no satisfy relationship to the requirements (only the product architecture satisfies them). Report a logical component without a #refinement dependency as a suggestion.
                 Report each finding with the element name, the violated SYSMOD rule, and a concrete suggestion for correction.";
         }
 

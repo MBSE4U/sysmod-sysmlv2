@@ -7,11 +7,19 @@ each time the library or the examples change. Do not edit it by hand.
 Sources:
   SYSMODMethodology.sysml the steps of SYSMODDefaultProcess (action usages annotated with @StepStatus),
                       the literals of StepStatusKind, and the defaults of the StepStatus metadata
-  examples/*.sysml    the #project occurrence defs; a project sets the status of a step by
-                      redefining it in its default process (with SYSMODMethodology::* imported):
+  examples/*.sysml    the #project occurrence defs and the MBSE environments that develop them. The status of
+                      the steps of a project is recorded in the MBSE environment whose rootProduct is the
+                      project: in a usage of SYSMODDefaultProcess in the methodology of the environment, which
+                      redefines the steps (with SYSMODMethodology::* imported). Setting the status is no
+                      tailoring of the project's defaultProcess:
 
-                        action :>> defaultProcess {
-                            action :>> describeSystemIdea { @StepStatus { status = StepStatusKind::done; percentage = 1.0 as Percentage; } }
+                        occurrence def DeliveryDroneEnvironment :> MBSEMethodology::MBSEEnvironment {
+                            part sysmodMethodology :>> methodology {
+                                action SYSMODDefaultProcess : SYSMODMethodology::SYSMODDefaultProcess :> processes {
+                                    action :>> describeSystemIdea { @StepStatus { status = StepStatusKind::done; percentage = 1.0 as Percentage; } }
+                                }
+                            }
+                            occurrence sysmodProject : 'Delivery Drone Project' :>> rootProduct;
                         }
 
                       A nested step annotated with @StepStatus, e.g., modelFunctionalArchitecture of
@@ -94,7 +102,8 @@ def read_library(sysmod_elements):
     literals = []
     status_kind = next((e for e in walk(processes.children) if declared(e, "enum", "def") == "StepStatusKind"), None)
     if status_kind is not None:
-        literals = [c.words[0] for c in status_kind.children if c.words]
+        # "open;" or "enum open { doc ... }"
+        literals = [c.words[1] if c.words[0] == "enum" and len(c.words) > 1 else c.words[0] for c in status_kind.children if c.words]
 
     defaults = {"status": "open", "percentage": 0.0}
     metadata = next((e for e in walk(processes.children) if declared(e, "metadata", "def") == "StepStatus"), None)
@@ -116,12 +125,35 @@ def assignment(element):
     return None, None
 
 
-def read_project_status(project, steps, literals, defaults, file_label):
-    """The status of every step of one project: redefined steps from the model, others from the defaults."""
+def status_process(project_name, environments):
+    """The usage of SYSMODDefaultProcess that records the step status of a project: in the methodology of the MBSE
+    environment whose rootProduct is the project ('occurrence sysmodProject : 'Delivery Drone Project' :>> rootProduct')."""
+    for environment in environments:
+        roots = [c for c in environment.children if c.words[:1] == ["occurrence"] and ":>>" in c.words
+                 and c.words[c.words.index(":>>") + 1:c.words.index(":>>") + 2] == ["rootProduct"]]
+        if not any(short(typed_by(r) or "").strip("'") == project_name for r in roots):
+            continue
+        for methodology in (c for c in environment.children if c.words[:1] == ["part"] and ":>>" in c.words
+                            and c.words[c.words.index(":>>") + 1:c.words.index(":>>") + 2] == ["methodology"]):
+            for process in methodology.children:
+                if process.words[:1] == ["action"] and short(typed_by(process) or "") == "SYSMODDefaultProcess":
+                    return process
+    return None
+
+
+def environment_defs(elements):
+    """The occurrence defs that specialize an MBSE environment (MBSEEnvironment or SYSMODEnvironment)."""
+    for element in walk(elements):
+        words = element.words
+        if words[:2] == ["occurrence", "def"] and short(typed_by(element) or "") in ("MBSEEnvironment", "SYSMODEnvironment"):
+            yield element
+
+
+def read_project_status(process, steps, literals, defaults, file_label):
+    """The status of every step of one project: redefined steps of its status process, others from the defaults."""
     step_names = [s["name"] for s in steps]
     status = {name: dict(defaults, source="default") for name in step_names}
 
-    process = next((c for c in project.children if c.words[:3] == ["action", ":>>", "defaultProcess"]), None)
     if process is None:
         return status
 
@@ -168,15 +200,17 @@ def generate():
     if not steps:
         raise SystemExit("error: no steps with @StepStatus found in SYSMODDefaultProcess")
 
+    files = [(path, parse(path)[1]) for path in sorted(EXAMPLES_DIR.glob("*.sysml"))]
+    environments = [e for _, elements in files for e in environment_defs(elements)]
     projects = []
-    for path in sorted(EXAMPLES_DIR.glob("*.sysml")):
-        _, elements = parse(path)
+    for path, elements in files:
         label = path.relative_to(ROOT).as_posix()
         for name, project in project_defs(elements):
+            process = status_process(name.strip("'"), environments)
             projects.append({
                 "name": name.strip("'"),
                 "file": label,
-                "steps": read_project_status(project, steps, literals, defaults, label),
+                "steps": read_project_status(process, steps, literals, defaults, label),
             })
 
     data = {

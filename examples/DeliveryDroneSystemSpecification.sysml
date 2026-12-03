@@ -30,20 +30,27 @@ package <DD_SPECIFICATION> DeliveryDroneSystemSpecification {
         /* The black-box specification context. It fixes the system boundary for
          * the requirements analysis and owns the system use cases. */
         #system part deliveryDroneSystem :>> deliveryDroneSystem : DeliveryDroneSystem;
-        use case deliverPackage : UseCases::DeliverPackage {
-            subject :>> droneSystem :> deliveryDroneSystem;
+        use case deliverPackage : UseCases::DeliverPackage :> useCases {
+            subject :>> droneSystem, soi :> deliveryDroneSystem;
+            actor :>> operator = DeliveryDroneSystemContext::operator;
+            actor :>> customer = DeliveryDroneSystemContext::customer;
+            actor :>> landingZone = DeliveryDroneSystemContext::landingZone;
         }
-        use case chargeDrone : UseCases::ChargeDrone {
-            subject :>> droneSystem :> deliveryDroneSystem;
+        use case chargeDrone : UseCases::ChargeDrone :> useCases {
+            subject :>> droneSystem, soi :> deliveryDroneSystem;
+            actor :>> energySupply = DeliveryDroneSystemContext::energySupply;
         }
-        use case reportFleetStatus : UseCases::ReportFleetStatus {
-            subject :>> droneSystem :> deliveryDroneSystem;
+        use case reportFleetStatus : UseCases::ReportFleetStatus :> useCases {
+            subject :>> droneSystem, soi :> deliveryDroneSystem;
+            actor :>> operator = DeliveryDroneSystemContext::operator;
         }
-        use case handleEmergencyLanding : UseCases::HandleEmergencyLanding {
-            subject :>> droneSystem :> deliveryDroneSystem;
+        use case handleEmergencyLanding : UseCases::HandleEmergencyLanding :> useCases {
+            subject :>> droneSystem, soi :> deliveryDroneSystem;
+            actor :>> operator = DeliveryDroneSystemContext::operator;
+            actor :>> environment = DeliveryDroneSystemContext::environment;
         }
-        use case monitorDroneHealth : UseCases::MonitorDroneHealth {
-            subject :>> droneSystem :> deliveryDroneSystem;
+        use case monitorDroneHealth : UseCases::MonitorDroneHealth :> useCases {
+            subject :>> droneSystem, soi :> deliveryDroneSystem;
         }
     }
     #systemContext part def DeliveryDroneSystemContextImpl :> DeliveryDroneSystemContext, DD_SYSTEMIDEA::DeliveryDroneSystemIdeaContextImpl {
@@ -248,6 +255,9 @@ package <DD_SPECIFICATION> DeliveryDroneSystemSpecification {
 
         #systemProcess use case def DeliveryProcess {
             subject droneSystem : DeliveryDroneSystem;
+            actor operator : DD_BROWNFIELD::Operator;
+            actor customer : DD_BROWNFIELD::Customer;
+            actor landingZone : DD_BROWNFIELD::LandingZone;
             objective {
                 doc /* The operator dispatches a drone with a package. The drone flies to the landing zone, recharges in the air if the battery runs low, drops the package off, and returns. */
             }
@@ -271,6 +281,8 @@ package <DD_SPECIFICATION> DeliveryDroneSystemSpecification {
 
         #systemUseCase use case def BookDelivery {
             subject droneSystem : DeliveryDroneSystem;
+            actor operator : DD_BROWNFIELD::Operator;
+            actor customer : DD_BROWNFIELD::Customer;
             objective {
                 doc /* The operator books a delivery order for a parcel to be delivered to a landing zone. */
             }
@@ -295,6 +307,9 @@ package <DD_SPECIFICATION> DeliveryDroneSystemSpecification {
 
         #systemUseCase use case def DeliverPackage {
             subject droneSystem : DeliveryDroneSystem;
+            actor operator : DD_BROWNFIELD::Operator;
+            actor customer : DD_BROWNFIELD::Customer;
+            actor landingZone : DD_BROWNFIELD::LandingZone;
             objective {
                 doc /* The operator dispatches a drone with a package. The drone flies to the landing zone, recharges in the air if the battery runs low, drops the package off, and returns. */
             }
@@ -348,6 +363,7 @@ package <DD_SPECIFICATION> DeliveryDroneSystemSpecification {
         }
         #secondaryUseCase use case def ChargeDrone {
             subject droneSystem : DeliveryDroneSystem;
+            actor energySupply : DD_BROWNFIELD::EnergySupply;
             objective {
                 doc 
                 /* A drone running low on battery meets a charger drone in flight and
@@ -381,6 +397,7 @@ package <DD_SPECIFICATION> DeliveryDroneSystemSpecification {
         }
         #systemUseCase use case def ReportFleetStatus {
             subject droneSystem : DeliveryDroneSystem;
+            actor operator : DD_BROWNFIELD::Operator;
             objective {
                 doc 
                 /* The operator checks in on the entire fleet at once, without
@@ -411,6 +428,8 @@ package <DD_SPECIFICATION> DeliveryDroneSystemSpecification {
         }
         #systemUseCase use case def HandleEmergencyLanding {
             subject droneSystem : DeliveryDroneSystem;
+            actor operator : DD_BROWNFIELD::Operator;
+            actor environment : DD_BROWNFIELD::Environment;
             objective {
                 doc 
                 /* Something goes wrong mid-flight (e.g., a critical battery, rotor,

@@ -2033,7 +2033,7 @@ library package SYSMODMethodology {
         view def UseCasesView :> StandardViewDefinitions::GeneralView {
             doc /* Product "Use Cases": the system use cases of the specificationContext with their actors and subject. */
             satisfy requirement ucvp : UseCaseViewpoint;
-            filter @SystemUseCaseMetadata or @SecondaryUsageCaseMetadata or @SystemProcessMetadata or @ContinuousUseCaseMetadata
+            filter @SystemUseCaseMetadata or @SecondaryUseCaseMetadata or @SystemProcessMetadata or @ContinuousUseCaseMetadata
                 or @SysML::UseCaseUsage or @system or @user or @externalSystem or @environmentalEffect;
             render Views::asTreeDiagram;
         }

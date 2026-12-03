@@ -379,16 +379,29 @@ check("SYSMOD Delivery Drone example: its MBSE environment and the SYSMOD steps 
     assert.ok(architect.typeIds.some(t => t.endsWith("SystemArchitect")), `types of systemArchitect: ${architect.typeIds}`);
     assert.ok(architect.doc || architect.inheritedDoc, "systemArchitect has an own or an inherited doc");
     const tree = drone.model.methodologyTree(environment.id);
-    assert.ok(tree.some(n => n.inherited), "the methodology tree contains inherited behaviors");
     const performed = tree.filter(n => drone.model.performersOf(n.element, environment.id).some(r => r.id === architect.id));
     assert.deepEqual(performed.map(n => n.element.name).filter(n => n !== "SYSMODDefaultProcess"),
-        ["modelBrownfieldSystem", "describeSystemIdea", "specifySystem", "modelSolutionArchitecture", "modelSubProject", "specifyTradeStudy",
-            "defineSystemObjectives", "integrateSubProjects", "specifyVerificationContext"],
+        ["modelBrownfieldSystem", "describeSystemIdea", "defineSystemObjectives", "specifySystem", "modelSolutionArchitecture", "modelSubProject",
+            "integrateSubProjects", "specifyVerificationContext", "specifyTradeStudy"],
         "systemArchitect performs the steps that SYSMOD assigns to SystemArchitect (anonymous responsibleFor and supports connections)");
     assert.deepEqual(tree.filter(n => drone.model.performersOf(n.element, environment.id, ["primary"]).some(r => r.id === architect.id)).map(n => n.element.name),
-        ["modelBrownfieldSystem", "modelSolutionArchitecture", "modelSubProject", "specifyTradeStudy", "integrateSubProjects"],
+        ["modelBrownfieldSystem", "modelSolutionArchitecture", "modelSubProject", "integrateSubProjects", "specifyTradeStudy"],
         "systemArchitect is responsible for the architecture steps");
-    assert.ok(tree.some(n => n.inherited && n.element.name === "defineSystemObjectives"), "inherited step of the library process");
+    // The steps of the library process that an environment does not redefine are inherited (the Delivery Drone example sets
+    // the @StepStatus of every step, so a minimal environment that redefines only setupProject shows them).
+    const partial = load([{ name: "Partial.sysml", content: `package Partial {
+    private import SYSMODMethodology::*;
+    occurrence def PartialEnvironment :> MBSEMethodology::MBSEEnvironment {
+        part sysmod :>> methodology {
+            action status : SYSMODDefaultProcess :> processes {
+                action :>> setupProject { @StepStatus { status = StepStatusKind::done; } }
+            }
+        }
+    }
+}` }]);
+    const partialTree = partial.model.methodologyTree("Partial::PartialEnvironment");
+    assert.ok(partialTree.some(n => !n.inherited && n.element.name === "setupProject"), "redefined step");
+    assert.ok(partialTree.some(n => n.inherited && n.element.name === "defineSystemObjectives"), "inherited step of the library process");
     // Only the declared performers: no performers of the enclosing process.
     const step = name => tree.find(n => n.element.name === name).element;
     const performerNames = (b, kinds) => drone.model.performersOf(b, environment.id, kinds).map(r => r.name);

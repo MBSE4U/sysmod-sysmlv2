@@ -93,7 +93,7 @@ library package SYSMODRequirementsBoilerplates {
             currentValue >= targetValue - tolerance and currentValue <= targetValue + tolerance
         }
     }
-    requirement def MinAvailability {
+    requirement def MinUptimeAvailability {
         doc
         /*
          * The ratio of uptime to total time must reach at least a minimum availability.

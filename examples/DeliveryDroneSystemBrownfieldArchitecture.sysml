@@ -33,29 +33,29 @@ package <DD_BROWNFIELD> DeliveryDroneSystemBrownfieldArchitecture {
             doc
             /* The existing delivery drone system as a black box. */
         }
-        #user part operator :> actors {
+        #user part operator : Operator :> actors {
             doc
             /* The human operator who monitors and commands the system. */
-            port controlPort[1] :>> actorPorts;
+            port controlPort[1] :> actorPorts;
         }
-        #user part customer :> actors {
+        #user part customer : Customer :> actors {
             doc /* The human customer who hands over or retrieves the package. */
-            port packagePort[1] :>> actorPorts;
+            port packagePort[1] :> actorPorts;
         }
-        #externalSystem part landingZone :> actors {
+        #externalSystem part landingZone : LandingZone :> actors {
             doc
             /* A marked landing zone where drones pick up and drop off packages. */
-            port dronePort :>> actorPorts;
+            port dronePort :> actorPorts;
         }
-        #externalSystem part energySupply :> actors {
+        #externalSystem part energySupply : EnergySupply :> actors {
             doc
             /* The energy supply system that provides electrical energy to the delivery drone system. */
-            port energyPort[1] :>> actorPorts;
+            port energyPort[1] :> actorPorts;
         }
-        #environmentalEffect part environment :> actors {
+        #environmentalEffect part environment : Environment :> actors {
             doc
             /* Environmental conditions acting on the system, e.g., wind and rain. */
-            port conditionsPort :>> actorPorts;
+            port conditionsPort :> actorPorts;
         }
         interface operatorInterface :> asis connect operator.controlPort to deliveryDroneSystem.operatorPort {
             doc
@@ -87,6 +87,24 @@ package <DD_BROWNFIELD> DeliveryDroneSystemBrownfieldArchitecture {
             /* The existing delivery drone system as a white box. */
         }
     }
+    //------------------------- Actor definitions
+    // The types of the actors of the system contexts and of the actor parameters of the system use cases.
+    part def Operator {
+        doc /* The human operator who monitors and commands the delivery drone system. */
+    }
+    part def Customer {
+        doc /* The human customer who hands over or retrieves a package. */
+    }
+    part def LandingZone {
+        doc /* A marked landing zone where drones pick up and drop off packages. */
+    }
+    part def EnergySupply {
+        doc /* An energy supply system that provides electrical energy to the delivery drone system. */
+    }
+    part def Environment {
+        doc /* The environmental conditions acting on the delivery drone system, e.g., wind and rain. */
+    }
+
     part def DeliveryDroneSystem {
         doc
         /* Black box definition of the existing delivery drone system with its

@@ -1349,7 +1349,7 @@ _Illustrative example based on the Delivery Drone example model ([useCaseFlowVie
 
 ### SystemRequirementsView
 
-Product "System Requirements": the systemRequirementSpecification of the Project with the system requirements that frame the stakeholderNeeds.
+Product "System Requirements": the systemRequirementSpecification of the Project with the projectOwner as stakeholder and the system requirements that frame the stakeholderNeeds.
 
 - **Specializes:** `GridView`
 
@@ -1375,7 +1375,7 @@ Product "System Requirements": the systemRequirementSpecification of the Project
 ```sysml
 view def SystemRequirementsView :> StandardViewDefinitions::GridView {
     doc /* Product "System Requirements": the systemRequirementSpecification of the Project
-            * with the system requirements that frame the stakeholderNeeds.
+            * with the projectOwner as stakeholder and the system requirements that frame the stakeholderNeeds.
             */
     satisfy requirement rvp : RequirementsViewpoint;
     filter @ExtendedRequirementMetadata or @SysML::RequirementUsage;

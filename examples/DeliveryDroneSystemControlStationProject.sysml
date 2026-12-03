@@ -150,7 +150,6 @@ package <DDCS> DeliveryDroneControlStation {
         doc
         /* Root of the control station system requirements, derived from the handover requirements. */
         subject controlStation : DDCS_HANDOVER::ControlStation;
-        stakeholder projectOwner : ExtendedStakeholder;
         requirement assignmentComputation : AssignmentComputationTime;
         requirement batteryTelemetry : BatteryTelemetryInterval;
     }

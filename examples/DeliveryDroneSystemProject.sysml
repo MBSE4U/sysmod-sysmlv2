@@ -294,7 +294,7 @@ package <DD> DeliveryDrone {
                        product system: the tested system is the white box product system, and the
                        drone under test is one of its drones. */
                 subject :>> testedSystem : DD_PRODUCT::DeliveryDroneProductSystemImpl;
-                requirement :>> maxReq {
+                in requirement :>> maxReq {
                     subject :>> deliveryDrone :> testedSystem.drones;
                 }
             }

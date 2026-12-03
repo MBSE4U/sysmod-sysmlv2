@@ -270,9 +270,7 @@ package <DD_SPECIFICATION> DeliveryDroneSystemSpecification {
         }
 
         #systemUseCase use case def BookDelivery {
-            subject droneSystem : DeliveryDroneSystem {
-                perform action ucCreateDeliveryOrder ::> createDeliveryOrder;
-            }
+            subject droneSystem : DeliveryDroneSystem;
             objective {
                 doc /* The operator books a delivery order for a parcel to be delivered to a landing zone. */
             }
@@ -289,19 +287,14 @@ package <DD_SPECIFICATION> DeliveryDroneSystemSpecification {
             in item customerRequest : CustomerRequest;
             out item deliveryOrder : DeliveryOrder;
 
-            first start then droneSystem.ucCreateDeliveryOrder;
-            first droneSystem.ucCreateDeliveryOrder then done;
+            first start then createDeliveryOrder;
+            first createDeliveryOrder then done;
+
+            action createDeliveryOrder ::> droneSystem.createDeliveryOrder;            
         }
 
         #systemUseCase use case def DeliverPackage {
-            subject droneSystem : DeliveryDroneSystem {
-                perform action ucPlanDelivery ::> planDelivery;
-                perform action ucPickUpPackage ::> pickUpPackage;
-                perform action ucAcceptBatteryLow ::> acceptBatteryLow;
-                perform action ucChargeInFlight ::> chargeInFlight;
-                perform action ucFlyToPosition ::> flyToPosition;
-                perform action ucDropOffPackage ::> dropOffPackage;
-            }
+            subject droneSystem : DeliveryDroneSystem;
             objective {
                 doc /* The operator dispatches a drone with a package. The drone flies to the landing zone, recharges in the air if the battery runs low, drops the package off, and returns. */
             }
@@ -320,39 +313,41 @@ package <DD_SPECIFICATION> DeliveryDroneSystemSpecification {
             out item pkgOut : Parcel;
             in item energy : Energy;            
 
-            binding bind order = droneSystem.ucPlanDelivery.order;
-            binding bind pkgIn = droneSystem.ucPickUpPackage.pkg;
-            binding bind pkgOut = droneSystem.ucDropOffPackage.deliveredPkg;
-            binding bind energy = droneSystem.ucChargeInFlight.energy;
+            binding bind order = planDelivery.order;
+            binding bind pkgIn = pickUpPackage.pkg;
+            binding bind pkgOut = dropOffPackage.deliveredPkg;
+            binding bind energy = chargeInFlight.energy;
 
-            action flyToPickup :> droneSystem.ucFlyToPosition;
-            action flyToDelivery :> droneSystem.ucFlyToPosition;
-            action flyToHome :> droneSystem.ucFlyToPosition {
+            action flyToPickup :> droneSystem.flyToPosition;
+            action flyToDelivery :> droneSystem.flyToPosition;
+            action flyToHome :> droneSystem.flyToPosition {
                 in item pos : Position = droneSystem.homePosition;
             }
 
-            first start then droneSystem.ucPlanDelivery;
-            first droneSystem.ucPlanDelivery then flyToPickup;
-            flow from droneSystem.ucPlanDelivery.task.pickupLocation to flyToPickup.pos;
-            flow from droneSystem.ucPlanDelivery.task.deliverLocation to flyToDelivery.pos;
-            first flyToPickup then droneSystem.ucPickUpPackage;
-            first droneSystem.ucPickUpPackage then m1;
+            first start then planDelivery;
+            first planDelivery then flyToPickup;
+            flow from planDelivery.task.pickupLocation to flyToPickup.pos;
+            flow from planDelivery.task.deliverLocation to flyToDelivery.pos;
+            first flyToPickup then pickUpPackage;
+            first pickUpPackage then m1;
             first m1 then flyToDelivery;
-            first droneSystem.ucAcceptBatteryLow then droneSystem.ucChargeInFlight;
-            first flyToDelivery then droneSystem.ucDropOffPackage;
-            first droneSystem.ucChargeInFlight then m1;
-            first droneSystem.ucDropOffPackage then flyToHome;
+            first acceptBatteryLow then chargeInFlight;
+            first flyToDelivery then dropOffPackage;
+            first chargeInFlight then m1;
+            first dropOffPackage then flyToHome;
             first flyToHome then done;           
             
             merge m1;
+
+            action planDelivery ::> droneSystem.planDelivery;
+            action pickUpPackage ::> droneSystem.pickUpPackage;
+            action acceptBatteryLow ::> droneSystem.acceptBatteryLow;
+            action chargeInFlight ::> droneSystem.chargeInFlight;
+            action flyToPosition ::> droneSystem.flyToPosition;
+            action dropOffPackage ::> droneSystem.dropOffPackage;
         }
         #secondaryUseCase use case def ChargeDrone {
-            subject droneSystem : DeliveryDroneSystem {
-                perform action ucAssignChargerDrone ::> assignChargerDrone;
-                perform action ucRendezvousInFlight ::> rendezvousInFlight;
-                perform action ucTransferEnergy ::> transferEnergy;
-                perform action ucResumeRoute ::> resumeRoute;
-            }
+            subject droneSystem : DeliveryDroneSystem;
             objective {
                 doc 
                 /* A drone running low on battery meets a charger drone in flight and
@@ -371,22 +366,21 @@ package <DD_SPECIFICATION> DeliveryDroneSystemSpecification {
 
             in item energy : Energy;
 
-            first start then droneSystem.ucAssignChargerDrone;
-            first droneSystem.ucAssignChargerDrone then droneSystem.ucRendezvousInFlight;
-            first droneSystem.ucRendezvousInFlight then droneSystem.ucTransferEnergy;
-            first droneSystem.ucTransferEnergy then droneSystem.ucResumeRoute;
-            first droneSystem.ucResumeRoute then done;
+            first start then assignChargerDrone;
+            first assignChargerDrone then rendezvousInFlight;
+            first rendezvousInFlight then transferEnergy;
+            first transferEnergy then resumeRoute;
+            first resumeRoute then done;
 
-            flow from droneSystem.ucAssignChargerDrone.chargerAssign to droneSystem.ucRendezvousInFlight.chargerAssign;
+            flow from assignChargerDrone.chargerAssign to rendezvousInFlight.chargerAssign;
+
+            action assignChargerDrone ::> droneSystem.assignChargerDrone;
+            action rendezvousInFlight ::> droneSystem.rendezvousInFlight;
+            action transferEnergy ::> droneSystem.transferEnergy;
+            action resumeRoute ::> droneSystem.resumeRoute;
         }
         #systemUseCase use case def ReportFleetStatus {
-            subject droneSystem : DeliveryDroneSystem {
-                perform action ucRequestStatus ::> requestStatus;
-                perform action ucPollDrones ::> pollDrones;
-                perform action ucReportDroneStatus ::> reportDroneStatus;
-                perform action ucAggregateFleetStatus ::> aggregateFleetStatus;
-                perform action ucDeliverFleetStatus ::> deliverFleetStatus;
-            }
+            subject droneSystem : DeliveryDroneSystem;
             objective {
                 doc 
                 /* The operator checks in on the entire fleet at once, without
@@ -402,21 +396,21 @@ package <DD_SPECIFICATION> DeliveryDroneSystemSpecification {
                 doc /* The operator has received the current position, battery level, and task status of every active drone. */
             }
 
-            first start then droneSystem.ucRequestStatus;
-            first droneSystem.ucRequestStatus then droneSystem.ucPollDrones;
-            first droneSystem.ucPollDrones then droneSystem.ucReportDroneStatus;
-            first droneSystem.ucReportDroneStatus then droneSystem.ucAggregateFleetStatus;
-            first droneSystem.ucAggregateFleetStatus then droneSystem.ucDeliverFleetStatus;
-            first droneSystem.ucDeliverFleetStatus then done;
+            first start then requestStatus;
+            first requestStatus then pollDrones;
+            first pollDrones then reportDroneStatus;
+            first reportDroneStatus then aggregateFleetStatus;
+            first aggregateFleetStatus then deliverFleetStatus;
+            first deliverFleetStatus then done;
+
+            action requestStatus ::> droneSystem.requestStatus;
+            action pollDrones ::> droneSystem.pollDrones;
+            action reportDroneStatus ::> droneSystem.reportDroneStatus;
+            action aggregateFleetStatus ::> droneSystem.aggregateFleetStatus;
+            action deliverFleetStatus ::> droneSystem.deliverFleetStatus;
         }
         #systemUseCase use case def HandleEmergencyLanding {
-            subject droneSystem : DeliveryDroneSystem {
-                perform action ucDetectFault ::> detectFault;
-                perform action ucIdentifyLandingSite ::> identifyLandingSite;
-                perform action ucAlertOperator ::> alertOperator;
-                perform action ucPerformEmergencyLanding ::> performEmergencyLanding;
-                perform action ucNotifyOutcome ::> notifyOutcome;
-            }
+            subject droneSystem : DeliveryDroneSystem;
             objective {
                 doc 
                 /* Something goes wrong mid-flight (e.g., a critical battery, rotor,
@@ -432,20 +426,23 @@ package <DD_SPECIFICATION> DeliveryDroneSystemSpecification {
             constraint :>> postcondition {
                 doc /* The drone has landed at the safest available location and the operator has been notified of the outcome. */
             }
-            first start then droneSystem.ucDetectFault;
-            first droneSystem.ucDetectFault then droneSystem.ucIdentifyLandingSite;
-            first droneSystem.ucIdentifyLandingSite then droneSystem.ucAlertOperator;
-            first droneSystem.ucAlertOperator then droneSystem.ucPerformEmergencyLanding;
-            first droneSystem.ucPerformEmergencyLanding then droneSystem.ucNotifyOutcome;
-            first droneSystem.ucNotifyOutcome then done;
+            first start then detectFault;
+            first detectFault then identifyLandingSite;
+            first identifyLandingSite then alertOperator;
+            first alertOperator then performEmergencyLanding;
+            first performEmergencyLanding then notifyOutcome;
+            first notifyOutcome then done;
+
+            action detectFault ::> droneSystem.detectFault;
+            action identifyLandingSite ::> droneSystem.identifyLandingSite;
+            action alertOperator ::> droneSystem.alertOperator;
+            action performEmergencyLanding ::> droneSystem.performEmergencyLanding;
+            action notifyOutcome ::> droneSystem.notifyOutcome;
+
         }
 
         #continuousUseCase use case def MonitorDroneHealth {
-            subject droneSystem : DeliveryDroneSystem {
-                perform action ucReportDroneStatus ::> reportDroneStatus;
-                perform action ucDetectLowBattery ::> detectLowBattery;
-                perform action ucDetectFault ::> detectFault;
-            }
+            subject droneSystem : DeliveryDroneSystem;
             objective {
                 doc /* While in flight, the drone continuously monitors its battery level and onboard health
                     * and raises a signal as soon as its remaining route or safe flight is at risk. */
@@ -462,18 +459,23 @@ package <DD_SPECIFICATION> DeliveryDroneSystemSpecification {
             action monitoringCycle loop {
                 doc /* One monitoring cycle: report the drone status, then check battery and onboard health in parallel.
                      * The cycle repeats until the drone is no longer flying. */
-                first start then droneSystem.ucReportDroneStatus;
-                first droneSystem.ucReportDroneStatus then fork1;
+                first start then reportDroneStatus;
+                first reportDroneStatus then fork1;
                 fork fork1;
-                first fork1 then droneSystem.ucDetectLowBattery;
-                first fork1 then droneSystem.ucDetectFault;
-                first droneSystem.ucDetectLowBattery then join1;
-                first droneSystem.ucDetectFault then join1;
+                first fork1 then detectLowBattery;
+                first fork1 then detectFault;
+                first detectLowBattery then join1;
+                first detectFault then join1;
                 join join1;
                 first join1 then done;
+
+                action reportDroneStatus ::> droneSystem.reportDroneStatus;
+                action detectLowBattery ::> droneSystem.detectLowBattery;
+                action detectFault ::> droneSystem.detectFault;
             } until drone.droneSTM.flying == null;
 
             first monitoringCycle then done;
+
         }
     }
 
@@ -483,7 +485,6 @@ package <DD_SPECIFICATION> DeliveryDroneSystemSpecification {
             /* Root of the delivery drone system requirements. Its subject is the white box
              * specification system, so that MaxPayloadMass can refer to its drones. */
             subject deliveryDroneSystem : DD_SPECIFICATION::DeliveryDroneSystemImpl;
-            stakeholder projectOwner : ExtendedStakeholder;
             requirement maxPayloadMass : MaxPayloadMass {
                 subject :>> deliveryDrone :> deliveryDroneSystem.drones;
             }

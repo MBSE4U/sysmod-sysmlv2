@@ -144,8 +144,9 @@ library package SYSMOD {
         }
         requirement systemRequirementSpecification : ExtendedRequirement {
             doc
-            /* The System Requirement Specification is the root element for system requirements. They frame the stakeholder needs. Its subject is the white-box specification system, so that nested requirements can refer to subparts of the system, e.g., a requirement on a drone of a drone delivery system. */
+            /* The System Requirement Specification is the root element for system requirements. They frame the stakeholder needs. Its subject is the white-box specification system, so that nested requirements can refer to subparts of the system, e.g., a requirement on a drone of a drone delivery system. Its stakeholder is the project owner, who agrees to the specification on behalf of the project; the nested requirements name the stakeholders of the needs they frame. */
             subject specificationSystemImpl :> specificationContextImpl.soiImpl;
+            stakeholder projectOwner :> SYSMOD::Project::projectOwner;
             frame stakeholderNeeds;
         }
 

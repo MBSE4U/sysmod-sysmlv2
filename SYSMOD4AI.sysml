@@ -297,7 +297,7 @@ package SYSMOD4AI {
                 3. The risk attribute is set to LevelKind::critical (the project owner always has critical risk).
                 4. The effort attribute is set to LevelKind::low (the project owner is typically easy to reach).
                 5. The categories attribute includes StakeholderCategoryKind::requirementOwner.
-                6. The projectOwner is referenced as the stakeholder of the problemStatement.
+                6. The projectOwner is referenced as the stakeholder of the problemStatement, the systemObjectives, and the systemRequirementSpecification.
                 7. A meaningful name or doc comment identifies who the project owner is in the context of this project.
                 Report each finding with the element name, the violated SYSMOD rule, and a concrete suggestion for correction.";
         }
@@ -689,7 +689,7 @@ package SYSMOD4AI {
              */
             name = "sysmod-system-requirements";
             create_prompt =
-                "1. Derive system requirements from the stakeholderNeeds and the systemObjectives, framed by the stakeholderNeeds and referencing the white-box specification system (specificationSystemImpl, the soiImpl of specificationContextImpl) as subject. Each measurable system objective is reflected in at least one requirement with the target value.
+                "1. Derive system requirements from the stakeholderNeeds and the systemObjectives, framed by the stakeholderNeeds and referencing the white-box specification system (specificationSystemImpl, the soiImpl of specificationContextImpl) as subject. The stakeholder of the systemRequirementSpecification is the projectOwner (inherited from the project; keep it when redefining the systemRequirementSpecification). Each measurable system objective is reflected in at least one requirement with the target value.
                 2. For each requirement, create a requirement usage or definition specializing ExtendedRequirement. Set obligation (mandatory/optional), stability (stable/unstable), and a brief motivation. Declare the specification system as the first parameter (subject) and a typed stakeholder parameter for the stakeholders of the framed need. In the root requirement, bind each nested requirement usage's subject to the root subject or, for a requirement on a subpart of the system, to that subpart of the root subject (e.g., 'requirement maxPayloadMass : MaxPayloadMass { subject :>> deliveryDrone :> deliveryDroneSystem.drones; }').
                 3. Ensure each requirement is verifiable, unambiguous, and solution-neutral where possible.
                 4. Group requirements logically (e.g., functional, performance, safety, interface) using nested requirement usages if appropriate.
@@ -703,7 +703,7 @@ package SYSMOD4AI {
             validation_prompt =
                 "Validate the systemRequirementSpecification against the SYSMOD System Requirements concept and report findings grouped as errors, warnings, and suggestions.
                 Check:
-                1. The systemRequirementSpecification requirement usage is present in the project, framing the stakeholderNeeds.
+                1. The systemRequirementSpecification requirement usage is present in the project, framing the stakeholderNeeds, with the projectOwner as stakeholder.
                 2. The subject references the specificationContextImpl soiImpl (the white-box specification system is the subject of the requirements), and the subject of each nested requirement is bound to the root subject or one of its subparts.
                 3. At least one system requirement is defined as a nested requirement usage or definition.
                 4. Each requirement specializes ExtendedRequirement and has the obligation attribute set (not ObligationKind::none).

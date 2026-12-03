@@ -93,6 +93,15 @@ check("MBSE environments: the company environment and the team environment that 
     assert.equal(model.get(TEAM).methodologyId, TEAM + "::companyMethodology", "the team redefines the company methodology");
     assert.deepEqual(model.environmentScope(TEAM), [TEAM, COMPANY]);
 });
+check("authoritative tools: a tool holds the master data of products (Tool::ownedProducts, directed from the tool to the product)", () => {
+    const held = env => model.authoritativeTools(env).map(s => `${s.product.name}@${s.tools.map(t => t.name)}`);
+    const expected = ["stakeholderNotes@wordProcessor", "requirementsSpecification@requirementsTool", "architectureModel@modelingTool",
+        "interfaceList@spreadsheet", "sourceCode@ide", "testSpecification@testTool"];
+    assert.deepEqual(held(COMPANY), expected);
+    assert.deepEqual(held(TEAM), expected, "inherited by the team environment");
+    assert.deepEqual(model.ownedProductsOf(model.get(COMPANY + "::modelingTool"), TEAM).map(p => p.name), ["architectureModel"]);
+    assert.deepEqual(model.authoritativeToolsOf(model.get(COMPANY + "::interfaceList"), TEAM).map(t => t.name), ["spreadsheet"]);
+});
 check("the flow analysis is an analysis of the team environment", () => {
     assert.deepEqual(model.analyses.map(a => a.id), [TEAM + "::flowAnalysis"]);
     assert.equal(flow.environmentId, TEAM);
@@ -200,11 +209,11 @@ check("text editor sets, changes and removes values", () => {
     // doc comments: change, insert into a body, insert into a declaration without body
     apply(editorFor(result).setDoc(TEAM + "::requirementsEngineer", "Writes the requirements."));
     result = reload();
-    apply(editorFor(result).setDoc(TEAM + "::sourceCode", "The code."));
+    apply(editorFor(result).setDoc(COMPANY + "::sourceCode", "The code."));
     result = reload();
     assert.deepEqual(errorsOf(result), [], documents[0].content);
     assert.equal(result.model.get(TEAM + "::requirementsEngineer").doc, "Writes the requirements.");
-    assert.equal(result.model.get(TEAM + "::sourceCode").doc, "The code.");
+    assert.equal(result.model.get(COMPANY + "::sourceCode").doc, "The code.");
 });
 check("behavior edits: a step of the team, a company method performed by the team, the step definition", () => {
     const { documents, apply, reload, editorFor } = session();

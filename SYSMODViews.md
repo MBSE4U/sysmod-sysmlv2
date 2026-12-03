@@ -586,7 +586,7 @@ Shows the system contexts with the actors, the systemOfInterest, their actorPort
 
 ### VerificationViewpoint
 
-Shows the systemRequirementSpecification and the verification cases that verify it: the verificationCases of the verificationContext, specified against the black box specification system before the solution architecture, and bound to the system under verification once the verification context is complete.
+Shows the systemRequirementSpecification and the verification cases that verify it: the verificationCases of the verificationContext, specified against the black-box specification system before the solution architecture, and bound to the system under verification once the verification context is complete.
 
 - **Frames concerns:** [VerificationCoverage](#concern-verificationcoverage)
 - **Stakeholders:** [VerificationEngineer](#stakeholder-verificationengineer), [RequirementsEngineer](#stakeholder-requirementsengineer)

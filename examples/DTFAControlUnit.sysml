@@ -1,8 +1,9 @@
 package DTFAExampleControlUnit {
     doc
     /* Example of a Digital Thread Flow Analysis (DTFA): the engineering of an embedded control unit.
-     * The company MBSE environment defines the tool landscape, the methods and the tool policy.
-     * The MBSE environment of the control unit team specializes it: the roles and products of the team, and the
+     * The company MBSE environment defines the tool landscape, the products with their authoritative tools
+     * (Tool::ownedProducts), the methods and the tool policy.
+     * The MBSE environment of the control unit team specializes it: the roles of the team, and the
      * methods as the team performs them today (who, with which tool, which products in and out).
      * The flow analysis of the team environment rates the transitions between the tools and plans measures.
      * The tool names are generic placeholders for the tools of a real tool landscape.
@@ -14,13 +15,21 @@ package DTFAExampleControlUnit {
     occurrence def CompanyEnvironment :> MBSEEnvironment {
         doc /* The MBSE environment of the company, shared by the engineering teams. */
 
-        // Tools: the columns of the Tools Roles Methods Matrix
-        part wordProcessor :> tools { doc /* Office word processor. */ }
-        part requirementsTool :> tools { doc /* Requirements management tool. */ }
-        part modelingTool :> tools { doc /* SysML v2 modeling tool. */ }
-        part spreadsheet :> tools { doc /* Office spreadsheet. */ }
-        part ide :> tools { doc /* Software development environment. */ }
-        part testTool :> tools { doc /* Test management tool. */ }
+        // Products: the data of the digital thread
+        item stakeholderNotes : Product;
+        item requirementsSpecification : Product;
+        item architectureModel : Product;
+        item interfaceList : Product;
+        item sourceCode : Product;
+        item testSpecification : Product;
+
+        // Tools: the columns of the Tools Roles Methods Matrix, with the products whose master data they hold (ownedProducts)
+        part wordProcessor :> tools { doc /* Office word processor. */ :>> ownedProducts = stakeholderNotes; }
+        part requirementsTool :> tools { doc /* Requirements management tool. */ :>> ownedProducts = requirementsSpecification; }
+        part modelingTool :> tools { doc /* SysML v2 modeling tool. */ :>> ownedProducts = architectureModel; }
+        part spreadsheet :> tools { doc /* Office spreadsheet. */ :>> ownedProducts = interfaceList; }
+        part ide :> tools { doc /* Software development environment. */ :>> ownedProducts = sourceCode; }
+        part testTool :> tools { doc /* Test management tool. */ :>> ownedProducts = testSpecification; }
 
         part companyMethodology :>> methodology {
             // Methods of the company methodology
@@ -60,14 +69,6 @@ package DTFAExampleControlUnit {
         part systemArchitect : Role :> roles { doc /* Defines the system architecture and the interfaces. */ }
         part softwareDeveloper : Role :> roles { doc /* Implements the software of the control unit. */ }
         part testEngineer : Role :> roles { doc /* Specifies and runs the system tests. */ }
-
-        // Products: the data of the digital thread
-        item stakeholderNotes : Product;
-        item requirementsSpecification : Product;
-        item architectureModel : Product;
-        item interfaceList : Product;
-        item sourceCode : Product;
-        item testSpecification : Product;
 
         // The methods as the team performs them today: the process steps (cells of the matrix)
         part :>> companyMethodology {

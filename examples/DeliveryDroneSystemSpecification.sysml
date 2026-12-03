@@ -27,7 +27,7 @@ package <DD_SPECIFICATION> DeliveryDroneSystemSpecification {
 
     #systemContext part def DeliveryDroneSystemContext :> DD_SYSTEMIDEA::DeliveryDroneSystemIdeaContext {
         doc
-        /* The black box specification context. It fixes the system boundary for
+        /* The black-box specification context. It fixes the system boundary for
          * the requirements analysis and owns the system use cases. */
         #system part deliveryDroneSystem :>> deliveryDroneSystem : DeliveryDroneSystem;
         use case deliverPackage : UseCases::DeliverPackage {
@@ -48,7 +48,7 @@ package <DD_SPECIFICATION> DeliveryDroneSystemSpecification {
     }
     #systemContext part def DeliveryDroneSystemContextImpl :> DeliveryDroneSystemContext, DD_SYSTEMIDEA::DeliveryDroneSystemIdeaContextImpl {
         doc
-        /* The white box specification context: adds the internal structure of
+        /* The white-box specification context: adds the internal structure of
          * the specification system. */
         #system part deliveryDroneSystemImpl :>> deliveryDroneSystemImpl : DeliveryDroneSystemImpl;
     }
@@ -518,7 +518,7 @@ package <DD_SPECIFICATION> DeliveryDroneSystemSpecification {
         doc
         /* The verification case definitions of the delivery drone system, specified together
          * with the system requirements and before any solution architecture exists. Their
-         * subject is the black box specification system. Their usages are owned by the
+         * subject is the black-box specification system. Their usages are owned by the
          * verification context of the project, which binds them to the product system and
          * adds the test systems. */
         verification def MaxPayloadTest {

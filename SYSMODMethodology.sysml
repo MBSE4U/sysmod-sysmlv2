@@ -200,7 +200,7 @@ library package SYSMODMethodology {
             * specifyVerificationContext, and performVerification, in this order. Between modelSubProject and integrateSubProjects, each
             * sub-project performs its own process. specifyTradeStudy has no succession: it is performed for any architecture decision
             * with alternatives.
-            * Verification is split into two parts: specifySystem specifies the verification cases against the black box specification system
+            * Verification is split into two parts: specifySystem specifies the verification cases against the black-box specification system
             * (nested step specifyVerificationCases) before any solution architecture is modeled and returns the verification context with them,
             * and specifyVerificationContext completes the verification context with the test systems and the system of interest, which can be
             * any specialization of the specification system, e.g., the product system, a prototype, or a simulation model. Verification engineers thus take part from the specification on.
@@ -873,7 +873,7 @@ library package SYSMODMethodology {
 
         action def SpecifySystem :> MBSEMethodology::Method {
             doc
-            /* Specifies the system based on the system idea, the system objectives, and the stakeholder needs: the specification contexts, the system use cases, the system requirements, and the verification cases that verify them against the black box specification system. Refines the ISO 15288 System Requirements Definition process and the preparation of the ISO 15288 Verification process. */
+            /* Specifies the system based on the system idea, the system objectives, and the stakeholder needs: the specification contexts, the system use cases, the system requirements, and the verification cases that verify them against the black-box specification system. Refines the ISO 15288 System Requirements Definition process and the preparation of the ISO 15288 Verification process. */
             ref part :>> primaryPerformer : ISO15288Processes::Stakeholders::RequirementsEngineer {
                 doc /* The requirements engineer, who is responsible for the step. */
             }
@@ -958,7 +958,7 @@ library package SYSMODMethodology {
             action modelSpecificationContext : MBSEMethodology::Method :> submethods {
                 @StepStatus;
                 doc
-                /* Models the black box and white box specification contexts by refining the system idea contexts: the actors at the system boundary in the black box context, and the subparts or attributes of the system used by use cases and requirements in the white box context. */
+                /* Models the black box and white-box specification contexts by refining the system idea contexts: the actors at the system boundary in the black box context, and the subparts or attributes of the system used by use cases and requirements in the white box context. */
                 in item specificationArchitectureDescription : Products::ArchitectureDescription :> inputs;
                 in item systemIdea : Products::SystemIdeaSystem :> inputs;
                 out item specificationSystem : Products::SpecificationSystem :> outputs;               
@@ -997,7 +997,7 @@ library package SYSMODMethodology {
             action specifyVerificationCases : MBSEMethodology::Method :> submethods {
                 @StepStatus;
                 doc
-                /* Specifies the verification cases of the system requirements against the black box specification system, alongside specifySystemRequirements and before any solution architecture exists: a verification case definition per verification case with the objective (verify) and the verdict (e.g., VerificationCases::PassIf), and a verification case usage in the verification context of the project, typed by the definition and subsetting verificationCases. The step returns the updated verification context. The VerificationEngineer is a stakeholder of this step and specifies the verification cases together with the RequirementsEngineer (concern VerificationCoverage), so that both discuss the verification in SysML rather than in a separate test language. The test systems and the system of interest of the verification context follow in SpecifyVerificationContext. */
+                /* Specifies the verification cases of the system requirements against the black-box specification system, alongside specifySystemRequirements and before any solution architecture exists: a verification case definition per verification case with the objective (verify) and the verdict (e.g., VerificationCases::PassIf), and a verification case usage in the verification context of the project, typed by the definition and subsetting verificationCases. The step returns the updated verification context. The VerificationEngineer is a stakeholder of this step and specifies the verification cases together with the RequirementsEngineer (concern VerificationCoverage), so that both discuss the verification in SysML rather than in a separate test language. The test systems and the system of interest of the verification context follow in SpecifyVerificationContext. */
                 in item verificationArchitectureDescription : Products::ArchitectureDescription :> inputs;
                 in item specificationSystem : Products::SpecificationSystem :> inputs;
                 in item systemRequirements : Products::SystemRequirements :> inputs;
@@ -1089,7 +1089,7 @@ library package SYSMODMethodology {
             action modelFunctionalArchitecture : MBSEMethodology::Method :> submethods {
                 @StepStatus;
                 doc
-                /* Models the optional functional architecture based on the black box specification context: the black box functional context and the white box functional context with the functional blocks, and the #refinement dependencies from the functional elements to the system requirements they refine. Refines the ISO 15288 System Architecture Definition process. */
+                /* Models the optional functional architecture based on the black-box specification context: the black box functional context and the white box functional context with the functional blocks, and the #refinement dependencies from the functional elements to the system requirements they refine. Refines the ISO 15288 System Architecture Definition process. */
                 in item functionalArchitectureDescription : Products::ArchitectureDescription :> inputs;
                 in item systemSpecification : Products::SystemSpecification :> inputs;
                 out item functionalArchitecture : Products::FunctionalArchitecture :> outputs;
@@ -1101,7 +1101,7 @@ library package SYSMODMethodology {
             action modelLogicalArchitecture : MBSEMethodology::Method :> submethods {
                 @StepStatus;
                 doc
-                /* Models the optional logical architecture based on the white box specification context and, if present, the white box functional context: the black box logical context and the white box logical context with the technology-independent building blocks, the #refinement dependencies from the logical elements to the system requirements they refine, and, if a functional architecture is present, the allocations functional2logical and functionalImpl2logicalImpl from the functional to the logical architecture. Refines the ISO 15288 System Architecture Definition process. */
+                /* Models the optional logical architecture based on the white-box specification context and, if present, the white box functional context: the black box logical context and the white box logical context with the technology-independent building blocks, the #refinement dependencies from the logical elements to the system requirements they refine, and, if a functional architecture is present, the allocations functional2logical and functionalImpl2logicalImpl from the functional to the logical architecture. Refines the ISO 15288 System Architecture Definition process. */
                 in item logicalArchitectureDescription : Products::ArchitectureDescription :> inputs;
                 in item systemSpecification : Products::SystemSpecification :> inputs;
                 in item functionalArchitecture[0..1] : Products::FunctionalArchitecture :> inputs;
@@ -1117,7 +1117,7 @@ library package SYSMODMethodology {
             action modelProductArchitecture : MBSEMethodology::Method :> submethods {
                 @StepStatus;
                 doc
-                /* Models the optional product architecture based on the white box specification context and, if present, the white box functional and logical contexts: the black box product context and the white box product context with the concrete, physical or deployable building blocks, and, if a logical architecture is present, the allocations logical2product and logicalImpl2productImpl from the logical to the product architecture. Refines the ISO 15288 System Architecture Definition process. */
+                /* Models the optional product architecture based on the white-box specification context and, if present, the white box functional and logical contexts: the black box product context and the white box product context with the concrete, physical or deployable building blocks, and, if a logical architecture is present, the allocations logical2product and logicalImpl2productImpl from the logical to the product architecture. Refines the ISO 15288 System Architecture Definition process. */
                 in item productArchitectureDescription : Products::ArchitectureDescription :> inputs;
                 in item systemSpecification : Products::SystemSpecification :> inputs;
                 in item functionalArchitecture[0..1] : Products::FunctionalArchitecture :> inputs;
@@ -1205,7 +1205,7 @@ library package SYSMODMethodology {
 
         action def SpecifyVerificationContext :> MBSEMethodology::Method {
             doc
-            /* Specifies the verification context returned by SpecifySystem: types it by a system context definition whose system of interest is the system under verification, which can be any specialization of the black box specification system, e.g., the integrated product system, a prototype, or a simulation model, since the verification context specializes the specification context, and adds the test systems, e.g., test benches or a wind tunnel, as actors. The verification cases of the context, specified in SpecifySystem, are bound to the system under verification and not changed. Refines the ISO 15288 Verification and Validation processes. */
+            /* Specifies the verification context returned by SpecifySystem: types it by a system context definition whose system of interest is the system under verification, which can be any specialization of the black-box specification system, e.g., the integrated product system, a prototype, or a simulation model, since the verification context specializes the specification context, and adds the test systems, e.g., test benches or a wind tunnel, as actors. The verification cases of the context, specified in SpecifySystem, are bound to the system under verification and not changed. Refines the ISO 15288 Verification and Validation processes. */
             ref part :>> primaryPerformer : ISO15288Processes::Stakeholders::VerificationEngineer {
                 doc /* The verification engineer, who is responsible for the step. */
             }
@@ -1269,7 +1269,7 @@ library package SYSMODMethodology {
             }
             in item decisionSituation : Products::DecisionSituation :> inputs {
                 doc /* The open architecture decision: the project context as it is before the trade study, e.g., productContextImpl.
-                    It provides the base context, e.g., the white box specification context, that the alternatives specialize. */
+                    It provides the base context, e.g., the white-box specification context, that the alternatives specialize. */
             }
             out part decidedContext : SYSMOD::SystemContext {
                 doc /* The same project context after the decision: a variation usage whose variants are the alternatives, bound to the
@@ -1471,15 +1471,15 @@ library package SYSMODMethodology {
         }
 
         item def SpecificationSystem :> MBSEMethodology::Product {
-            doc /* The black box and white box specification contexts. Output of SpecifySystem (modelSpecificationContext). */
+            doc /* The black box and white-box specification contexts. Output of SpecifySystem (modelSpecificationContext). */
             ref part specificationContext : SYSMOD::SystemContext :> modelElements {
-                doc /* The black box specification context with the system use cases (Project::specificationContext). */
+                doc /* The black-box specification context with the system use cases (Project::specificationContext). */
             }
             ref part specificationContextImpl : SYSMOD::SystemContext :> modelElements {
-                doc /* The white box specification context (Project::specificationContextImpl). */
+                doc /* The white-box specification context (Project::specificationContextImpl). */
             }
             view specificationSystemView : ViewDefinitions::SpecificationSystemView :> productViews {
-                doc /* The black box and white box specification contexts as interconnection diagram. */
+                doc /* The black box and white-box specification contexts as interconnection diagram. */
                 expose specificationContext;
                 expose specificationContextImpl;
             }
@@ -1848,7 +1848,7 @@ library package SYSMODMethodology {
         }
         viewpoint def VerificationViewpoint {
             doc /* Shows the systemRequirementSpecification and the verification cases that verify it: the verificationCases of the
-                 * verificationContext, specified against the black box specification system before the solution architecture, and
+                 * verificationContext, specified against the black-box specification system before the solution architecture, and
                  * bound to the system under verification once the verification context is complete.
                  */
             subject theView;

@@ -487,6 +487,38 @@ export class DtfaModel {
         return result;
     }
 
+    /**
+     * The authoritative tools of the products (MBSEMethodology::Tool::ownedProducts, directed from the tool to the
+     * product): [{ product, tools }]. In an environment, its tools and products (also inherited ones); without one, all.
+     * A tool that redefines another one (e.g. a team's redefinition of a company tool) adds the products of the redefined tool.
+     */
+    authoritativeTools(environmentId) {
+        const tools = environmentId ? this.inScope(this.tools, environmentId) : this.tools;
+        const products = environmentId ? this.productsOf(environmentId) : null;
+        const result = [];
+        for (const tool of tools) {
+            const ids = [tool, ...(tool.redefinedIds || []).map(id => this.get(id)).filter(Boolean)].flatMap(t => t.ownedProductIds || []);
+            for (const product of [...new Set(ids)].map(id => this.get(id))) {
+                if (!(product instanceof Artifact) || (products && !products.includes(product))) continue;
+                const entry = result.find(e => e.product === product);
+                if (entry) { if (!entry.tools.includes(tool)) entry.tools.push(tool); }
+                else result.push({ product, tools: [tool] });
+            }
+        }
+        return result;
+    }
+
+    /** The authoritative tools of a product (Tool::ownedProducts), in an environment or, without one, all. */
+    authoritativeToolsOf(product, environmentId) {
+        const entry = this.authoritativeTools(environmentId).find(e => e.product === product);
+        return entry ? entry.tools : [];
+    }
+
+    /** The products a tool is the authoritative tool of (Tool::ownedProducts), in an environment or, without one, all. */
+    ownedProductsOf(tool, environmentId) {
+        return this.authoritativeTools(environmentId).filter(e => e.tools.includes(tool)).map(e => e.product);
+    }
+
     /** The products of the parameters of a behavior: the types of its features that subset inputs or outputs. */
     parameterProductIds(behavior, list) {
         return [...new Set((behavior[list] || []).map(f => f.typeIds[0]).filter(id => this.get(id) instanceof Artifact))];

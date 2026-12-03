@@ -163,6 +163,18 @@ export class FormView extends EventTarget {
             <dl class="fv-dl">${groups.filter(([, ids]) => ids.length).map(([label, ids]) => `<dt>${label}</dt><dd>${this.chips(ids, "")}</dd>`).join("")}</dl></section>`;
     }
 
+    /**
+     * The products a tool is the authoritative tool of, or the authoritative tools of a product (Tool::ownedProducts,
+     * directed from the tool to the product): in the environment of the element, otherwise all.
+     */
+    authoritativeSection(element, isTool) {
+        const { model } = this.state;
+        const query = env => (isTool ? model.ownedProductsOf(element, env) : model.authoritativeToolsOf(element, env)).map(e => e.id);
+        const environmentId = this.contextEnvironmentOf(element);
+        const ids = (environmentId && query(environmentId).length) ? query(environmentId) : query(null);
+        return `<section class="fv-section"><h3>${isTool ? "Authoritative tool of" : "Authoritative tool"}</h3>${this.chips(ids, isTool ? "No product." : "No tool.")}</section>`;
+    }
+
     /** The roles and tools that the methodology declares for a method or process. */
     performersSection(element) {
         const { model } = this.state;
@@ -507,7 +519,7 @@ export class FormView extends EventTarget {
             const rules = model.rules.filter(r => r.toolId === element.id || element.redefinedIds.includes(r.toolId));
             usage = `<section class="fv-section"><h3>Process steps</h3>${this.chips([...new Set(steps.filter(s => s.toolId === element.id).map(s => s.id))], "None.")}</section>
                 <section class="fv-section"><h3>Tool policy rules</h3>${this.chips(rules.map(r => r.id), "None.")}</section>`
-                + this.methodologySection(element, true);
+                + this.authoritativeSection(element, true) + this.methodologySection(element, true);
         } else if (element instanceof MBSEEnvironment) {
             const rules = model.rulesOf(element.id);
             usage = `<p class="fv-line">${element.generalIds.length ? `Specializes ${element.generalIds.map(g => this.link(g, g.split("::").pop())).join(", ")}. ` : ""}
@@ -532,7 +544,8 @@ export class FormView extends EventTarget {
             usage = (outputOf.length || inputOf.length ? `<section class="fv-section"><h3>Output of</h3>${this.chips(outputOf, "No process or method.")}</section>
                 <section class="fv-section"><h3>Input of</h3>${this.chips(inputOf, "No process or method.")}</section>` : "")
                 + (produced.length || needed.length || !(outputOf.length || inputOf.length) ? `<section class="fv-section"><h3>Produced by</h3>${this.chips(produced, "No process step.")}</section>
-                <section class="fv-section"><h3>Needed by</h3>${this.chips(needed, "No process step.")}</section>` : "");
+                <section class="fv-section"><h3>Needed by</h3>${this.chips(needed, "No process step.")}</section>` : "")
+                + this.authoritativeSection(element, false);
         }
         if (element instanceof Process) usage = this.performersSection(element) + this.behaviorStructureSection(element);
         if (element instanceof Tool || element instanceof Artifact) usage += this.specializedBySection(element);
@@ -682,7 +695,8 @@ export class FormView extends EventTarget {
                 const out = tree.filter(b => model.parameterProductIds(b, "outputFeatures").includes(e.id)).length + Number(used(e, "targetArtifactIds") || 0);
                 const inp = tree.filter(b => model.parameterProductIds(b, "inputFeatures").includes(e.id)).length + Number(used(e, "sourceArtifactIds") || 0);
                 const owners = model.ownersOfProduct(e, environment.id).map(r => r.name);
-                return [owners.length && `owned by ${owners.join(", ")}`, out && `produced by ${out}`, inp && `needed by ${inp}`].filter(Boolean).join(", ");
+                const tools = model.authoritativeToolsOf(e, environment.id).map(t => t.name);
+                return [owners.length && `owned by ${owners.join(", ")}`, tools.length && `master data in ${tools.join(", ")}`, out && `produced by ${out}`, inp && `needed by ${inp}`].filter(Boolean).join(", ");
             };
             head = ["Name", "Specializes", ...(extra ? [kind === "roles" ? "Methods" : "Facilitates"] : []), kind === "products" ? "Methods" : spec.usedLabel, "Description"];
             rows = list.map(e => `<tr${e.environmentId !== environment.id ? ' class="fv-inherited"' : ""}>

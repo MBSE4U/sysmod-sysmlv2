@@ -277,6 +277,12 @@ export function buildDtfaModel(symbols, { documentOf = () => "", truncated = fal
         return [...model.elements.values()].find(e => e instanceof Class && e.redefinedIds.includes(id)) || null;
     };
 
+    // The products of a tool (MBSEMethodology::Tool::ownedProducts, directed from the tool to the product): the tool is
+    // their authoritative tool, e.g. "part modelingTool :> tools { :>> ownedProducts = architectureModel; }".
+    for (const tool of model.tools) {
+        tool.ownedProductIds = refs(tool.id, "ownedProducts").map(id => (elementFor(id, Artifact) || { id }).id);
+    }
+
     // 3. Tool policy rules: the tool, the method and the status of the rated facilitates connections.
     for (const rule of model.rules) {
         rule.toolId = endOf(rule.id, 0);

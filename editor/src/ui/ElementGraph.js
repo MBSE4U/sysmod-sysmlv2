@@ -4,11 +4,11 @@
 // highlighted center node, with its general types below it (e.g. "specializes SystemArchitect"); its connected
 // artifacts stand in labeled sections:
 // - role:    tools | responsible for, supports | owns (ProductOwnershipConnection), produces, needs
-// - tool:    roles | facilitates | produces, needs
+// - tool:    roles | facilitates | authoritative for (Tool::ownedProducts), produces, needs
 // - process or method: responsible, supports, product owners, tools | part of, steps | inputs, outputs
-// - product: owners (or the roles responsible for its producers) | produced by, needed by | specialized by
+// - product: owners (or the roles responsible for its producers), authoritative tool | produced by, needed by | specialized by
 // Edges: performs and facilitates as the methodology declares them (DtfaModel.performersOf), needs and produces
-// (arrows), contains (process and its steps).
+// (arrows), contains (process and its steps), owns (role to product) and authoritative (tool to product).
 //
 // The connections depend on an MBSE environment (its roles and tools perform the methodology); without one (e.g. a
 // library such as ISO15288Processes) the roles and tools that the behaviors declare are used.
@@ -54,7 +54,9 @@ export function connections(model, environmentId) {
     };
     // The owners of the products of a behavior (ProductOwnershipConnection): [{ product, roles }].
     const ownersOf = b => environmentId ? model.productOwnersOf(b, environmentId) : [];
-    return { behaviors, performers, outputsOf, inputsOf, parentOf, ownersOf };
+    // The authoritative tools of the products (Tool::ownedProducts): [{ product, tools }].
+    const authoritative = model.authoritativeTools(environmentId);
+    return { behaviors, performers, outputsOf, inputsOf, parentOf, ownersOf, authoritative };
 }
 
 /**
@@ -100,20 +102,25 @@ export function graphOf(model, element, environmentId) {
     if (kind === "tool") {
         const facilitates = c.behaviors.filter(b => c.performers(b, ["tool"]).includes(element));
         const roles = [...new Set(facilitates.flatMap(b => c.performers(b, ["primary", "additional"])))];
+        // The products the tool is the authoritative tool of (Tool::ownedProducts), and the further products of the
+        // behaviors it facilitates.
+        const holds = c.authoritative.filter(s => s.tools.includes(element)).map(s => s.product);
         const { produced, needed } = products(facilitates);
         facilitates.forEach(b => {
             edges.push({ from: element.id, to: b.id, kind: "facilitates" });
             c.performers(b, ["primary", "additional"]).forEach(r => performsEdges(r, b));
             productEdges(b);
         });
+        holds.forEach(p => edges.push({ from: element.id, to: p.id, kind: "authoritative" }));
         return {
             columns: [
                 { kind: "tool", center: true, sections: [{ label: "Roles", items: roles, kind: "role" }] },
                 { kind: "method", sections: [{ label: "Facilitates", items: facilitates }] },
-                { kind: "product", sections: [{ label: "Produces", items: produced }, { label: "Needs", items: needed }] },
+                { kind: "product", sections: [{ label: "Authoritative for", items: holds }, { label: "Produces", items: produced.filter(p => !holds.includes(p)) },
+                    { label: "Needs", items: needed.filter(p => !holds.includes(p)) }] },
             ],
             edges,
-            summary: `facilitates ${facilitates.length} · roles ${roles.length} · products ${produced.length + needed.length}`,
+            summary: `facilitates ${facilitates.length} · roles ${roles.length} · authoritative for ${holds.length} · products ${new Set([...holds, ...produced, ...needed]).size}`,
         };
     }
     if (kind === "method") {
@@ -149,18 +156,20 @@ export function graphOf(model, element, environmentId) {
         const declaredOwners = [...new Set(c.behaviors.flatMap(b => c.ownersOf(b).filter(o => o.product === element).flatMap(o => o.roles)))];
         const owners = declaredOwners.length ? declaredOwners : [...new Set(producedBy.flatMap(b => c.performers(b, ["primary"])))];
         declaredOwners.forEach(r => edges.push({ from: r.id, to: element.id, kind: "owns" }));
+        const authoritativeTools = (c.authoritative.find(s => s.product === element) || { tools: [] }).tools;
+        authoritativeTools.forEach(t => edges.push({ from: t.id, to: element.id, kind: "authoritative" }));
         const specializedBy = model.artifacts.filter(a => a !== element && (a.typeIds || []).includes(element.id));
         producedBy.forEach(b => { edges.push({ from: b.id, to: element.id, kind: "output" }); c.performers(b, ["primary"]).forEach(r => performsEdges(r, b)); });
         neededBy.forEach(b => edges.push({ from: element.id, to: b.id, kind: "input" }));
         specializedBy.forEach(a => edges.push({ from: a.id, to: element.id, kind: "general" }));
         return {
             columns: [
-                { kind: "role", sections: [{ label: declaredOwners.length ? "Owners" : "Responsible roles", items: owners }] },
+                { kind: "role", sections: [{ label: declaredOwners.length ? "Owners" : "Responsible roles", items: owners }, { label: "Authoritative tool", items: authoritativeTools, kind: "tool" }] },
                 { kind: "method", sections: [{ label: "Produced by", items: producedBy }, { label: "Needed by", items: neededBy }] },
                 { kind: "product", center: true, sections: [{ label: "Specialized by", items: specializedBy }] },
             ],
             edges,
-            summary: `produced by ${producedBy.length} · needed by ${neededBy.length}${specializedBy.length ? ` · specialized by ${specializedBy.length}` : ""}`,
+            summary: `produced by ${producedBy.length} · needed by ${neededBy.length}${authoritativeTools.length ? ` · authoritative tool ${authoritativeTools.map(t => t.name).join(", ")}` : ""}${specializedBy.length ? ` · specialized by ${specializedBy.length}` : ""}`,
         };
     }
     return { columns: [], edges: [], summary: "" };
@@ -235,7 +244,7 @@ export class ElementGraph {
                 const y1 = a.y + a.h / 2, y2 = b.y + b.h / 2, c = Math.max(40, Math.abs(x2 - x1) / 2) * (leftToRight ? 1 : -1);
                 d = `M${x1},${y1} C${x1 + c},${y1} ${x2 - c},${y2} ${x2},${y2}`;
             }
-            const verb = { performs: "performs", facilitates: "facilitates", output: "produces", input: "is needed by", contains: "contains", general: "specializes", owns: "owns" }[e.kind];
+            const verb = { performs: "performs", facilitates: "facilitates", output: "produces", input: "is needed by", contains: "contains", general: "specializes", owns: "owns", authoritative: "is the authoritative tool of" }[e.kind];
             const title = `${model.nameOf(e.from)} ${verb} ${model.nameOf(e.to)}`;
             const marker = e.kind === "general" ? 'marker-end="url(#eg-generalization)"' : e.kind === "input" || e.kind === "output" || e.kind === "contains" ? 'marker-end="url(#eg-arrow)"' : "";
             edgeParts.push(`<path class="ed-edge ${e.kind} declared" d="${d}" ${marker}><title>${escapeHtml(title)}</title></path>`);
@@ -282,6 +291,7 @@ export class ElementGraph {
                     <span><i class="ed-swatch facilitates"></i>facilitates</span>
                     <span><i class="ed-swatch product"></i>needs / produces</span>
                     <span><i class="ed-swatch owns"></i>owns</span>
+                    <span><i class="ed-swatch authoritative"></i>authoritative tool</span>
                     <span><i class="ed-swatch inherited"></i>inherited or library</span>
                 </div>
             </div>`;

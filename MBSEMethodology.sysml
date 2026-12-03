@@ -66,16 +66,11 @@ library package MBSEMethodology {
     // ------------------------------------------------------------
     item def Product {
         doc /* A work product that methodology behaviors need (inputs) and produce (outputs), e.g., a requirements
-             * specification or an architecture description. A role owns it, and an authoritative tool holds its master data.
+             * specification or an architecture description. A role owns it, and an authoritative tool holds its master data
+             * (Tool::ownedProducts).
              */
         ref part owner : Role {
             doc /* The role that is responsible for the product (ProductOwnershipConnection). */
-        }
-        ref part authorativeTool : Tool {
-            doc /* The tool that holds the authoritative (master) data of the product (AuthorativeToolConnection). */
-        }
-        ref part additionalTools[*] : Tool {
-            doc /* Further tools that hold or present data of the product, e.g., copies or derived representations. */
         }
         view productViews[*] {
             doc /* The views that present the product, e.g., the views of a SYSMOD project. */
@@ -105,10 +100,9 @@ library package MBSEMethodology {
             doc /* The processes and methods the tool facilitates (FacilitatesConnection). */
         }
         ref item ownedProducts[*] : Product {
-            doc /* The products for which the tool is the authoritative tool (AuthorativeToolConnection). */
-        }
-        ref item additionalProducts[*] : Product {
-            doc /* The products of which the tool holds or presents data without being their authoritative tool. */
+            doc /* The products for which the tool is the authoritative tool: it holds their authoritative (master) data.
+                 * The relationship is directed from the tool to the product; the product does not refer to its tool.
+                 */
         }
     }
     part def Role {
@@ -323,15 +317,6 @@ library package MBSEMethodology {
         }
         end action facilitatedMethodologyBehavior : MethodologyBehavior crosses facilitationTool.facilitatesMethodologyBehaviors {
             doc /* The facilitated process or method. */
-        }
-    }
-    connection def AuthorativeToolConnection {
-        doc /* A tool is the authoritative tool of a product: it holds the master data of the product. */
-        end part authorativeTool : Tool crosses ownedProduct.authorativeTool {
-            doc /* The authoritative tool. */
-        }
-        end item ownedProduct : Product crosses authorativeTool.ownedProducts {
-            doc /* The product whose master data the tool holds. */
         }
     }
 }

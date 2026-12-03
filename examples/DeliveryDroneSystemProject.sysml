@@ -290,7 +290,7 @@ package <DD> DeliveryDrone {
                 doc /* Specified together with the system requirements, before the solution
                        architecture: the flightTestTeam (VerificationEngineer) and the systems
                        engineers agree in SysML on the objective (verify MaxPayloadMass) and the
-                       verdict (PassIf) against the black box specification system. Bound to the
+                       verdict (PassIf) against the black-box specification system. Bound to the
                        product system: the tested system is the white box product system, and the
                        drone under test is one of its drones. */
                 subject :>> testedSystem : DD_PRODUCT::DeliveryDroneProductSystemImpl;

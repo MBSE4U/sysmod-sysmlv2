@@ -136,7 +136,7 @@ library package SYSMOD {
         }
         part specificationContextImpl :> specificationContext, systemIdeaContextImpl {
             doc
-            /* The white box view of the specification context. It combines the black box specification context with the internal structure view inherited from the system idea implementation context. Additional features, such as subparts or attributes, which are used by use cases and requirements can be defined here. */
+            /* The white box view of the specification context. It combines the black-box specification context with the internal structure view inherited from the system idea implementation context. Additional features, such as subparts or attributes, which are used by use cases and requirements can be defined here. */
             part <soiImpl> specificationSystemImpl :>> specificationContext::soi, systemIdeaContextImpl::soiImpl {
                 doc
                 /* The white box view of the specification system including its internal structure. It is the subject of the system requirements, so that requirements can refer to its subparts and attributes. */
@@ -144,7 +144,7 @@ library package SYSMOD {
         }
         requirement systemRequirementSpecification : ExtendedRequirement {
             doc
-            /* The System Requirement Specification is the root element for system requirements. They frame the stakeholder needs. Its subject is the white box specification system, so that nested requirements can refer to subparts of the system, e.g., a requirement on a drone of a drone delivery system. */
+            /* The System Requirement Specification is the root element for system requirements. They frame the stakeholder needs. Its subject is the white-box specification system, so that nested requirements can refer to subparts of the system, e.g., a requirement on a drone of a drone delivery system. */
             subject specificationSystemImpl :> specificationContextImpl.soiImpl;
             frame stakeholderNeeds;
         }
@@ -154,10 +154,10 @@ library package SYSMOD {
         //
         part functionalContext[0..1] :> specificationContext {
             doc
-            /* The Functional Context is optional and specializes the black box specification context. It provides the context for a functional architecture, for example, developed with the FAS method. It deliberately does not specialize the white box specification context, and neither does the functional context implementation: the functional architecture does not depend on the physical internal structure of the system. The functional blocks are the internal structure of the functional system and belong to the white box functional context implementation. */
+            /* The Functional Context is optional and specializes the black-box specification context. It provides the context for a functional architecture, for example, developed with the FAS method. It deliberately does not specialize the white-box specification context, and neither does the functional context implementation: the functional architecture does not depend on the physical internal structure of the system. The functional blocks are the internal structure of the functional system and belong to the white box functional context implementation. */
             part <soi> functionalSystem :>> specificationContext::soi {
                 doc
-                /* The Functional System is the root element of the functional architecture. It redefines the black box specification system and thereby inherits the context information such as the system ports, so that functions can be related to the system's external interfaces without depending on its physical internal structure. */
+                /* The Functional System is the root element of the functional architecture. It redefines the black-box specification system and thereby inherits the context information such as the system ports, so that functions can be related to the system's external interfaces without depending on its physical internal structure. */
             }
         }
         part functionalContextImpl[0..1] :> functionalContext {
@@ -165,39 +165,39 @@ library package SYSMOD {
             /* The Functional Context Implementation is optional and the white box view of the functional context. It specializes the functional context and contains the internal structure of the functional system, i.e., its functional blocks. */
             part <soiImpl> functionalSystemImpl :>> functionalContext::soi {
                 doc
-                /* The white box view of the functional system. It redefines the functional system and contains the functional blocks of the functional architecture. It does not inherit the internal structure of the white box specification system. */
+                /* The white box view of the functional system. It redefines the functional system and contains the functional blocks of the functional architecture. It does not inherit the internal structure of the white-box specification system. */
             }
         }
         part logicalContext[0..1] :> specificationContext {
             doc
-            /* The Logical Context is optional and specializes the black box specification context. It provides the context for a logical architecture with technology-independent building blocks. */
+            /* The Logical Context is optional and specializes the black-box specification context. It provides the context for a logical architecture with technology-independent building blocks. */
             part <soi> logicalSystem :>> specificationContext::soi {
                 doc
-                /* The Logical System is the root element of the logical architecture. It redefines the black box specification system and thereby inherits the context information such as the system ports. */
+                /* The Logical System is the root element of the logical architecture. It redefines the black-box specification system and thereby inherits the context information such as the system ports. */
             }
         }
         part logicalContextImpl[0..1] :> logicalContext, specificationContextImpl {
             doc
-            /* The Logical Context Implementation is optional and the white box view of the logical context. It specializes the logical context and the white box specification context and contains the internal structure of the logical system, i.e., its technology-independent building blocks. */
+            /* The Logical Context Implementation is optional and the white box view of the logical context. It specializes the logical context and the white-box specification context and contains the internal structure of the logical system, i.e., its technology-independent building blocks. */
             part <soiImpl> logicalSystemImpl :>> logicalContext::soi, specificationContextImpl::soiImpl {
                 doc
-                /* The white box view of the logical system. It redefines the logical system and the white box specification system and contains the technology-independent building blocks of the logical architecture. */
+                /* The white box view of the logical system. It redefines the logical system and the white-box specification system and contains the technology-independent building blocks of the logical architecture. */
             }
         }
         part productContext[0..1] :> specificationContext {
             doc
-            /* The Product Context is optional and specializes the black box specification context. It provides the context for a product architecture with concrete, physical or deployable building blocks. */
+            /* The Product Context is optional and specializes the black-box specification context. It provides the context for a product architecture with concrete, physical or deployable building blocks. */
             part <soi> productSystem :>> specificationContext::soi {
                 doc
-                /* The Product System is the root element of the product architecture. It redefines the black box specification system and thereby inherits the context information such as the system ports. */
+                /* The Product System is the root element of the product architecture. It redefines the black-box specification system and thereby inherits the context information such as the system ports. */
             }
         }
         part productContextImpl[0..1] :> productContext, specificationContextImpl {
             doc
-            /* The Product Context Implementation is optional and the white box view of the product context. It specializes the product context and the white box specification context and contains the internal structure of the product system, i.e., its concrete, physical or deployable building blocks. */
+            /* The Product Context Implementation is optional and the white box view of the product context. It specializes the product context and the white-box specification context and contains the internal structure of the product system, i.e., its concrete, physical or deployable building blocks. */
             part <soiImpl> productSystemImpl :>> productContext::soi, specificationContextImpl::soiImpl {
                 doc
-                /* The white box view of the product system. It redefines the product system and the white box specification system and contains the concrete, physical or deployable building blocks of the product architecture. It satisfies the system requirements. */
+                /* The white box view of the product system. It redefines the product system and the white-box specification system and contains the concrete, physical or deployable building blocks of the product architecture. It satisfies the system requirements. */
                 satisfy systemRequirementSpecification;
             }
         }
@@ -231,7 +231,7 @@ library package SYSMOD {
              * the systemObjectives and selects the preferred alternative. The alternatives are the variants of the project context of the
              * decision, which is a variation usage, e.g., variation part :>> productContextImpl { variant part <alternative> : <context
              * definition>; ... }. Each variant is typed by a context definition that specializes the definition of the base context, e.g.,
-             * the white box specification context for alternative product architectures. The variation is bound to the selected variant,
+             * the white-box specification context for alternative product architectures. The variation is bound to the selected variant,
              * e.g., variation part :>> productContextImpl ... = <variation>::<selected variant>, so that the project context and every
              * feature that refers to it, e.g., a specializing verification context, resolve to the selected alternative. The variation
              * records the decision with Rationale metadata whose explanation is the trade study. The trade study refers to the variants via reference features of the
@@ -244,14 +244,14 @@ library package SYSMOD {
         //
         part verificationContext :> specificationContext {
             doc
-            /* The context in which the verification takes place, including all relevant actors, e.g., the test systems, and the system of interest. It specializes the black box specification context, so that its system of interest conforms to the black box specification system, the subject of the verification case definitions. It is not bound to an architecture: it can, e.g., specialize the white box product, logical, or specification context, or have a prototype or a simulation model that specializes the specification system as system of interest. */
+            /* The context in which the verification takes place, including all relevant actors, e.g., the test systems, and the system of interest. It specializes the black-box specification context, so that its system of interest conforms to the black-box specification system, the subject of the verification case definitions. It is not bound to an architecture: it can, e.g., specialize the white box product, logical, or specification context, or have a prototype or a simulation model that specializes the specification system as system of interest. */
 
             verification verificationCases[*] {
                 doc
                 /* The verification cases verify and validate the system requirements. They are specified while specifying the system,
                  * before any solution architecture exists (step specifySystem, nested step specifyVerificationCases): each verification case
                  * definition states its objective, i.e., the system requirements it verifies, and its verdict, e.g., with VerificationCases::PassIf,
-                 * against the black box specification system, so that verification engineers and systems engineers discuss the verification in
+                 * against the black-box specification system, so that verification engineers and systems engineers discuss the verification in
                  * SysML from the start instead of in a separate test language. */
             }
 

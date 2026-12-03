@@ -16,6 +16,7 @@ import { OrgUnit } from "../dtfa/model.js";
 import { ORG_UNIT_KINDS } from "../workspace/TextModelEditor.js";
 import { formDialog } from "./FormDialog.js";
 import { splitterHandle, makeResizable } from "./splitter.js";
+import { embedInto, inEmbed } from "./ElementsView.js";
 
 function escapeHtml(s) {
     return String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -33,13 +34,13 @@ export class OrganizationView extends EventTarget {
         this.root.classList.add("el-view", "organization-view");
         this.currentId = null;
         makeResizable(this.root, { pane: ".el-list", variable: "--el-list-width", key: "element-list", min: 220 });
-        this.root.addEventListener("click", e => this.onClick(e));
-        this.root.addEventListener("change", e => {
+        this.root.addEventListener("click", e => { if (!inEmbed(e)) this.onClick(e); });
+        this.root.addEventListener("change", e => { if (inEmbed(e)) return;
             if (e.target.matches("[data-unit-kind]")) this.command("setOrgUnit", e.target.dataset.unitKind, { kind: e.target.value });
         });
-        this.root.addEventListener("input", e => { if (e.target.matches("[data-live-doc]")) this.scheduleDoc(e.target); });
-        this.root.addEventListener("focusout", e => { if (e.target.matches("[data-live-doc]")) this.flushDoc(); });
-        this.root.addEventListener("keydown", e => {
+        this.root.addEventListener("input", e => { if (inEmbed(e)) return; if (e.target.matches("[data-live-doc]")) this.scheduleDoc(e.target); });
+        this.root.addEventListener("focusout", e => { if (inEmbed(e)) return; if (e.target.matches("[data-live-doc]")) this.flushDoc(); });
+        this.root.addEventListener("keydown", e => { if (inEmbed(e)) return;
             const node = e.target.closest("[data-unit]");
             if (node && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); this.showUnit(node.dataset.unit); }
         });
@@ -175,15 +176,17 @@ export class OrganizationView extends EventTarget {
                 <p>Add the company and its departments or teams, and external partners such as suppliers; then assign the roles of the environment to them.</p>
                 ${editable ? `<p><button type="button" data-add-unit="${escapeHtml(environment.id)}">+ Unit</button></p>` : ""}</div>`;
 
-        this.root.innerHTML = `<aside class="el-list" aria-label="Organization units">
+        const aside = `<aside class="el-list" aria-label="Organization units">
                 <div class="el-list-head"><h2>Organization <span class="el-count">${units.length}</span></h2>
                     <p class="fv-muted el-context">of ${escapeHtml(environment.name)}</p></div>
                 <div class="el-list-actions">${editable ? `<button type="button" data-add-unit="${escapeHtml(environment.id)}" title="Add a top-level unit, e.g. the company or a supplier">+ Unit</button>` : ""}</div>
                 <ul class="el-items org-items">${roots.map(u => listItem(u, 0)).join("")}</ul>
                 ${units.length ? "" : `<p class="fv-muted el-none">No organization units in ${escapeHtml(environment.name)}.</p>`}
                 ${splitterHandle("Width of the list of organization units")}
-            </aside>
-            <section class="el-graph org-pane">${right}</section>`;
+            </aside>`;
+        // The form or the text of the unit right of the list (state.embed, see App.browserTab).
+        if (embedInto(this.root, aside, state.embed)) return;
+        this.root.innerHTML = `${aside}<section class="el-graph org-pane">${right}</section>`;
     }
 
     unitPane(model, environment, units, unit, canEdit, editable) {

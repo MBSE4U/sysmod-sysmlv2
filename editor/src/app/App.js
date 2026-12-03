@@ -276,7 +276,7 @@ export class App {
         // The element the previous view shows, e.g. the process of the graph, for the text view to jump to.
         const context = view === "text" && this.view !== "text" ? this.contextId(this.view) : null;
         this.view = view;
-        for (const v of VIEWS) $(`#view-${v}`).hidden = v !== view;
+        this.layoutViews();
         if (view === "text") this.renderTextModes();
         this.updateViewTabs();
         try { localStorage.setItem(VIEW_KEY, view); } catch (_) { /* storage unavailable */ }
@@ -289,6 +289,47 @@ export class App {
             const result = this.analysis && this.analysis.result;
             if (result && result.locate(context)) this.reveal(context);
         }
+    }
+
+    /**
+     * The tab whose list stands left of the form or the text, as left of the diagram and the table: the tab of the
+     * element they show (e.g. Roles for the form of a role, Organization for a unit); null for other forms (a document,
+     * the table of a collection) and texts.
+     */
+    browserTab() {
+        let id = null;
+        if (this.view === "form" && !this.collection && !this.documentView) id = this.selectedId;
+        else if (this.view === "text") id = this.textElementId;
+        else return null;
+        const tab = id ? this.tabOf(id) : null;
+        return tab && (this.elementViews[tab] || tab === "organization") ? tab : null;
+    }
+
+    /**
+     * Shows the section of the current view. The form and the text stand inside the tab of their element, right of its
+     * list (the browser): their containers move there and back.
+     */
+    layoutViews() {
+        const tab = this.browserTab();
+        const node = !tab ? null : this.view === "form" ? $("#form") : $("#text-main");
+        for (const [id, home] of [["#form", "#view-form"], ["#text-main", "#view-text"]]) {
+            const n = $(id);
+            if (n !== node && n.parentElement !== $(home)) $(home).appendChild(n);
+        }
+        const shown = tab || this.view;
+        for (const v of VIEWS) $(`#view-${v}`).hidden = v !== shown;
+        this.embedded = tab ? { tab, node } : null;
+    }
+
+    /** Renders the list of the tab of the form or the text (see browserTab), with the form or the text right of it. */
+    renderBrowser(state) {
+        if (this.view === "form" || this.view === "text") this.layoutViews();
+        if (!this.embedded) return;
+        const { tab, node } = this.embedded;
+        const view = tab === "organization" ? this.organizationView : this.elementViews[tab];
+        const moved = !view.root.contains(node);
+        view.show({ ...state, selectedId: this.view === "text" ? this.textElementId : state.selectedId, embed: node });
+        if (moved && this.view === "text") this.editor.render();
     }
 
     /**
@@ -406,6 +447,7 @@ export class App {
         const state = this.viewState(message);
         this.modelView.show(state.model, { editable: true, message, selectedId: this.selectedId, analyses: this.analyses, activeDocument: this.activeName });
         // Hidden views render when they are shown.
+        this.renderBrowser(state);
         if (this.view === "environment") this.environmentView.show(state);
         if (this.view === "matrix") this.matrixView.show(state);
         if (this.view === "steps") this.stepView.show(state);
@@ -1901,13 +1943,15 @@ export class App {
         this.formView.addEventListener("formOf", e => this.openFormOf(e.detail.kind, e.detail.environmentId));
         this.overviewView.addEventListener("view", e => this.setView(e.detail.view));
         const organization = this.organizationView;
-        organization.addEventListener("select", e => this.select(e.detail.id, { reveal: false }));
+        // In the text, a click in the list shows the declaration of the element.
+        const browse = id => (this.view === "text" ? this.reveal(id).then(() => this.renderModelViews()) : this.select(id, { reveal: false }));
+        organization.addEventListener("select", e => browse(e.detail.id));
         organization.addEventListener("open", e => this.openElement(e.detail.id));
         organization.addEventListener("form", e => this.openForm(e.detail.id));
         organization.addEventListener("reveal", e => this.reveal(e.detail.id));
         organization.addEventListener("command", e => this.runCommand(e.detail.command, e.detail.id, e.detail.args));
         for (const view of Object.values(this.elementViews)) {
-            view.addEventListener("select", e => this.select(e.detail.id, { reveal: false }));
+            view.addEventListener("select", e => browse(e.detail.id));
             view.addEventListener("open", e => this.openElement(e.detail.id));
             view.addEventListener("form", e => this.openForm(e.detail.id));
             view.addEventListener("command", e => this.runCommand(e.detail.command, e.detail.id, e.detail.args));

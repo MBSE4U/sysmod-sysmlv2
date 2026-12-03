@@ -681,3 +681,8 @@
 .ov-raci thead .ov-unit-head { text-align: center; font-size: 11.5px; text-transform: uppercase; letter-spacing: .03em; color: var(--accent); border-bottom: 2px solid color-mix(in srgb, var(--accent) 35%, transparent); }
 .ov-raci thead .ov-unit-head.ov-no-unit { color: var(--muted); border-bottom-color: var(--line); }
 .ov-raci .ov-group-start { border-left: 2px solid var(--line); }
+
+/* The form and the text right of the list of their tab (the browser, see App.browserTab). */
+.text-main { flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; }
+.el-embed { display: flex; flex-direction: column; overflow: hidden; }
+.el-embed > #form { flex: 1; min-height: 0; }

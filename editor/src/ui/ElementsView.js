@@ -18,6 +18,25 @@ function escapeHtml(s) {
 
 const isBehavior = e => e instanceof Process || e instanceof Method;
 
+/** True for an event inside the form or the text that a list view shows right of its list (see embedInto). */
+export const inEmbed = e => !!(e.target.closest && e.target.closest(".el-embed"));
+
+/**
+ * Shows a list (the browser) and, right of it, a node of another view, e.g. the form or the text of the selected
+ * element. Rendering again replaces only the list: the node stays in place (keeping the focus and the caret of the text).
+ * Returns false without a node.
+ */
+export function embedInto(root, listHtml, node) {
+    if (!node) return false;
+    let host = root.querySelector(":scope > .el-embed");
+    if (!host) {
+        root.innerHTML = `${listHtml}<div class="el-graph el-embed"></div>`;
+        host = root.querySelector(":scope > .el-embed");
+    } else root.querySelector(":scope > .el-list").outerHTML = listHtml;
+    if (host.firstElementChild !== node) host.replaceChildren(node);
+    return true;
+}
+
 /** The tabs: their element class, the list in the environment, the command that adds an element, the collection editor. */
 export const KINDS = {
     roles: { title: "Roles", singular: "role", is: e => e instanceof Role, command: "addRole", collection: "roles" },
@@ -40,9 +59,9 @@ export class ElementsView extends EventTarget {
         this.currentId = null;
         // The list is resizable; all four tabs share its width.
         makeResizable(this.root, { pane: ".el-list", variable: "--el-list-width", key: "element-list", min: 220 });
-        this.root.addEventListener("input", e => { if (e.target.matches("[data-live-doc]")) this.scheduleDoc(e.target); });
-        this.root.addEventListener("focusout", e => { if (e.target.matches("[data-live-doc]")) this.flushDoc(); });
-        this.root.addEventListener("click", e => {
+        this.root.addEventListener("input", e => { if (inEmbed(e)) return; if (e.target.matches("[data-live-doc]")) this.scheduleDoc(e.target); });
+        this.root.addEventListener("focusout", e => { if (inEmbed(e)) return; if (e.target.matches("[data-live-doc]")) this.flushDoc(); });
+        this.root.addEventListener("click", e => { if (inEmbed(e)) return;
             const modeButton = e.target.closest("[data-element-mode]");
             if (modeButton) { ElementsView.mode = modeButton.dataset.elementMode; if (this.state) this.show(this.state); return; }
             const revealText = e.target.closest("[data-reveal-text]");
@@ -151,7 +170,7 @@ export class ElementsView extends EventTarget {
                     <span class="fm-dot tag-${this.kind === "methodology" ? "method" : this.kind === "products" ? "artifact" : this.kind.slice(0, -1)}" aria-hidden="true"></span>${escapeHtml(e.name)}</button></li>`).join("");
         // A current element that the list does not contain (e.g. a product outside the environment) stays visible.
         const missing = current && !entries.some(x => x.element === current);
-        this.root.innerHTML = `<aside class="el-list" aria-label="${escapeHtml(this.spec.title)}">
+        const aside = `<aside class="el-list" aria-label="${escapeHtml(this.spec.title)}">
                 <div class="el-list-head"><h2>${escapeHtml(this.spec.title)} <span class="fv-count">${entries.length}</span></h2>
                     <span class="fv-muted">${context}</span></div>
                 ${environment ? `<div class="el-list-actions">
@@ -160,8 +179,10 @@ export class ElementsView extends EventTarget {
                 <ul class="el-items">${list}${missing ? `<li class="selected el-extra"><button type="button" class="el-item" data-item="${escapeHtml(current.id)}">${escapeHtml(current.name)}</button></li>` : ""}</ul>
                 ${entries.length ? "" : `<p class="fv-muted el-none">No ${escapeHtml(this.spec.title.toLowerCase())} ${context}.</p>`}
                 ${splitterHandle(`Width of the list of ${escapeHtml(this.spec.title.toLowerCase())}`)}
-            </aside>
-            <div class="el-graph diagram-view"></div>`;
+            </aside>`;
+        // The form or the text of the element right of the list (state.embed, see App.browserTab).
+        if (embedInto(this.root, aside, state.embed)) return;
+        this.root.innerHTML = `${aside}<div class="el-graph diagram-view"></div>`;
         const host = this.root.querySelector(".el-graph");
         if (!current) {
             host.innerHTML = `<div class="fv-empty"><p>Select a ${escapeHtml(this.spec.singular)} in the list.</p></div>`;

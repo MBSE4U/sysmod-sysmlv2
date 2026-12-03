@@ -103,7 +103,11 @@ export class FormView extends EventTarget {
                     : element instanceof Measure ? this.measureForm(element)
                         : element instanceof ToolPolicyRule ? this.ruleForm(element)
                             : this.basicForm(element);
-        this.root.innerHTML = `<div class="fv-page">${this.breadcrumb(element)}${body}</div>`;
+        // The switch Diagram | Table | Form | Text in the bar on top, where the diagram, the table and the text have it.
+        const modes = this.modeSwitch(element);
+        const bar = modes ? `<div class="dg-toolbar ed-toolbar fv-modebar"><strong class="eg-name">${escapeHtml(element.name)}</strong>${modes}
+                <span class="fv-muted">${escapeHtml(element.document || "")}</span></div>` : "";
+        this.root.innerHTML = `${bar}<div class="fv-page">${this.breadcrumb(element)}${body}</div>`;
         if (live) this.restoreLiveField(live);
         else if (focused) {
             const again = this.root.querySelector(`[data-focus-key="${CSS.escape(focused)}"]`);
@@ -226,7 +230,6 @@ export class FormView extends EventTarget {
                     <input id="fv-name" class="fv-name-input" data-rename-input data-focus-key="name" data-original="${escapeHtml(element.name)}" value="${escapeHtml(element.name)}" spellcheck="false" autocomplete="off">
                     <button type="button" data-rename disabled>Rename</button></div>`
                 : `<h2 class="fv-title">${escapeHtml(element.name)}</h2>`}
-            ${this.modeSwitch(element)}
             <span class="fv-source">${escapeHtml(element.document || "")}
                 <button type="button" class="fv-link" data-reveal="${escapeHtml(element.id)}">Show in text</button></span>
         </header>`;

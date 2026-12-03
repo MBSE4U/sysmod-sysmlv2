@@ -686,3 +686,5 @@
 .text-main { flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; }
 .el-embed { display: flex; flex-direction: column; overflow: hidden; }
 .el-embed > #form { flex: 1; min-height: 0; }
+/* The switch Diagram | Table | Form | Text of a form: in the bar on top, as in the diagram, the table and the text. */
+.fv-modebar { position: sticky; top: 0; z-index: 2; border-bottom: 1px solid var(--line); }

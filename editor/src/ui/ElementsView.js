@@ -10,6 +10,7 @@ import { splitterHandle, makeResizable } from "./splitter.js";
 import { Process, Method, Role, Tool, Artifact, MBSEEnvironment } from "../dtfa/model.js";
 import { graphOf, connections, kindOf, ElementGraph } from "./ElementGraph.js";
 import { formDialog } from "./FormDialog.js";
+import { RelationEditor, relationKind } from "./relations.js";
 
 function escapeHtml(s) {
     return String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -47,11 +48,9 @@ export class ElementsView extends EventTarget {
             const revealText = e.target.closest("[data-reveal-text]");
             if (revealText) { this.dispatchEvent(new CustomEvent("reveal", { detail: { id: revealText.dataset.revealText } })); return; }
             const editRelation = e.target.closest("[data-edit-relation]");
-            if (editRelation) { this.editRelation(editRelation.dataset.editRelation); return; }
+            if (editRelation) { this.relations().edit(this.state.model.get(this.currentId), editRelation.dataset.editRelation); return; }
             const removeRelation = e.target.closest("[data-remove-relation]");
-            if (removeRelation) { this.removeFromRelation(removeRelation.dataset.removeRelation, removeRelation.dataset.target); return; }
-            const roleUnits = e.target.closest("[data-edit-role-units]");
-            if (roleUnits) { this.editRoleUnits(roleUnits.dataset.editRoleUnits); return; }
+            if (removeRelation) { this.relations().remove(this.state.model.get(this.currentId), removeRelation.dataset.removeRelation, removeRelation.dataset.target); return; }
             const editDoc = e.target.closest("[data-edit-doc]");
             if (editDoc) { this.editDescription(editDoc.dataset.editDoc); return; }
             const openElement = e.target.closest("[data-open-element]");
@@ -183,146 +182,21 @@ export class ElementsView extends EventTarget {
             host.innerHTML = this.elementTable(model, current, environmentId, toolbar, state);
             return;
         }
-        this.graph.render(host, { model, element: current, environmentId, selectedId, toolbar }, {
+        const relations = this.relations(state);
+        this.graph.render(host, { model, element: current, environmentId, selectedId, toolbar, editable: label => relations.editable(current, label) }, {
             onOpen: id => this.dispatchEvent(new CustomEvent("open", { detail: { id } })),
             onCenter: id => this.dispatchEvent(new CustomEvent("form", { detail: { id } })),
         });
     }
 
-    /**
-     * The relations of the table that can be edited, by the label of their section in the graph (graphOf): the feature
-     * of the methods that holds them (MBSEMethodology), what can be chosen, and whether the methods are on the other side
-     * (e.g. "Responsible for" of a role sets the primaryPerformer of methods).
-     */
-    static RELATIONS = {
-        method: {
-            "Responsible": { feature: "primaryPerformer", choose: "roles", single: true },
-            "Supports": { feature: "additionalPerformers", choose: "roles" },
-            "Tools": { feature: "facilitationTools", choose: "tools" },
-            "Inputs": { feature: "inputs", choose: "products" },
-            "Outputs": { feature: "outputs", choose: "products" },
-        },
-        role: {
-            "Responsible for": { feature: "primaryPerformer", choose: "methods", reverse: true },
-            "Supports": { feature: "additionalPerformers", choose: "methods", reverse: true },
-        },
-        tool: { "Facilitates": { feature: "facilitationTools", choose: "methods", reverse: true } },
-        product: {
-            "Produced by": { feature: "outputs", choose: "methods", reverse: true },
-            "Needed by": { feature: "inputs", choose: "methods", reverse: true },
-        },
-    };
+    /** The editing of the relations (src/ui/relations.js), for the current state. */
+    relations(state = this.state) {
+        return new RelationEditor(state, (command, id, args) => this.dispatchEvent(new CustomEvent("command", { detail: { command, id, args } })));
+    }
 
-    /**
-     * True if the relations of the shown element can be changed: an editable model and an MBSE environment that is not a
-     * library (unless the libraries are edited). Methods inherited from a library, e.g. the SYSMOD steps, are redefined
-     * in the environment.
-     */
+    /** True if the relations of the shown element can be changed (see RelationEditor.canEdit). */
     editable(state, element) {
-        const environment = state.model && state.model.get(state.environmentId);
-        return !!(state.editable !== false && !element.external && environment && (!environment.library || state.libraryEditing));
-    }
-
-    /** The current value of a feature of a method, as the diagram and the table show it. */
-    featureValue(c, method, feature) {
-        if (feature === "primaryPerformer") return c.performers(method, ["primary"]);
-        if (feature === "additionalPerformers") return c.performers(method, ["additional"]);
-        if (feature === "facilitationTools") return c.performers(method, ["tool"]);
-        if (feature === "inputs") return c.inputsOf(method).filter(Boolean);
-        if (feature === "outputs") return c.outputsOf(method).filter(Boolean);
-        return [];
-    }
-
-    relationContext(label) {
-        const { model, environmentId } = this.state;
-        const element = model.get(this.currentId);
-        const kind = element ? kindOf(element) : null;
-        const relation = kind && ElementsView.RELATIONS[kind] && ElementsView.RELATIONS[kind][label];
-        if (!relation) return null;
-        const c = connections(model, environmentId);
-        const candidates = {
-            roles: () => model.inScope(model.roles, environmentId),
-            tools: () => model.inScope(model.tools, environmentId),
-            // All products: those of the environment and its methodology first, then those of the libraries
-            // (e.g. SYSMODMethodology::Products::SystemSpecification), so that new inputs and outputs can be chosen.
-            products: () => {
-                const used = [...model.inScope(model.artifacts, environmentId), ...c.behaviors.flatMap(b => [...c.inputsOf(b), ...c.outputsOf(b)])].filter(Boolean);
-                const byName = (a, b) => a.name.localeCompare(b.name);
-                const first = [...new Set(used)].sort(byName);
-                return [...first, ...model.artifacts.filter(a => !first.includes(a)).sort(byName)];
-            },
-            methods: () => c.behaviors,
-        }[relation.choose]();
-        const current = relation.reverse
-            ? c.behaviors.filter(m => this.featureValue(c, m, relation.feature).includes(element))
-            : this.featureValue(c, element, relation.feature);
-        return { model, environmentId, element, relation, c, candidates, current };
-    }
-
-    /** The changes of the methods for a new value of a relation: [{ id: method, feature, ids }]. */
-    relationChanges(ctx, chosen) {
-        const { element, relation, c, current } = ctx;
-        if (!relation.reverse) return [{ id: element.id, feature: relation.feature, ids: chosen }];
-        const changes = [];
-        for (const method of new Set([...current, ...chosen.map(id => ctx.model.get(id)).filter(Boolean)])) {
-            const was = current.includes(method), now = chosen.includes(method.id);
-            if (was === now) continue;
-            const value = this.featureValue(c, method, relation.feature).map(e => e.id).filter(id => id !== element.id);
-            changes.push({ id: method.id, feature: relation.feature, ids: now ? (relation.feature === "primaryPerformer" ? [element.id] : [...value, element.id]) : value });
-        }
-        return changes;
-    }
-
-    emitChanges(ctx, changes, label) {
-        if (!changes.length) return;
-        this.dispatchEvent(new CustomEvent("command", { detail: { command: "setBehaviorFeatures", id: ctx.element.id,
-            args: { environmentId: ctx.environmentId, changes, label } } }));
-    }
-
-    /** Edits a relation of the table, e.g. the supporting roles of a method or the methods a role supports. */
-    async editRelation(label) {
-        const ctx = this.relationContext(label);
-        if (!ctx) return;
-        const { element, relation, candidates, current } = ctx;
-        // The current entries first, then the others; library elements are marked.
-        const ordered = [...new Set([...current, ...candidates])].filter(Boolean);
-        const options = ordered.map(e => ({ value: e.id, label: e.library && !current.includes(e) ? `${e.name} (library)` : e.name }));
-        const products = relation.choose === "products";
-        const fields = [relation.single
-            ? { name: "chosen", label, type: "radio", value: current[0] ? current[0].id : "", options: [{ value: "", label: "(none)" }, ...options] }
-            : { name: "chosen", label, type: "checkboxes", value: current.map(e => e.id), options }];
-        if (products) fields.push({ name: "newProduct", label: "New product (optional)", value: "",
-            hint: `Adds a product to the MBSE environment ${ctx.model.nameOf(ctx.environmentId, "")} and to the ${label.toLowerCase()} of ${element.name}.` });
-        const values = await formDialog({ title: `${label} – ${element.name}`, submitLabel: "Save", fields });
-        if (!values) return;
-        const chosen = relation.single ? (values.chosen ? [values.chosen] : []) : values.chosen;
-        const newProduct = products && values.newProduct ? values.newProduct : null;
-        const changes = this.relationChanges(ctx, chosen);
-        if (newProduct && !changes.length) changes.push({ id: element.id, feature: relation.feature, ids: chosen });
-        if (newProduct) changes.find(ch => ch.id === element.id).newProduct = newProduct;
-        this.emitChanges(ctx, changes, `change ${label.toLowerCase()} of ${element.name}`);
-    }
-
-    /** Removes one entry of a relation of the table. */
-    removeFromRelation(label, targetId) {
-        const ctx = this.relationContext(label);
-        if (!ctx) return;
-        const chosen = ctx.current.map(e => e.id).filter(id => id !== targetId);
-        this.emitChanges(ctx, this.relationChanges(ctx, chosen), `remove ${ctx.model.nameOf(targetId, targetId)} from ${label.toLowerCase()} of ${ctx.element.name}`);
-    }
-
-    /** Chooses the organization units a role is assigned to. */
-    async editRoleUnits(roleId) {
-        const { model, environmentId } = this.state;
-        const role = model.get(roleId);
-        const units = model.orgUnitsOf(environmentId);
-        const path = u => { const names = []; for (let x = u; x; x = model.get(x.parentId)) names.unshift(x.name); return names.join(" › "); };
-        const values = await formDialog({
-            title: `Organization units of ${role.name}`, submitLabel: "Save",
-            fields: [{ name: "units", label: "Assigned to", type: "checkboxes", value: model.unitsOfRole(roleId, environmentId).map(u => u.id),
-                options: units.map(u => ({ value: u.id, label: path(u) })) }],
-        });
-        if (values) this.dispatchEvent(new CustomEvent("command", { detail: { command: "setRoleUnits", id: roleId, args: { environmentId, unitIds: values.units } } }));
+        return this.relations(state).canEdit(element);
     }
 
     /** Edits the description (doc comment) of an element of the table. */
@@ -346,7 +220,7 @@ export class ElementsView extends EventTarget {
     elementTable(model, element, environmentId, toolbar, state = this.state) {
         const graph = graphOf(model, element, environmentId);
         const kindOfColumn = { role: "Role", tool: "Tool", method: "Process or method", product: "Product" };
-        const relations = ElementsView.RELATIONS[kindOf(element)] || {};
+        const editor = this.relations(state);
         const describe = e => (e.doc || (e.inheritedDoc ? e.inheritedDoc.text : "")).replace(/\s+/g, " ").trim();
         const canEdit = this.editable(state, element);
         const docEditable = state.editable !== false && !element.external && (!element.library || state.libraryEditing);
@@ -360,13 +234,13 @@ export class ElementsView extends EventTarget {
         // A role: the organization units it is assigned to (MBSEMethodology::OrgUnit::assignedRoles).
         if (kindOf(element) === "role" && environmentId) {
             const units = model.unitsOfRole(element.id, environmentId);
-            const editableUnits = canEdit && model.orgUnitsOf(environmentId).length;
-            units.forEach((u, i) => rows.push({ relation: "Organization units", first: i === 0, e: u, name: u.name, kind: "Organization unit", unitRelation: editableUnits }));
-            if (!units.length) rows.push({ relation: "Organization units", first: true, empty: true, unitRelation: editableUnits });
+            const editableRelation = editor.editable(element, "Organization units");
+            units.forEach((u, i) => rows.push({ relation: "Organization units", first: i === 0, e: u, name: u.name, kind: "Organization unit", editableRelation }));
+            if (!units.length) rows.push({ relation: "Organization units", first: true, empty: true, editableRelation });
         }
         for (const column of graph.columns) for (const section of column.sections) {
             const items = section.items.filter(Boolean);
-            const editableRelation = canEdit && relations[section.label];
+            const editableRelation = editor.editable(element, section.label);
             items.forEach((e, i) => rows.push({ relation: section.label, first: i === 0, e, name: e.name, editableRelation,
                 kind: kindOfColumn[section.kind || column.kind] || e.kindLabel, inherited: !!e.library }));
             if (!items.length) rows.push({ relation: section.label, first: true, empty: true, editableRelation });
@@ -375,8 +249,7 @@ export class ElementsView extends EventTarget {
         const counts = new Map();
         rows.forEach(r => { if (r.e && !r.namespace) counts.set(r.name, (counts.get(r.name) || 0) + 1); });
         rows.forEach(r => { if (r.e && !r.namespace && counts.get(r.name) > 1) r.namespace = namespace(r.e.id); });
-        const relationCell = r => r.first === false ? "" : `${escapeHtml(r.relation)}${r.unitRelation
-            ? ` <button type="button" class="el-edit" data-edit-role-units="${escapeHtml(element.id)}" title="Choose the organization units of ${escapeHtml(element.name)}" aria-label="Edit the organization units">✎</button>` : ""}${r.editableRelation
+        const relationCell = r => r.first === false ? "" : `${escapeHtml(r.relation)}${r.editableRelation
             ? ` <button type="button" class="el-edit" data-edit-relation="${escapeHtml(r.relation)}" title="Choose the ${escapeHtml(r.relation.toLowerCase())} of ${escapeHtml(element.name)}" aria-label="Edit ${escapeHtml(r.relation)}">✎</button>` : ""}`;
         const elementCell = r => {
             if (r.empty) return '<span class="fv-muted">–</span>';
@@ -404,7 +277,7 @@ export class ElementsView extends EventTarget {
                         <tr><th scope="row">Description</th><td>${description}</td></tr>
                     </tbody>
                 </table>
-                ${!canEdit && Object.keys(relations).length ? `<p class="fv-line fv-muted">The MBSE environment is a library: switch on "Edit the libraries" to change it.</p>` : ""}
+                ${!canEdit && relationKind(element) ? `<p class="fv-line fv-muted">The MBSE environment is a library: switch on "Edit the libraries" to change it.</p>` : ""}
                 <table class="fv-table el-table">
                     <thead><tr><th>Relation</th><th>Element</th><th>Kind</th></tr></thead>
                     <tbody>${body}</tbody>

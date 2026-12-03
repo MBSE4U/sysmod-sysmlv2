@@ -510,6 +510,21 @@
 .ed-swatch.owns { border-top: 2px dotted var(--tag-role); }
 .ed-edge.authoritative { stroke: var(--tag-tool); stroke-dasharray: 2 3; stroke-linecap: round; }
 .ed-swatch.authoritative { border-top: 2px dotted var(--tag-tool); }
+/* Editing in the diagram: ✎ on a section label, × on an entry, "+ Add" in an empty section. */
+.eg-edit, .eg-remove, .eg-add { cursor: pointer; }
+.eg-edit rect, .eg-remove rect { fill: transparent; }
+.eg-edit text, .eg-remove text { font: 13px var(--sans); fill: var(--muted); }
+.eg-edit:hover rect, .eg-edit:focus-visible rect { fill: color-mix(in srgb, var(--accent) 12%, transparent); }
+.eg-edit:hover text { fill: var(--accent); }
+.eg-remove { opacity: 0; }
+.eg-svg:hover .eg-remove { opacity: 0.55; }
+.eg-remove:hover, .eg-remove:focus-visible { opacity: 1; }
+.eg-remove:hover rect { fill: color-mix(in srgb, var(--error) 14%, transparent); }
+.eg-remove:hover text { fill: var(--error); }
+.eg-add-box { fill: var(--dtfa-row-odd); stroke: var(--line); stroke-dasharray: 4 3; }
+.eg-add text { font: 12px var(--sans); fill: var(--muted); }
+.eg-add:hover .eg-add-box, .eg-add:focus-visible .eg-add-box { stroke: var(--accent); }
+.eg-add:hover text { fill: var(--accent); }
 
 /* Process diagram: sub-projects between the hand-over and the integration */
 .pd-subproject-line { stroke: var(--tag-alt); stroke-width: 1.4; stroke-dasharray: 6 4; fill: none; }

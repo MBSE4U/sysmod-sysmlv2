@@ -1746,6 +1746,24 @@ export class App {
                 return { edits, label: `assign ${element.name} to organization units`, select: element.id };
             },
 
+            /**
+             * Sets the products tools are the authoritative tool of (MBSEMethodology::Tool::ownedProducts, directed from the
+             * tool to the product): changes [{ toolId, productIds }], written as ":>> ownedProducts = (a, b);" in the tool.
+             */
+            async setToolProducts(element, result, { changes = [], label = "" }) {
+                const { model } = result;
+                const editor = this.createModelEditor(result);
+                const edits = [];
+                for (const { toolId, productIds } of changes) {
+                    const tool = model.get(toolId);
+                    if (!tool) continue;
+                    if (!result.locate(tool.id)) throw new ModelEditError(`${tool.name} is declared in ${model.nameOf(tool.environmentId, "another environment")}; change it there.`);
+                    const names = productIds.map(id => this.nameRef(id, model));
+                    edits.push(...editor.setValues(tool.id, [["ownedProducts", names.length ? listValue(names) : null]]));
+                }
+                return { edits, label: label || `change the products of ${element.name}`, select: element.id };
+            },
+
             async setDoc(element, result, { text }) {
                 if (text === element.doc) return null;
                 if (element instanceof Handover) throw new ModelEditError("A hand-over is derived from the inputs and outputs of the methods; describe its tool transition.");

@@ -80,7 +80,14 @@ class EnvironmentElement extends ModelElement {
 export class Role extends EnvironmentElement { static label = "Role"; }
 
 /** A tool (MBSEMethodology::Tool): a column of the Tools Roles Methods Matrix. */
-export class Tool extends EnvironmentElement { static label = "Tool"; }
+export class Tool extends EnvironmentElement {
+    static label = "Tool";
+    constructor(props) {
+        super(props);
+        /** The products the tool is the authoritative tool of (Tool::ownedProducts), e.g. ":>> ownedProducts = plan;". */
+        this.ownedProductIds = [];
+    }
+}
 
 /**
  * An organization unit (MBSEMethodology::OrgUnit, a simplified OMG OSM OrgUnit): a company, department, team, business

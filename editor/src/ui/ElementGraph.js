@@ -184,7 +184,12 @@ export class ElementGraph {
         this.show = { products: true };
     }
 
-    render(host, { model, element, environmentId, selectedId, toolbar = "" }, { onOpen, onCenter }) {
+    /**
+     * editable(label) tells whether the relation of a section (e.g. "Authoritative tool of") can be changed: then the
+     * section is shown even when empty, its label gets ✎ (data-edit-relation) and its entries × (data-remove-relation),
+     * which the host view handles.
+     */
+    render(host, { model, element, environmentId, selectedId, toolbar = "", editable = () => false }, { onOpen, onCenter }) {
         if (this.elementId !== element.id) { this.elementId = element.id; this.fitPending = true; }
         const graph = graphOf(model, element, environmentId);
         const nodes = new Map();
@@ -212,22 +217,34 @@ export class ElementGraph {
                 const kind = section.kind || column.kind;
                 if (kind === "product" && !this.show.products) continue;
                 const items = section.items.filter(e => e && !nodes.has(e.id));
-                if (!items.length) continue;
+                const canEdit = editable(section.label);
+                if (!items.length && !canEdit) continue;
                 const sw = WIDTH[kind] || w;
                 const top = y;
                 for (const e of items) {
                     // Steps and parts are indented below the element they belong to.
-                    nodes.set(e.id, { e, kind, x, y, w: sw, h: NODE_H });
+                    nodes.set(e.id, { e, kind, x, y, w: sw, h: NODE_H, relation: canEdit ? section.label : null });
                     y += NODE_H + GAP;
                 }
-                groups.push({ label: `${section.label} (${items.length})`, x, y: top, w: sw, h: y - top - GAP });
+                if (!items.length) {
+                    // An empty editable section: a placeholder that adds entries.
+                    parts.push(`<g class="eg-add" data-edit-relation="${escapeHtml(section.label)}" tabindex="0">
+                        <rect class="eg-add-box" x="${x}" y="${y}" width="${sw}" height="${NODE_H}" rx="6"/>
+                        <text x="${x + sw / 2}" y="${y + 19}" text-anchor="middle">+ Add</text><title>Choose the ${escapeHtml(section.label.toLowerCase())} of ${escapeHtml(element.name)}</title></g>`);
+                    y += NODE_H + GAP;
+                }
+                groups.push({ label: `${section.label} (${items.length})`, x, y: top, w: sw, h: y - top - GAP, relation: canEdit ? section.label : null });
                 y += GROUP_GAP;
             }
             x += w + COL_GAP;
         }
+        const controls = [];
         for (const g of groups) {
             parts.unshift(`<rect class="ed-group" x="${g.x - 10}" y="${g.y - 28}" width="${g.w + 20}" height="${g.h + 38}" rx="10"/>
-                <text class="ed-group-label" x="${g.x}" y="${g.y - 10}">${escapeHtml(fit(g.label, g.w - 10, "600 12px system-ui, sans-serif"))}</text>`);
+                <text class="ed-group-label" x="${g.x}" y="${g.y - 10}">${escapeHtml(fit(g.label, g.w - 34, "600 12px system-ui, sans-serif"))}</text>`);
+            if (g.relation) controls.push(`<g class="eg-edit" data-edit-relation="${escapeHtml(g.relation)}" tabindex="0" role="button" aria-label="Edit ${escapeHtml(g.relation)}">
+                <rect x="${g.x + g.w - 20}" y="${g.y - 25}" width="22" height="20" rx="4"/>
+                <text x="${g.x + g.w - 9}" y="${g.y - 10}" text-anchor="middle">✎</text><title>Choose the ${escapeHtml(g.relation.toLowerCase())} of ${escapeHtml(element.name)}</title></g>`);
         }
         const edgeParts = [];
         for (const e of graph.edges) {
@@ -265,7 +282,11 @@ export class ElementGraph {
             }
             parts.push(`<g class="ed-node ${n.kind}${inherited ? " inherited" : ""}${isProcess ? " process" : ""}" data-open="${escapeHtml(n.e.id)}" tabindex="0">
                 <rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="6"/>
-                <text x="${n.x + 10}" y="${n.y + 19}">${escapeHtml(fit((isProcess && model.subBehaviors(n.e).length ? "▸ " : "") + n.e.name, n.w - 20))}</text><title>${escapeHtml(tip)}</title></g>`);
+                <text x="${n.x + 10}" y="${n.y + 19}">${escapeHtml(fit((isProcess && model.subBehaviors(n.e).length ? "▸ " : "") + n.e.name, n.w - (n.relation ? 36 : 20)))}</text><title>${escapeHtml(tip)}</title></g>`);
+            // × removes the entry from the relation; outside the node, so it does not open it.
+            if (n.relation) controls.push(`<g class="eg-remove" data-remove-relation="${escapeHtml(n.relation)}" data-target="${escapeHtml(n.e.id)}" tabindex="0" role="button" aria-label="Remove ${escapeHtml(n.e.name)}">
+                <rect x="${n.x + n.w - 24}" y="${n.y + 5}" width="18" height="18" rx="4"/>
+                <text x="${n.x + n.w - 15}" y="${n.y + 19}" text-anchor="middle">×</text><title>Remove ${escapeHtml(n.e.name)} from ${escapeHtml(n.relation.toLowerCase())}</title></g>`);
         }
         host.innerHTML = `<div class="dg-toolbar ed-toolbar eg-toolbar">
                 ${toolbar}
@@ -284,7 +305,7 @@ export class ElementGraph {
                         <marker id="eg-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ed-arrowhead"/></marker>
                         <marker id="eg-generalization" viewBox="0 0 12 12" refX="11" refY="6" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" orient="auto"><path d="M0,0 L11,6 L0,12 z" class="ed-triangle"/></marker>
                     </defs>
-                    <g class="dg-viewport">${parts.slice(0, groups.length).join("")}${edgeParts.join("")}${parts.slice(groups.length).join("")}</g>
+                    <g class="dg-viewport">${parts.slice(0, groups.length).join("")}${edgeParts.join("")}${parts.slice(groups.length).join("")}${controls.join("")}</g>
                 </svg>
                 <div class="dg-legend" aria-label="Legend">
                     <span><i class="ed-swatch performs"></i>performs</span>
@@ -295,7 +316,7 @@ export class ElementGraph {
                     <span><i class="ed-swatch inherited"></i>inherited or library</span>
                 </div>
             </div>`;
-        this.wire(host, () => this.render(host, { model, element, environmentId, selectedId, toolbar }, { onOpen, onCenter }), { onOpen, onCenter });
+        this.wire(host, () => this.render(host, { model, element, environmentId, selectedId, toolbar, editable }, { onOpen, onCenter }), { onOpen, onCenter });
     }
 
     wire(host, rerender, { onOpen, onCenter }) {
@@ -368,6 +389,13 @@ export class ElementGraph {
             if (node) onOpen(node.dataset.open);
         };
         svg.addEventListener("click", e => { if (dragged) { dragged = false; return; } activate(e.target); });
-        svg.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); activate(e.target); } });
+        svg.addEventListener("keydown", e => {
+            if (e.key !== "Enter" && e.key !== " ") return;
+            e.preventDefault();
+            // ✎ and × are handled by the host view's click handler.
+            const control = e.target.closest("[data-edit-relation], [data-remove-relation]");
+            if (control) control.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+            else activate(e.target);
+        });
     }
 }

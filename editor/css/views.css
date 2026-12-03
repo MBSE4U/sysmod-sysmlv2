@@ -238,6 +238,10 @@
 .fv-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .fv-chip { padding: 2px 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); color: var(--text); }
 .fv-chip.static { font-size: 13px; }
+.fv-chip-wrap { display: inline-flex; align-items: center; }
+.fv-chip-wrap .fv-chip-remove { opacity: 0; margin-left: 1px; }
+.fv-chip-wrap:hover .fv-chip-remove, .fv-chip-remove:focus-visible { opacity: 1; }
+.fv-relations dt .el-edit { margin-left: 2px; }
 .fv-kinds { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 6px 14px; }
 .fv-radio, .fv-check { display: flex; align-items: center; gap: 8px; cursor: pointer; }
 .fv-checks { display: flex; flex-wrap: wrap; gap: 6px 18px; }

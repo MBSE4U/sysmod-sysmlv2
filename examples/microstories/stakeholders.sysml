@@ -16,7 +16,7 @@ package MicroStory_Stakeholders {
 
     #project occurrence def 'Delivery Drone Project' {
         part logisticCompany : LogisticCompany :> projectStakeholders {
-            attribute :>> name = "Logistic Company";
+            attribute :>> name = "Hollowmere Logistics";
         }
         part regulator : Regulator :> projectStakeholders {
             attribute :>> name = "Aviation Authority";

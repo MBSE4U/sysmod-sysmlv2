@@ -161,7 +161,7 @@ package <DD> DeliveryDrone {
         part logisticCompany : LogisticCompany, ISO15288Processes::Stakeholders::Acquirer :> projectStakeholders {
             doc /* The client who has the problem. It plays the Acquirer role and must
                    agree with the problem statement (ISO 15288 Business or Mission Analysis). */
-            attribute :>> name = "Logistic Company";
+            attribute :>> name = "Hollowmere Logistics";
         }
         part droneOperator : DroneOperator, DD_BROWNFIELD::Operator :> projectStakeholders {
             doc /* The drone operator is also the operator actor of the brownfield context

@@ -8,13 +8,15 @@ package MicroStory_TheProject {
 
         attribute :>> purpose = "Develop an autonomous delivery drone system for remote last-mile deliveries that is faster and cheaper than the client's ground-based delivery.";
 
+        attribute :>> scope = "Covers the model-based engineering of the delivery drone system, from the existing system to the product architecture. Not included: the detailed design of mechanics, electronics, and software, and building or flight-testing a hardware prototype, which the client could expect.";
+
         part johnFinch :>> projectOwner {
             doc /* Head of drone engineering at Quite Remote Deliveries, accountable
                  * for the Delivery Drone project. */
             attribute :>> name = "John Finch";
         }
 
-        // Two views for the project cover: one standard and one AI-enhanced.
+        // Two views for the project cover (purpose, scope, owner): one standard and one AI-enhanced.
         view projectCoverView   : SYSMODMethodology::ViewDefinitions::ProjectView   { expose this; }
         view projectCoverAIView : SYSMODMethodology::ViewDefinitions::ProjectAIView { expose this; }
     }

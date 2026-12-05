@@ -8,7 +8,7 @@ package MicroStory_TheProject {
 
         attribute :>> purpose = "Develop an autonomous delivery drone system for remote last-mile deliveries that is faster and cheaper than the client's ground-based delivery.";
 
-        attribute :>> scope = "Covers the model-based engineering of the delivery drone system, from the existing system to the product architecture. Not included: the detailed design of mechanics, electronics, and software, and building or flight-testing a hardware prototype, which the client could expect.";
+        attribute :>> scope = "Covers the model-based engineering of the delivery drone system, from the existing system to the product architecture, and a flying prototype for a first test flight. Not included: series production and running the delivery service for the client, which the client could expect.";
 
         part johnFinch :>> projectOwner {
             doc /* Head of drone engineering at Quite Remote Deliveries, accountable

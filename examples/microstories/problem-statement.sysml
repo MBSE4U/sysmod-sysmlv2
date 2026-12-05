@@ -10,7 +10,7 @@ package MicroStory_ProblemStatement {
         }
         // The client has the problem and must agree with it.
         part logisticCompany : Acquirer :> projectStakeholders {
-            attribute :>> name = "Logistic Company";
+            attribute :>> name = "Hollowmere Logistics";
         }
 
         // Inherited from SYSMOD::Project: an ExtendedConcern with

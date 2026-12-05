@@ -12,7 +12,7 @@ package MicroStory_ISO15288Mapping {
     //               (nested step modelProductArchitecture)
     //               and refines ISO15288Processes::SystemArchitectureDefinition. The loop is closed.
 
-    // The brownfield: what the Logistic Company already runs.
+    // The brownfield: what Hollowmere Logistics already runs.
     part def DeliveryDroneSystemImpl {
         part drones[1..*];
         part controlStation;
@@ -36,7 +36,7 @@ package MicroStory_ISO15288Mapping {
             attribute :>> name = "John Finch";
         }
         part logisticCompany : Acquirer :> projectStakeholders {
-            attribute :>> name = "Logistic Company";
+            attribute :>> name = "Hollowmere Logistics";
         }
 
         // SYSMOD::Project chains the white box contexts:

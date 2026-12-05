@@ -530,16 +530,16 @@ check("organization units (simplified OSM): hierarchy, kind, assigned roles, rep
     assert.deepEqual(drone.model.unitsOfRole(`${env}::projectManager`, env).map(u => u.name), ["projectOffice"]);
 });
 
-check("tools: the authoritative tool of a library product (Tool::ownedProducts as a value) in the Delivery Drone environment", () => {
+check("tools: the authoritative tool of a project product (ToolProductConnection) in the Delivery Drone environment", () => {
     const names = ["Project", "ControlStationProject", "ControlStationHandover", "DomainLibrary", "Stakeholders", "Idea", "Specification",
         "BrownfieldArchitecture", "FunctionalArchitecture", "LogicalArchitecture", "ProductArchitecture"];
     const drone = load(names.map(n => ({ name: `DeliveryDroneSystem${n}.sysml`, content: read(`examples/DeliveryDroneSystem${n}.sysml`) })));
-    assert.deepEqual(errorsOf(drone).filter(e => /requirementsTool|ownedProducts/.test(e)), []);
+    assert.deepEqual(errorsOf(drone).filter(e => /requirementsTool|ownedProducts|toolProductConnections/.test(e)), []);
     const env = "DeliveryDrone::'Delivery Drone MBSE Environment'";
     const tool = drone.model.get(`${env}::requirementsTool`);
-    const spec = drone.model.get("SYSMODMethodology::Products::SystemSpecification");
-    assert.deepEqual(tool.ownedProductIds, [spec.id]);
-    assert.deepEqual(drone.model.authoritativeToolsOf(spec, env).map(t => t.name), ["requirementsTool"]);
+    const specId = "DeliveryDrone::'Delivery Drone Project'::deliveryDroneSystemRequirementsSpecification";
+    assert.deepEqual(tool.ownedProductIds, [specId]);
+    assert.deepEqual(drone.model.authoritativeToolsOf({ id: specId }, env).map(t => t.name), ["requirementsTool"]);
 });
 
 check("specializations: a role inherits the doc and the responsibilities of its general role", () => {

@@ -34,8 +34,8 @@ package <DD> DeliveryDrone {
         part matlab :> tools;
         part requirementsTool :> tools {
             doc /* The requirements management tool: it holds the master data of the system specification. */
-            :>> ownedProducts = SYSMODMethodology::Products::SystemSpecification;
         }
+        connection :> toolProductConnections connect requirementsTool to sysmodProject.deliveryDroneSystemRequirementsSpecification;
 
         // Roles involved in the Delivery Drone MBSE Environment
         part systemArchitect : Roles::SystemArchitect :> roles;
@@ -210,15 +210,15 @@ package <DD> DeliveryDrone {
             part :>> operator = droneOperator;
         }
         part deliveryDroneBrownfieldContextImpl :>> brownfieldContextImpl : DD_BROWNFIELD::DeliveryDroneSystemContextImpl :> deliveryDroneBrownfieldContext {
-            part deliveryDroneSystemImpl :>> deliveryDroneSystem, deliveryDroneSystemImpl, soiImpl;
+            part deliveryDroneSystemImpl :>> DD_BROWNFIELD::DeliveryDroneSystemContext::deliveryDroneSystem, DD_BROWNFIELD::DeliveryDroneSystemContextImpl::deliveryDroneSystemImpl, soiImpl;
         }
 
         //------------------------- System Idea
         part deliveryDroneSystemIdeaContext :>> systemIdeaContext : DD_SYSTEMIDEA::DeliveryDroneSystemIdeaContext :> deliveryDroneBrownfieldContext {
-            part deliveryDroneSystem :>> deliveryDroneSystem, deliveryDroneBrownfieldContext::deliveryDroneSystem, Project::systemIdeaContext::soi;
+            part deliveryDroneSystem :>> DD_SYSTEMIDEA::DeliveryDroneSystemIdeaContext::deliveryDroneSystem, deliveryDroneBrownfieldContext::deliveryDroneSystem, Project::systemIdeaContext::soi;
         }
         part deliveryDroneSystemIdeaContextImpl :>> systemIdeaContextImpl : DD_SYSTEMIDEA::DeliveryDroneSystemIdeaContextImpl :> deliveryDroneSystemIdeaContext, deliveryDroneBrownfieldContextImpl {
-            part deliveryDroneSystemImpl :>> deliveryDroneSystem, deliveryDroneSystemImpl, deliveryDroneBrownfieldContextImpl::deliveryDroneSystemImpl, Project::systemIdeaContextImpl::soiImpl;
+            part deliveryDroneSystemImpl :>> DD_SYSTEMIDEA::DeliveryDroneSystemIdeaContext::deliveryDroneSystem, DD_SYSTEMIDEA::DeliveryDroneSystemIdeaContextImpl::deliveryDroneSystemImpl, deliveryDroneBrownfieldContextImpl::deliveryDroneSystemImpl, Project::systemIdeaContextImpl::soiImpl;
             satisfy PRJ::problemStatement;
         }
 
@@ -243,35 +243,35 @@ package <DD> DeliveryDrone {
 
         //------------------------- Specification
         part deliveryDroneSpecificationContext :>> specificationContext : DD_SPECIFICATION::DeliveryDroneSystemContext :> deliveryDroneSystemIdeaContext {
-            part deliveryDroneSystem :>> deliveryDroneSystem, deliveryDroneSystemIdeaContext::deliveryDroneSystem, Project::specificationContext::soi;
+            part deliveryDroneSystem :>> DD_SPECIFICATION::DeliveryDroneSystemContext::deliveryDroneSystem, deliveryDroneSystemIdeaContext::deliveryDroneSystem, Project::specificationContext::soi;
         }
         part deliveryDroneSpecificationContextImpl :>> specificationContextImpl : DD_SPECIFICATION::DeliveryDroneSystemContextImpl :> deliveryDroneSpecificationContext, deliveryDroneSystemIdeaContextImpl {
-            part deliveryDroneSystemImpl :>> deliveryDroneSystem, deliveryDroneSystemImpl, deliveryDroneSystemIdeaContextImpl::deliveryDroneSystemImpl, Project::specificationContextImpl::soiImpl;
+            part deliveryDroneSystemImpl :>> DD_SPECIFICATION::DeliveryDroneSystemContext::deliveryDroneSystem, DD_SPECIFICATION::DeliveryDroneSystemContextImpl::deliveryDroneSystemImpl, deliveryDroneSystemIdeaContextImpl::deliveryDroneSystemImpl, Project::specificationContextImpl::soiImpl;
         }
         requirement deliveryDroneSystemRequirementsSpecification :>> systemRequirementSpecification : DD_SPECIFICATION::Requirements::DeliveryDroneSystemRequirements {
-            subject deliveryDroneSystem :>> specificationSystemImpl, deliveryDroneSystem :> deliveryDroneSpecificationContextImpl.deliveryDroneSystemImpl;
+            subject deliveryDroneSystem :>> specificationSystemImpl, DD_SPECIFICATION::Requirements::DeliveryDroneSystemRequirements::deliveryDroneSystem :> deliveryDroneSpecificationContextImpl.deliveryDroneSystemImpl;
             stakeholder :>> projectOwner = johnFinch;
         }
 
         //------------------------- Solution Architecture: Functional Architecture
         part deliveryDroneFunctionalContext :>> functionalContext : DD_FUNCTIONAL_ARCHITECTURE::DeliveryDroneFunctionalContext :> deliveryDroneSpecificationContext {
-            part deliveryDroneSystem :>> deliveryDroneSystem, deliveryDroneSpecificationContext::deliveryDroneSystem, Project::functionalContext::functionalSystem;
+            part deliveryDroneSystem :>> DD_FUNCTIONAL_ARCHITECTURE::DeliveryDroneFunctionalContext::deliveryDroneSystem, deliveryDroneSpecificationContext::deliveryDroneSystem, Project::functionalContext::functionalSystem;
         }
         part deliveryDroneFunctionalContextImpl :>> functionalContextImpl : DD_FUNCTIONAL_ARCHITECTURE::DeliveryDroneFunctionalContextImpl :> deliveryDroneFunctionalContext {
-            part deliveryDroneSystemImpl :>> deliveryDroneSystemImpl, deliveryDroneFunctionalContext::deliveryDroneSystem, Project::functionalContextImpl::functionalSystemImpl;
+            part deliveryDroneSystemImpl :>> DD_FUNCTIONAL_ARCHITECTURE::DeliveryDroneFunctionalContextImpl::deliveryDroneSystemImpl, deliveryDroneFunctionalContext::deliveryDroneSystem, Project::functionalContextImpl::functionalSystemImpl;
         }
 
         //------------------------- Solution Architecture: Logical Architecture
         part deliveryDroneLogicalContext :>> logicalContext : DD_LOGICAL::DeliveryDroneLogicalContext :> deliveryDroneSpecificationContext {
-            part deliveryDroneSystem :>> deliveryDroneSystem, deliveryDroneSpecificationContext::deliveryDroneSystem, Project::logicalContext::logicalSystem;
+            part deliveryDroneSystem :>> DD_LOGICAL::DeliveryDroneLogicalContext::deliveryDroneSystem, deliveryDroneSpecificationContext::deliveryDroneSystem, Project::logicalContext::logicalSystem;
         }
         part deliveryDroneLogicalContextImpl :>> logicalContextImpl : DD_LOGICAL::DeliveryDroneLogicalContextImpl :> deliveryDroneLogicalContext, deliveryDroneSpecificationContextImpl {
-            part deliveryDroneSystemImpl :>> deliveryDroneSystem, deliveryDroneSystemImpl, deliveryDroneSpecificationContextImpl::deliveryDroneSystemImpl, Project::logicalContextImpl::logicalSystemImpl;
+            part deliveryDroneSystemImpl :>> DD_LOGICAL::DeliveryDroneLogicalContext::deliveryDroneSystem, DD_LOGICAL::DeliveryDroneLogicalContextImpl::deliveryDroneSystemImpl, deliveryDroneSpecificationContextImpl::deliveryDroneSystemImpl, Project::logicalContextImpl::logicalSystemImpl;
         }
 
         //------------------------- Solution Architecture: Product Architecture
         part deliveryDroneProductContext :>> productContext : DD_PRODUCT::DeliveryDroneProductContext :> deliveryDroneSpecificationContext {
-            part deliveryDroneSystem :>> deliveryDroneSystem, deliveryDroneSpecificationContext::deliveryDroneSystem, Project::productContext::productSystem;
+            part deliveryDroneSystem :>> DD_PRODUCT::DeliveryDroneProductContext::deliveryDroneSystem, deliveryDroneSpecificationContext::deliveryDroneSystem, Project::productContext::productSystem;
         }
         variation part deliveryDroneProductContextImpl :>> productContextImpl :> deliveryDroneProductContext, deliveryDroneSpecificationContextImpl {
             @ModelingMetadata::Rationale {
@@ -280,14 +280,14 @@ package <DD> DeliveryDrone {
             }
             variant part convertibleDeliveryDroneProductContextImpl : DD_PRODUCT::DeliveryDroneProductContextImpl {
                 doc /* Convertible drones: every delivery drone can carry the optional air charger and serve as charger drone. Selected. */
-                part deliveryDroneProduct :>> deliveryDroneSystem, deliveryDroneSystemImpl, deliveryDroneSpecificationContextImpl::deliveryDroneSystemImpl, Project::productContextImpl::productSystemImpl {
+                part deliveryDroneProduct :>> DD_PRODUCT::DeliveryDroneProductContext::deliveryDroneSystem, DD_PRODUCT::DeliveryDroneProductContextImpl::deliveryDroneSystemImpl, deliveryDroneSpecificationContextImpl::deliveryDroneSystemImpl, Project::productContextImpl::productSystemImpl {
                     // Integration of the control station sub-project (integrateSubProjects)
                     part :>> DD_PRODUCT::DeliveryDroneProductSystemImpl::controlStation, DD_BROWNFIELD::DeliveryDroneSystemImpl::controlStation = controlStationProject.controlStationProductContextImpl.controlStationImpl;
                 }
             }
             variant part dedicatedChargerProductContextImpl : DD_PRODUCT::DedicatedChargerProductContextImpl {
                 doc /* Dedicated charger drones: a separate fleet of charger drones with large batteries recharges the delivery drones in flight. */
-                part deliveryDroneProduct :>> deliveryDroneSystem, deliveryDroneSystemImpl, deliveryDroneSpecificationContextImpl::deliveryDroneSystemImpl, Project::productContextImpl::productSystemImpl {
+                part deliveryDroneProduct :>> DD_PRODUCT::DeliveryDroneProductContext::deliveryDroneSystem, DD_PRODUCT::DedicatedChargerProductContextImpl::deliveryDroneSystemImpl, deliveryDroneSpecificationContextImpl::deliveryDroneSystemImpl, Project::productContextImpl::productSystemImpl {
                     // Integration of the control station sub-project (integrateSubProjects)
                     part :>> DD_PRODUCT::DedicatedChargerProductSystemImpl::controlStation, DD_BROWNFIELD::DeliveryDroneSystemImpl::controlStation = controlStationProject.controlStationProductContextImpl.controlStationImpl;
                 }

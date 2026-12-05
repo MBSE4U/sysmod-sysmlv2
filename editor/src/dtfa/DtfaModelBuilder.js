@@ -52,6 +52,7 @@ const SLOT_OWNERS = [BEHAVIOR, "MBSEMethodology::Methodology", "MBSEMethodology:
 const PERFORMER_FEATURES = { "MBSEMethodology::MethodologyBehavior::primaryPerformer": "primary", "MBSEMethodology::MethodologyBehavior::additionalPerformers": "additional" };
 const TOOL_FEATURE = "MBSEMethodology::MethodologyBehavior::facilitationTools";
 const OWNERSHIP = "MBSEMethodology::ProductOwnershipConnection";
+const TOOL_PRODUCT = "MBSEMethodology::ToolProductConnection";
 /** The performer features of MethodologyBehavior, as connection ends meaning the performers of the enclosing behavior. */
 const ENCLOSING_PERFORMERS = {
     "MBSEMethodology::MethodologyBehavior::primaryPerformer": "primary",
@@ -302,6 +303,16 @@ export function buildDtfaModel(symbols, { documentOf = () => "", truncated = fal
     // their authoritative tool, e.g. "part modelingTool :> tools { :>> ownedProducts = architectureModel; }".
     for (const tool of model.tools) {
         tool.ownedProductIds = refs(tool.id, "ownedProducts").map(id => (elementFor(id, Artifact) || { id }).id);
+    }
+    // ... or the ToolProductConnections, whose product end crosses Tool::ownedProducts,
+    // e.g. "connection :> toolProductConnections connect requirementsTool to sysmodProject.requirementSpecification;".
+    for (const symbol of Object.values(symbols)) {
+        if (symbol.kind !== "connectionUsage" || !(symbol.generalIds || []).includes(TOOL_PRODUCT)) continue;
+        const tool = elementFor(endOf(symbol.id, 0), Tool);
+        const productId = endOf(symbol.id, 1);
+        if (!tool || !productId) continue;
+        const id = (elementFor(productId, Artifact) || { id: productId }).id;
+        if (!tool.ownedProductIds.includes(id)) tool.ownedProductIds.push(id);
     }
 
     // 3. Tool policy rules: the tool, the method and the status of the rated facilitates connections.

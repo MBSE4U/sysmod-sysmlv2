@@ -547,7 +547,7 @@ package <DD_SPECIFICATION> DeliveryDroneSystemSpecification {
              * The objective and the verdict are fixed here; the drone under test is bound
              * in the verification context, since the drones are not part of the black box. */
             subject testedSystem : DeliveryDroneSystem;
-            requirement maxReq : Requirements::MaxPayloadMass;
+            in requirement maxReq : Requirements::MaxPayloadMass;
             objective {
                 verify maxReq;
             }

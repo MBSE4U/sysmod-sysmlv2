@@ -64,6 +64,13 @@ library package MBSEMethodology {
         connection roleConnection [*] connect roles to methodology {
             doc /* Connects a role of the environment to the methodology in which it acts. */
         }
+        connection toolProductConnections[*] : ToolProductConnection {
+            doc /* Connects a tool of the environment to a product for which it is the authoritative tool. The product is
+                 * any product developed in the environment, e.g., a part of the rootProduct, so only the tool end is
+                 * restricted to the tools of the environment.
+                 */
+            end part :>> tool :> MBSEEnvironment::tools;
+        }
     }
 
     // ------------------------------------------------------------
@@ -365,6 +372,17 @@ library package MBSEMethodology {
         }
         end action facilitatedMethodologyBehavior : MethodologyBehavior crosses facilitationTool.facilitatesMethodologyBehaviors {
             doc /* The facilitated process or method. */
+        }
+    }
+    connection def ToolProductConnection {
+        doc /* A tool is the authoritative tool of a product: it holds its authoritative (master) data. The connection is
+             * directed from the tool to the product (Tool::ownedProducts); the product does not refer to its tool.
+             */
+        end part tool : Tool {
+            doc /* The authoritative tool. */
+        }
+        end item product : Product crosses tool.ownedProducts {
+            doc /* The product whose master data the tool holds. */
         }
     }
 }

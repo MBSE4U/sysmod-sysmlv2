@@ -136,7 +136,7 @@ package <DD> DeliveryDrone {
          */
 
         attribute :>> purpose = "Develop an autonomous delivery drone system for remote last-mile deliveries that is faster and cheaper than the client's ground-based delivery.";
-        attribute :>> scope = "The project covers the model-based systems engineering of the delivery drone system with in-flight recharging between drones: the model of the existing system, the problem statement, the stakeholders and their needs, the system idea, the system specification with the verification cases, and the functional, logical, and product architectures. Not included: the detailed design of the mechanics, electronics, and software, and building and flight-testing a hardware prototype, which stakeholders could expect as a result of the project.";
+        attribute :>> scope = "The project covers the model-based systems engineering of the delivery drone system with in-flight recharging between drones: the model of the existing system, the problem statement, the stakeholders and their needs, the system idea, the system specification with the verification cases, and the functional, logical, and product architectures. Included: a flying prototype for a first test flight. Not included: the detailed design of the mechanics, electronics, and software for series production, series production itself, and running the delivery service for the client, which stakeholders could expect as a result of the project.";
         
         part johnFinch : Roles::ProductOwner :>> projectOwner {
             doc /* John Finch is the head of drone engineering at the contractor

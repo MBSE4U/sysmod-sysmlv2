@@ -176,8 +176,86 @@ library package SYSMODMethodology {
         connection :> supports connect verificationEngineer to defaultProcess;
         connection :> supports connect testEngineer to defaultProcess;
         connection :> supports connect validationEngineer to defaultProcess;
+
+        //
+        // Products
+        //
+        item projectDescription : Products::ProjectDescription {
+            doc
+            /* The project description is a brief overview of the project. */
+        }
+        item brownfieldArchitectureDescription : Products::ArchitectureDescription {
+            doc
+            /* The brownfield architecture is a description of the existing system. */
+        }
+        item problemStatementDescription : Products::ProblemStatementDescription {
+            doc
+            /* The problem statement description is a brief description of the problem the system of interest is intended to solve. */
+        }
+        item stakeholdersDescription : Products::StakeholdersDescription {
+            doc
+            /* An informal description of the stakeholders, given by a human or an AI assistant as input to the process step. */
+        }
+        item stakeholderNeedsDescription : Products::StakeholderNeedsDescription {
+            doc
+            /* An informal description of the stakeholder needs, given by a human or an AI assistant as input to the process step. */
+        }
+        item systemIdeaArchitectureDescription : Products::ArchitectureDescription {
+            doc
+            /* The system idea architecture is a description of the proposed system. */
+        }
+        item systemObjectivesDescription : Products::SystemObjectivesDescription {
+            doc
+            /* An informal description of the system objectives, given by a human or an AI assistant as input to the process step. */
+        }
+        item specificationArchitectureDescription : Products::ArchitectureDescription {
+            doc
+            /* The architecture description that the specification contexts refine. */
+        }
+        item useCaseDescriptions : Products::SystemUseCasesDescription {
+            doc
+            /* The system use case descriptions are informal descriptions of the system use cases, given by a human or an AI assistant as input to the process step. */
+        }
+        item systemRequirementsDescription : Products::SystemRequirementsDescription {
+            doc
+            /* The system requirements description that the system specification refines. */
+        }
+        item verificationArchitectureDescription : Products::ArchitectureDescription {
+            doc
+            /* The architecture description that the verification cases refine. */
+        }
+        item functionalArchitectureDescription : Products::ArchitectureDescription {
+            doc
+            /* The functional architecture is a description of the functions and functional blocks of the solution system. */
+        }
+        item logicalArchitectureDescription : Products::ArchitectureDescription {
+            doc
+            /* The logical architecture is a description of the technology-independent building blocks of the solution system. */
+        }
+        item productArchitectureDescription : Products::ArchitectureDescription {
+            doc
+            /* The product architecture is a description of the concrete, physical or deployable building blocks of the solution system. */
+        }        
+
+
         action defaultProcess : SYSMODDefaultProcess :> processes {
             doc /* The default SYSMOD process, performed by the roles of the methodology. */
+
+            in item projectDescription = SYSMODMethodologyDef::projectDescription;
+            in item brownfieldArchitectureDescription = SYSMODMethodologyDef::brownfieldArchitectureDescription;
+            in item problemStatementDescription = SYSMODMethodologyDef::problemStatementDescription;
+            in item stakeholdersDescription = SYSMODMethodologyDef::stakeholdersDescription;
+            in item stakeholderNeedsDescription = SYSMODMethodologyDef::stakeholderNeedsDescription;
+            in item systemIdeaArchitectureDescription = SYSMODMethodologyDef::systemIdeaArchitectureDescription;
+            in item systemObjectivesDescription = SYSMODMethodologyDef::systemObjectivesDescription;
+            in item specificationArchitectureDescription = SYSMODMethodologyDef::specificationArchitectureDescription;
+            in item useCaseDescriptions = SYSMODMethodologyDef::useCaseDescriptions;
+            in item systemRequirementsDescription = SYSMODMethodologyDef::systemRequirementsDescription;
+            in item verificationArchitectureDescription = SYSMODMethodologyDef::verificationArchitectureDescription;
+            in item functionalArchitectureDescription = SYSMODMethodologyDef::functionalArchitectureDescription;
+            in item logicalArchitectureDescription = SYSMODMethodologyDef::logicalArchitectureDescription;
+            in item productArchitectureDescription = SYSMODMethodologyDef::productArchitectureDescription;        
+
             ref part :>> projectManager :> SYSMODMethodologyDef::projectManager;
             ref part :>> productManager :> SYSMODMethodologyDef::productManager;
             ref part :>> requirementsEngineer :> SYSMODMethodologyDef::requirementsEngineer;

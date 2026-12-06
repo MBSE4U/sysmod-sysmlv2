@@ -5,6 +5,8 @@ package <DD_PRODUCT> DeliveryDroneSystemProductArchitecture {
      *
      * Definition of the Delivery Drone Product Architecture,
      *
+     * based on SYSMOD v5.1.8
+     *
      * Licensed under the Apache License, Version 2.0 (the "License");
      * you may not use this file except in compliance with the License.
      * You may obtain a copy of the License at
@@ -59,10 +61,11 @@ package <DD_PRODUCT> DeliveryDroneSystemProductArchitecture {
         doc
         /* The product architecture: the concrete, physical building blocks of
          * the delivery drone system. */
-        part :>> drones : DD_SPECIFICATION::DeliveryDrone {
+        part :>> drones : DD_SPECIFICATION::DeliveryDrone, DDCS_HANDOVER::Drone {
             doc
-            /* The delivery drone fleet, including charger-equipped drones. */
-            port radioPort {
+            /* The delivery drone fleet, including charger-equipped drones. They specialize the drones of the
+             * handover context of the control station sub-project. */
+            port :>> radioPort {
                 doc
                 /* Radio link to the control station for commands and telemetry. */
             }
@@ -71,13 +74,10 @@ package <DD_PRODUCT> DeliveryDroneSystemProductArchitecture {
                 /* Physical charging contact used while docked. */
             }
         }
-        part :>> controlStation {
+        part :>> controlStation : DDCS_HANDOVER::ControlStation {
             doc
-            /* The ground control station operating the fleet. */
-            port radioPort {
-                doc
-                /* Radio link to the fleet. */
-            }
+            /* The ground control station operating the fleet. It is developed in the control station
+             * sub-project and typed by the system of interest of its handover context (sub-project contract). */
         }
         part :>> droneDocks {
             doc
@@ -89,33 +89,54 @@ package <DD_PRODUCT> DeliveryDroneSystemProductArchitecture {
         }
         connect drones.radioPort to controlStation.radioPort;
         connect drones.chargingPort to droneDocks.chargingPort;
+        interface connect operatorPort to controlStation.operatorPort {
+            doc
+            /* Delegation of the operator interface of the system to the control station. */
+        }
+    }
+
+    //
+    // Alternative product architecture, evaluated in the charging concept trade study of the project
+    //
+    #systemContext part def DedicatedChargerProductContextImpl :> DeliveryDroneProductContext, DD_SPECIFICATION::DeliveryDroneSystemContextImpl {
+        doc
+        /* Alternative product architecture (not selected): a separate fleet of dedicated charger drones
+         * recharges the delivery drones in flight. */
+        #system part :>> deliveryDroneSystemImpl : DedicatedChargerProductSystemImpl;
+    }
+    part def DedicatedChargerProductSystemImpl :> DeliveryDroneProductSystem, DD_SPECIFICATION::DeliveryDroneSystemImpl {
+        doc
+        /* The building blocks of the alternative: delivery drones without air charger and dedicated
+         * charger drones with large batteries. */
+        part :>> drones : DD_SPECIFICATION::DeliveryDrone, DDCS_HANDOVER::Drone {
+            doc
+            /* The delivery drones; they receive energy in flight but carry no air charger. */
+            part :>> airCharger [0];
+        }
+        part chargerDrones [1..*] {
+            doc
+            /* Dedicated charger drones with large batteries that recharge the delivery drones in flight. */
+        }
+        part :>> controlStation : DDCS_HANDOVER::ControlStation;
     }
 }
 package <DD_VV> DeliveryDroneVerificationValidation {
     private import DD_PRODUCT::*;
-    private import DD_SPECIFICATION::*;
     private import SYSMOD::*;
 
     #systemContext part def DeliveryDroneVerificationContext :> DeliveryDroneProductContextImpl {
         doc
-        /* The verification context: the white box product context plus the
-         * test systems that the verification cases need as additional actors. */
+        /* The verification context: the white box product context, which
+         * specializes the specification context as SYSMOD requires, plus the
+         * test systems that the verification cases need as additional actors.
+         * The verification case definitions, e.g., MaxPayloadTest, are part of the
+         * specification (DD_SPECIFICATION::Verification); the project binds them
+         * to the product system in its verification context. */
         #externalSystem part windTunnel :> actors {
             doc
             /* A wind tunnel that produces a constant wind speed to test the
              * flight of a drone under defined wind conditions. */
             attribute windSpeed :> ISQ::speed;
         }
-    }
-    verification def MaxPayloadTest {
-        subject testedSystem : DeliveryDroneProductSystemImpl;
-        requirement maxReq : Requirements::MaxPayloadMass {
-            subject :>> deliveryDrone :> testedSystem.drones;
-        }
-        objective {
-            verify maxReq;
-        }
-        action preparePayload;
-        return verdict = VerificationCases::PassIf(maxReq.result);
     }
 }

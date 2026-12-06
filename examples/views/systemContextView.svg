@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1000" height="590" viewBox="0 0 1000 590" font-family="Segoe UI, Helvetica, Arial, sans-serif">
-  <!-- Rendering of DD::PRJ::systemContextView : SYSMODViews::SystemContextView (render asInterconnectionDiagram).
+  <!-- Rendering of DD::PRJ::systemContextView : SYSMODMethodology::ViewDefinitions::SystemContextView (render asInterconnectionDiagram).
        Exposed: PRJ::deliveryDroneSpecificationContext::** (hypothetical view usage, not yet in the model),
        filtered to parts, ports, interfaces, connections, and use cases without library elements.
        Generic example of the base view: black box system of interest, all five actors with their

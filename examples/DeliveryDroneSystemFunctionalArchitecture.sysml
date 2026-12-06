@@ -5,6 +5,8 @@ package <DD_FUNCTIONAL_ARCHITECTURE> DeliveryDroneSystemFunctionalArchitecture {
      *
      * Definition of the Delivery Drone Functional Architecture
      *
+     * based on SYSMOD v5.1.8
+     *
      * Licensed under the Apache License, Version 2.0 (the "License");
      * you may not use this file except in compliance with the License.
      * You may obtain a copy of the License at
@@ -26,7 +28,7 @@ package <DD_FUNCTIONAL_ARCHITECTURE> DeliveryDroneSystemFunctionalArchitecture {
     #systemContext part def DeliveryDroneFunctionalContext :> DD_SPECIFICATION::DeliveryDroneSystemContext {
         doc
         /* The black box context of the functional architecture. It specializes the
-         * black box specification context only: the functional system must not
+         * black-box specification context only: the functional system must not
          * depend on the physical internal structure of the system. */
         #system part :>> deliveryDroneSystem : DeliveryDroneFunctionalSystem;
 
@@ -50,14 +52,14 @@ package <DD_FUNCTIONAL_ARCHITECTURE> DeliveryDroneSystemFunctionalArchitecture {
         doc
         /* The white box context of the functional architecture: adds the
          * functional blocks of the functional system. It does not specialize the
-         * white box specification context, so the functional architecture stays
+         * white-box specification context, so the functional architecture stays
          * independent of the physical internal structure of the system. */
         #system part deliveryDroneSystemImpl :>> deliveryDroneSystem : DeliveryDroneFunctionalSystemImpl;
     }
     part def DeliveryDroneFunctionalSystem :> DD_SPECIFICATION::DeliveryDroneSystem {
         doc
         /* The root of the functional architecture as a black box, for example,
-         * developed with the FAS method. It redefines the black box specification
+         * developed with the FAS method. It redefines the black-box specification
          * system and thereby inherits the system ports, so the functions can be
          * related to the system's external interfaces. */
     }

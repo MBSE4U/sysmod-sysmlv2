@@ -6,8 +6,7 @@ name: Generate SYSMODViews.md
 on:
   push:
     paths:
-      - "SYSMOD15288.sysml"
-      - "SYSMODViews.sysml"
+      - "SYSMODMethodology.sysml"
       - "SYSMOD.sysml"
       - "examples/**"
       - "scripts/generate_views_doc.py"

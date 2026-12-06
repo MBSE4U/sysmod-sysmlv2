@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1000" height="390" viewBox="0 0 1000 390" font-family="Segoe UI, Helvetica, Arial, sans-serif">
-  <!-- Rendering of DD::PRJ::systemRequirementsView : SYSMODViews::SystemRequirementsView (render asElementTable).
+  <!-- Rendering of DD::PRJ::systemRequirementsView : SYSMODMethodology::ViewDefinitions::SystemRequirementsView (render asElementTable).
        Exposed: DD::PRJ::deliveryDroneSystemRequirementsSpecification (hypothetical view usage; not yet declared in the project),
        filtered by @ExtendedRequirementMetadata or @SysML::RequirementUsage. Shows all requirements of the example model.
        The model has no requirement ids; the name column is used instead. Illustrative example. -->

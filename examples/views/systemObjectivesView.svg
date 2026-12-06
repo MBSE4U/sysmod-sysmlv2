@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1000" height="560" viewBox="0 0 1000 560" font-family="Segoe UI, Helvetica, Arial, sans-serif">
-  <!-- Rendering of DD::PRJ::systemObjectivesView : SYSMODViews::SystemObjectivesView (render asTreeDiagram).
+  <!-- Rendering of DD::PRJ::systemObjectivesView : SYSMODMethodology::ViewDefinitions::SystemObjectivesView (render asTreeDiagram).
        Exposed: DD::PRJ::systemObjectives, filtered by @SysML::ConcernUsage. Shown with its subject (system idea),
        stakeholder (project owner), and framed stakeholderNeeds as owned members, and the three nested
        objectives with their target values. Illustrative example. -->

@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
-"""Generate SYSMODViews.md from the SYSMODViews library.
+"""Generate SYSMODViews.md from the views of the SYSMODMethodology library.
 
 The Markdown file is read-only: it is fully regenerated from the SysML v2 sources
 each time the library changes. Do not edit it by hand.
 
 Sources:
-  SYSMOD15288.sysml   ISO 15288 processes (ISO15288Processes) with their stakeholders and concerns
-  SYSMODViews.sysml   viewpoints, views
-  SYSMOD.sysml        SYSMOD process steps refining the ISO 15288 processes
+  SYSMODMethodology.sysml SYSMOD process steps refining the ISO 15288 processes, viewpoints, views (package
+                      SYSMODMethodology), and the ISO 15288 processes with their stakeholders and concerns
+                      (package ISO15288Processes)
+  SYSMOD.sysml        the SYSMOD Project with its features (artifacts)
   examples/*.sysml    view usages of the #project occurrence defs, linking the SYSMOD steps to the views
-  examples/views/     example SVG renderings; the first 'SYSMODViews::<ViewDef>' in a file names its view
+  examples/views/     example SVG renderings; the first 'SYSMODMethodology::ViewDefinitions::<ViewDef>' in a file names its view
 
 Traceability:
   process    <- stakeholder   "(ISO/IEC/IEEE 15288 <process names> process[es])" in the stakeholder doc
@@ -18,7 +19,7 @@ Traceability:
   viewpoint  <- view          satisfy requirement features of the view def (including inherited ones)
 
 View dependencies (correspondences between the views, chapter 6):
-  view       -> artifact      #viewedArtifact dependencies in SYSMODViews.sysml (inherited if not declared)
+  view       -> artifact      #viewedArtifact dependencies in SYSMODMethodology.sysml (inherited if not declared)
   artifact   -> artifact      builds on: inputs of the SYSMOD step (or of its nested action) creating the artifact,
                               i.e., the flows and bindings of SYSMODDefaultProcess and the step parameters in SYSMOD.sysml
                               traces to: relationships of the Project features in SYSMOD.sysml
@@ -38,9 +39,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-VIEWS_FILE = ROOT / "SYSMODViews.sysml"
+VIEWS_FILE = ROOT / "SYSMODMethodology.sysml"
 SYSMOD_FILE = ROOT / "SYSMOD.sysml"
-ISO15288_FILE = ROOT / "SYSMOD15288.sysml"
 EXAMPLES_DIR = ROOT / "examples"
 RENDERED_VIEWS_DIR = EXAMPLES_DIR / "views"
 OUTPUT_FILE = ROOT / "SYSMODViews.md"
@@ -275,7 +275,7 @@ class View:
     builds_on: dict = field(default_factory=dict)  # view -> artifacts of that view read by the steps creating this view's artifacts
     traces_to: dict = field(default_factory=dict)  # view -> relationship labels between the artifacts
     input_for: list = field(default_factory=list)
-    external_inputs: list = field(default_factory=list)  # step inputs not created by a step, e.g., brownfieldArchitecture
+    external_inputs: list = field(default_factory=list)  # step inputs not created by a step, e.g., brownfieldArchitectureDescription
 
 
 @dataclass
@@ -285,6 +285,7 @@ class Artifact:
     name: str
     step: str = ""  # SYSMOD step (action def) creating the artifact
     action: str = ""  # nested action of the step creating the artifact, if any
+    updated_by: list = field(default_factory=list)  # later SYSMOD steps updating the artifact (inout parameter)
     inputs: list = field(default_factory=list)  # artifacts the creating step or action reads
     external_inputs: list = field(default_factory=list)
     relations: list = field(default_factory=list)  # (label, other artifact)
@@ -316,7 +317,7 @@ def read_processes(package, sysmod_elements):
         group = process.group or group
         process.group = group
 
-    steps = find_package(sysmod_elements, "SYSMODProcesses")
+    steps = find_package(sysmod_elements, "SYSMODMethodology")
     for element in steps.children:
         words = element.words
         if words[:3] == ["#", "refinement", "dependency"] and "to" in words:
@@ -503,26 +504,67 @@ def project_defs(elements):
             yield name[0], element
 
 
+def project_flows(process):
+    """The flows of SYSMODDefaultProcess, traced back through its fork actions to the producing steps.
+
+    Returns (to_project, step_inputs): (step usage, output) -> Project feature paths, e.g.,
+    ('describeProblemStatement', 'problemStatement') -> ['problemStatement'] for
+    'flow from describeProblemStatement.problemStatement to forkProblemStatement.in_problemStatementProduct' and
+    'flow from forkProblemStatement.problemStatement to thisProject.problemStatement'; and
+    (step usage, input) -> (step usage, output) of the step producing that input.
+    """
+    edges, forks = [], set()
+    for child in process.children:
+        words = child.words
+        if words and words[0] == "fork" and len(words) > 1:
+            forks.add(words[1])
+        elif words[:2] == ["flow", "from"] and "to" in words:
+            edges.append((dotted(words[2:words.index("to")]).split("."), dotted(words[words.index("to") + 1:]).split(".")))
+
+    def origin(source, depth=0):
+        if source[0] in forks:
+            if depth > len(edges):
+                return None
+            return next((origin(s, depth + 1) for s, t in edges if t[0] == source[0]), None)
+        return (source[0], source[1]) if len(source) >= 2 else None
+
+    to_project, step_inputs = {}, {}
+    for source, target in edges:
+        o = origin(source)
+        if o is None:
+            continue
+        if target[0] in ("project", "thisProject") and len(target) > 1:
+            features = to_project.setdefault(o, [])
+            if ".".join(target[1:]) not in features:
+                features.append(".".join(target[1:]))
+        elif target[0] not in forks and len(target) == 2:
+            step_inputs.setdefault((target[0], target[1]), o)
+    return to_project, step_inputs
+
+
 def read_step_views(sysmod_elements, project_files, views):
     """Link the SYSMOD steps to the views of the projects, i.e., SYSMOD::Project and the example projects.
 
     A view usage in a project exposes a project feature, e.g., 'expose problemStatement'.
     The step producing that feature is found by the flows of SYSMODDefaultProcess,
-    e.g., 'flow from specifyProblemStatement.problemStatement to project.problemStatement'.
+    e.g., 'flow from describeProblemStatement.problemStatement to project.problemStatement'.
     'expose this' exposes the project itself, which the steps assigning project features set up.
     """
-    process_package = find_package(sysmod_elements, "SYSMODProcesses")
+    process_package = find_package(sysmod_elements, "SYSMODMethodology")
     step_types, producers = {}, {}
-    for element in process_package.children:
+    for element in walk(process_package.children):
         if declared(element, "action", "def") == "SYSMODDefaultProcess":
             for child in element.children:
                 words = child.words
                 if words[0] == "action" and ":" in words:
                     step_types[words[1]] = short(typed_by(child))
-                elif words[:2] == ["flow", "from"] and words[-3:-1] == ["project", "."]:
-                    producers.setdefault(words[-1], []).append(words[2])
+            for (usage, _), features in project_flows(element)[0].items():
+                for feature in features:
+                    if usage not in producers.setdefault(feature.split(".")[0], []):
+                        producers[feature.split(".")[0]].append(usage)
+            break
     for usage, step in step_types.items():
-        for step_element in process_package.children:
+        for step_element in walk(process_package.children):
             if declared(step_element, "action", "def") == step and any(
                     c.words[:3] == ["assign", "project", "."] for c in step_element.children):
                 producers.setdefault("this", []).append(usage)
@@ -543,20 +585,42 @@ def read_step_views(sysmod_elements, project_files, views):
                     continue
                 # exposed elements outside the project, e.g., a use case package, have no producing step
                 feature = re.split(r"::|\.", child.words[1])[0]
-                for usage in producers.get(feature, []):
+                # a project feature that subsets a Project feature, e.g., 'analysis s : T :> tradeStudies',
+                # is produced by the step producing that Project feature
+                features = [feature] + subsetted_features(project, feature)
+                for usage in (u for f in features for u in producers.get(f, [])):
                     entry = (step_types[usage], f"{project_name}::{words[1]}")
                     if entry not in views[vtype].steps:
                         views[vtype].steps.append(entry)
 
 
+def subsetted_features(project, name):
+    """The features that the feature 'name' of the project subsets (':>'), e.g., ['tradeStudies']."""
+    for element in project.children:
+        words = element.words
+        if len(words) < 2 or words[0] not in PARAMETER_KEYWORDS or ":>" not in words:
+            continue
+        if next((w for w in words if w not in PARAMETER_KEYWORDS), None) != name:
+            continue
+        result = []
+        for w in words[words.index(":>") + 1:]:
+            if w == ",":
+                continue
+            if w in (":", ":>", ":>>", "=", "[", "default"):
+                break
+            result.append(short(w))
+        return result
+    return []
+
+
 def find_examples(views):
-    """Example SVGs; the first 'SYSMODViews::<ViewDef>' in the file, e.g., in its header comment, names the view."""
+    """Example SVGs; the first 'SYSMODMethodology::ViewDefinitions::<ViewDef>' in the file, e.g., in its header comment, names the view."""
     if not RENDERED_VIEWS_DIR.is_dir():
         return
     for path in sorted(RENDERED_VIEWS_DIR.glob("*.svg")):
-        match = re.search(r"SYSMODViews::(\w+)", path.read_text(encoding="utf-8", errors="ignore"))
+        match = re.search(r"SYSMODMethodology::ViewDefinitions::(\w+)", path.read_text(encoding="utf-8", errors="ignore"))
         if not match:
-            warn(f"example {relpath(path)} does not name a SYSMODViews view")
+            warn(f"example {relpath(path)} does not name a SYSMODMethodology view")
         elif match.group(1) not in views:
             warn(f"example {relpath(path)}: unknown view {match.group(1)}")
         else:
@@ -568,7 +632,8 @@ def find_examples(views):
 # ---------------------------------------------------------------------------
 
 PARAMETER_KEYWORDS = {"in", "out", "inout", "abstract", "part", "item", "attribute", "concern", "requirement",
-                      "verification", "use", "case", "ref", "occurrence", "action", "allocation"}
+                      "verification", "use", "case", "ref", "occurrence", "action", "allocation", "analysis",
+                      "connection"}
 
 
 def parameter(element):
@@ -591,7 +656,8 @@ def read_viewed_artifacts(library, views):
         words = element.words
         if words[:3] != ["#", "viewedArtifact", "dependency"] or "to" not in words:
             continue
-        clients = [w for w in words[3:words.index("to")] if w != ","]
+        # qualified clients, e.g., ViewDefinitions::ProjectView, name the view by its last segment
+        clients = [c.replace(" ", "").split("::")[-1] for c in " ".join(words[3:words.index("to")]).split(",") if c.strip()]
         suppliers = " ".join(words[words.index("to") + 1:]).split(",")
         artifacts = []
         for supplier in suppliers:
@@ -614,8 +680,13 @@ def read_viewed_artifacts(library, views):
 
 def read_artifacts(sysmod_elements):
     """The artifacts (Project features) with the SYSMOD step creating them, the inputs of that step, and their relationships."""
-    package = find_package(sysmod_elements, "SYSMODProcesses")
-    step_defs = {declared(e, "action", "def"): e for e in package.children if declared(e, "action", "def")}
+    package = find_package(sysmod_elements, "SYSMODMethodology")
+    # the steps may sit in a nested package, e.g., SYSMODMethodology::Methods
+    step_defs = {}
+    for e in walk(package.children):
+        name = declared(e, "action", "def")
+        if name and name not in step_defs:
+            step_defs[name] = e
     process = step_defs["SYSMODDefaultProcess"]
 
     usages, flows, binds = {}, {}, {}  # usage -> step; (usage, out) -> artifact; (usage, in) -> artifact or ("external", name)
@@ -642,6 +713,23 @@ def read_artifacts(sysmod_elements):
             if left[0] == "project" and len(right) == 2:
                 binds[(right[0], right[1])] = ".".join(left[1:])
 
+    # flows through the fork actions of the process, e.g., step -> fork -> thisProject.feature
+    to_project, step_inputs = project_flows(process)
+    more_flows = {}  # (usage, out) -> further Project features, e.g., brownfieldContextImpl besides brownfieldContext
+    for key, features in to_project.items():
+        flows.setdefault(key, features[0])
+        more_flows[key] = [f for f in features if f != flows[key]]
+    # a step setting up the Project itself ('assign project. ...', SetupProject) produces the artifact 'this'
+    project_steps = {u for u, t in usages.items()
+                     if t in step_defs and any(c.words[:3] == ["assign", "project", "."] for c in step_defs[t].children)}
+    for key, source in step_inputs.items():
+        if key in binds:
+            continue
+        if source in flows:
+            binds[key] = flows[source]
+        elif source[0] in project_steps:
+            binds[key] = "this"
+
     # Project features assigned by a step, e.g., 'assign project.projectOwner.name := ...' in SetupProject,
     # belong to the artifact 'this', the Project itself
     assigned = {}
@@ -666,9 +754,9 @@ def read_artifacts(sysmod_elements):
         ins, outs = [], []
         for child in definition.children:
             direction, name, _ = parameter(child)
-            if direction == "in":
+            if direction in ("in", "inout"):
                 ins.append(name)
-            elif direction == "out":
+            if direction in ("out", "inout"):
                 outs.append(name)
 
         def resolve(param, ins=ins, outs=outs, usage=usage):
@@ -686,31 +774,63 @@ def read_artifacts(sysmod_elements):
                 elif source != target.name and source not in target.inputs:
                     target.inputs.append(source)
 
-        created = set()
+        # nested steps, e.g., modelFunctionalArchitecture of ModelSolutionArchitecture: their outputs are bound to
+        # outputs of the step ('out part x = Step::x' or 'bind x = nested.x'), and they read inputs of the step
+        # ('in part y = Step::y') or outputs of preceding nested steps ('flow from nested1.x to nested2.x')
+        nested_actions = [n.words[1] for n in definition.children if n.words[0] == "action" and "def" not in n.words]
+        nested_outs = {}  # (nested action, parameter) -> artifact
+        nested_ins = {n: [] for n in nested_actions}  # nested action -> input parameters of the step
         for nested in definition.children:
-            if nested.words[0] != "action" or "def" in nested.words:
-                continue
-            nested_ins, nested_outs = [], []
-            for child in nested.children:
-                direction, name, binding = parameter(child)
-                path = dotted(binding).split("::")[-1].split(".") if binding else []
-                if direction == "in" and path:
-                    nested_ins.append(path[0])
-                elif direction == "out" and path and (usage, path[0]) in flows:
-                    nested_outs.append(".".join([flows[(usage, path[0])]] + path[1:]))
-            for name in nested_outs:
-                a = artifact(name)
-                a.step, a.action = step, nested.words[1]
-                add_inputs(a, nested_ins)
-                created.add(name)
+            if nested.words[1:2] and nested.words[1] in nested_actions:
+                for child in nested.children:
+                    direction, name, binding = parameter(child)
+                    path = dotted(binding).split("::")[-1].split(".") if binding else []
+                    if direction == "in" and path:
+                        nested_ins[nested.words[1]].append(path[0])
+                    elif direction == "out" and path and (usage, path[0]) in flows:
+                        nested_outs[(nested.words[1], name)] = ".".join([flows[(usage, path[0])]] + path[1:])
+        for child in definition.children:
+            words = child.words
+            if words[0] == "bind" and "=" in words:
+                left = dotted(words[1:words.index("=")]).split(".")
+                right = dotted(words[words.index("=") + 1:]).split(".")
+                if len(left) == 1 and len(right) == 2 and right[0] in nested_actions and (usage, left[0]) in flows:
+                    nested_outs[(right[0], right[1])] = flows[(usage, left[0])]
+        nested_flow_ins = {n: [] for n in nested_actions}  # nested action -> artifacts of preceding nested steps
+        for child in definition.children:
+            words = child.words
+            if words[:2] == ["flow", "from"] and "to" in words:
+                source = tuple(dotted(words[2:words.index("to")]).split("."))
+                target = dotted(words[words.index("to") + 1:]).split(".")
+                if source in nested_outs and target[0] in nested_flow_ins:
+                    nested_flow_ins[target[0]].append(nested_outs[source])
+        created = set()
+        for (action, _), name in nested_outs.items():
+            a = artifact(name)
+            a.step, a.action = step, action
+            add_inputs(a, nested_ins[action])
+            for source in nested_flow_ins[action]:
+                if source != name and source not in a.inputs:
+                    a.inputs.append(source)
+            created.add(name)
         for out in outs:
             name = flows.get((usage, out))
             if name is None:
-                warn(f"output {out} of {step} does not flow into a Project feature")
+                if usage not in project_steps:
+                    warn(f"output {out} of {step} does not flow into a Project feature")
                 continue
+            for extra in more_flows.get((usage, out), []):
+                if extra not in created and not artifact(extra).step:
+                    artifact(extra).step = step
+                    add_inputs(artifact(extra), ins)
             if name not in created:
                 a = artifact(name)
-                a.step = step
+                if a.step and a.step != step:
+                    # an earlier step created the artifact, this step updates it, e.g., SpecifyVerificationContext
+                    if step not in a.updated_by:
+                        a.updated_by.append(step)
+                else:
+                    a.step = step
                 add_inputs(a, ins)
         if any(c.words[:3] == ["assign", "project", "."] for c in definition.children):
             a = artifact("this")
@@ -723,7 +843,10 @@ def read_artifacts(sysmod_elements):
     for child in project.children:
         words = child.words
         if len(words) > 1 and words[0] in PARAMETER_KEYWORDS:
-            features[words[1]] = child
+            # the feature name is the first word after the keywords, e.g., 'requirement handoverRequirements'
+            name = next((w for w in words if w not in PARAMETER_KEYWORDS), None)
+            if name:
+                features[name] = child
 
     def feature_of(words):
         path = dotted(words).split("::")[-1].split(".")
@@ -795,7 +918,8 @@ def link_view_dependencies(views, artifacts):
 
 
 def creating_steps(view, artifacts):
-    return unique(lookup(artifacts, a).step for a in view.artifacts if lookup(artifacts, a) and lookup(artifacts, a).step)
+    found = [lookup(artifacts, a) for a in view.artifacts]
+    return unique(step for a in found if a and a.step for step in [a.step] + a.updated_by)
 
 
 WARNINGS = []
@@ -828,14 +952,14 @@ def render(version, processes, stakeholders, concerns, viewpoints, views, render
 
     w("<!--")
     w("  GENERATED FILE - DO NOT EDIT.")
-    w("  Generated from SYSMOD15288.sysml, SYSMODViews.sysml, and SYSMOD.sysml by scripts/generate_views_doc.py.")
+    w("  Generated from SYSMODMethodology.sysml and SYSMOD.sysml by scripts/generate_views_doc.py.")
     w("  Edit the library and rerun the script instead.")
     w("-->")
     w("")
     w("# SYSMOD Views")
     w("")
-    w(f"> This document is generated from the SYSMODViews library ({version}). It is read-only; "
-      "changes are made in [SYSMOD15288.sysml](SYSMOD15288.sysml) and [SYSMODViews.sysml](SYSMODViews.sysml) and the document is regenerated "
+    w(f"> This document is generated from the views of the SYSMODMethodology library ({version}). It is read-only; "
+      "changes are made in [SYSMODMethodology.sysml](SYSMODMethodology.sysml) and the document is regenerated "
       "with `python scripts/generate_views_doc.py`.")
     w("")
     w("The SYSMOD views follow ISO/IEC/IEEE 42010: stakeholders derived from the ISO/IEC/IEEE 15288 "
@@ -936,7 +1060,7 @@ def render(version, processes, stakeholders, concerns, viewpoints, views, render
     # 4. Viewpoints
     w("## 4. Viewpoints")
     w("")
-    w("Viewpoints of the package `SYSMODViews::Viewpoints`. The stakeholders are the stakeholders of the framed concerns.")
+    w("Viewpoints of the package `SYSMODMethodology::Viewpoints`. The stakeholders are the stakeholders of the framed concerns.")
     w("")
     w("| Viewpoint | Concerns | Stakeholders | Views |")
     w("|---|---|---|---|")
@@ -961,7 +1085,7 @@ def render(version, processes, stakeholders, concerns, viewpoints, views, render
     # 5. Views
     w("## 5. Views")
     w("")
-    w("View definitions of the SYSMODViews library with their backward traceability "
+    w("View definitions of the SYSMODMethodology library with their backward traceability "
       "view → viewpoint → concern → stakeholder → ISO 15288 process, and examples.")
     w("")
     w("| View | SYSMOD steps | Viewpoints | Concerns | Stakeholders |")
@@ -1054,9 +1178,9 @@ def render(version, processes, stakeholders, concerns, viewpoints, views, render
       "in the sense of ISO/IEC/IEEE 42010. They are not maintained by hand but derived from the library:")
     w("")
     w("- Each view definition names the Project features, i.e., the artifacts, that a conforming view shows "
-      "(`#viewedArtifact` dependencies in [SYSMODViews.sysml](SYSMODViews.sysml)).")
+      "(`#viewedArtifact` dependencies in [SYSMODMethodology.sysml](SYSMODMethodology.sysml)).")
     w("- **Builds on:** the SYSMOD step that creates the artifacts of a view reads artifacts that earlier steps "
-      "created (the inputs of the step or of its nested action in `SYSMOD::SYSMODProcesses`). "
+      "created (the inputs of the step or of its nested action in `SYSMODMethodology`). "
       "The view builds on the views showing these artifacts.")
     w("- **Traces to:** the Project relates its artifacts by model relationships, e.g., the specification context "
       "specializes the system idea context, the system requirements frame the stakeholder needs, and the product "
@@ -1066,7 +1190,7 @@ def render(version, processes, stakeholders, concerns, viewpoints, views, render
       "without a *builds on* dependency are entry points.")
     w("")
     w("A dependency states which content builds on which other content. It does not require the other view to be "
-      "complete: SYSMOD lets you start with partial content, e.g., pitch the system idea before all stakeholder "
+      "complete: SYSMOD lets you start with partial content, e.g., describe the system idea before all stakeholder "
       "needs are elaborated, and revise earlier content when later steps reveal gaps. Following the dependencies "
       "keeps the content consistent and traceable; the default order is given by the SYSMOD process steps, "
       "and changes ripple along the *input for* direction.")
@@ -1158,17 +1282,18 @@ def library_version(elements):
 
 def generate():
     views_source, views_elements = parse(VIEWS_FILE)
-    _, sysmod_elements = parse(SYSMOD_FILE)
-    _, iso_elements = parse(ISO15288_FILE)
-    library = find_package(views_elements, "SYSMODViews")
-    iso = find_package(iso_elements, "ISO15288Processes")
+    _, project_elements = parse(SYSMOD_FILE)
+    sysmod_elements = views_elements + project_elements  # steps (SYSMODMethodology) and Project features (SYSMOD)
+    library = find_package(views_elements, "SYSMODMethodology")
+    iso = find_package(views_elements, "ISO15288Processes")  # second library package of SYSMODMethodology.sysml
 
     processes = read_processes(iso, sysmod_elements)
     stakeholders = read_stakeholders(find_package(iso.children, "Stakeholders"), processes)
     concerns = read_concerns(find_package(iso.children, "Concerns"), stakeholders)
     viewpoints = read_viewpoints(find_package(library.children, "Viewpoints"), concerns)
-    views = read_views(library.children, views_source, viewpoints)
-    renderings = read_renderings(library.children, views_source)
+    # view and rendering definitions may sit in nested packages, e.g., SYSMODMethodology::ViewDefinitions
+    views = read_views(list(walk(library.children)), views_source, viewpoints)
+    renderings = read_renderings(list(walk(library.children)), views_source)
 
     read_step_views(sysmod_elements, sorted(EXAMPLES_DIR.glob("*.sysml")), views)
     find_examples(views)

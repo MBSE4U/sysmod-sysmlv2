@@ -20,7 +20,7 @@ package MicroStory_TheFullChain {
             attribute :>> name = "John Finch";
         }
         part logisticCompany :> projectStakeholders {
-            attribute :>> name = "Logistic Company";
+            attribute :>> name = "Hollowmere Logistics";
         }
         concern :>> problemStatement {
             doc /* How can we deliver small packages to remote places faster
@@ -38,7 +38,7 @@ package MicroStory_TheFullChain {
         }
         requirement deliveryDroneSystemRequirementsSpecification
             :>> systemRequirementSpecification : DeliveryDroneSystemRequirements {
-            subject :>> specificationSystem, deliveryDroneSystem;
+            subject :>> specificationSystemImpl, deliveryDroneSystem;
         }
         part :>> verificationContext {
             verification airChargingTest :> verificationCases {

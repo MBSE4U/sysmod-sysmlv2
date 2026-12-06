@@ -3,6 +3,8 @@ package SYSMOD4AI {
     /*
      * SYSMOD4AI: AI-assisted extension for SYSMOD v5
      *
+     * Version v5.1.8
+     *
      * Adds machine-readable AI instructions on top of the core SYSMOD library, so an AI assistant can
      * create, validate, and explain SYSMOD artifacts directly from this model — with no dependency on
      * any particular AI tool's skill, plugin, or extension mechanism. It is kept as a separate package
@@ -21,8 +23,6 @@ package SYSMOD4AI {
      *   given AI metadata usage's prompts to the identically-named/-roled feature on that real
      *   project (e.g. AIProject::problemStatementAI's prompts apply to any project's own
      *   problemStatement), matched by feature identity rather than by inheritance from AIProject.
-     *
-     * Version v5.1.7
      *
      * Licensed under the Apache License, Version 2.0 (the "License");
      * you may not use this file except in compliance with the License.
@@ -156,7 +156,7 @@ package SYSMOD4AI {
                 "1. Create the SysML v2 textual notation for the project definition using the SYSMOD-defined keyword: '#project occurrence def PROJECTNAME {}'
                 2. Use the create_prompt of the AI metadata of the projectOwner to create the project owner of the project.
                 3. If not given by the user, use the questions to get the name of the project and the location where the project should be added.
-                4. Optionally continue with the other engineering artifacts in SYSMOD order (brownfieldContext, problemStatement, projectStakeholders, stakeholderNeeds, systemIdeaContext, systemObjectives, specificationContext, systemRequirementSpecification, functionalContext, logicalContext, productContext, each with its Impl context) using the create_prompts of their AI metadata.";
+                4. Optionally continue with the other engineering artifacts in SYSMOD order (brownfieldContext, problemStatement, projectStakeholders, stakeholderNeeds, systemIdeaContext, systemObjectives, specificationContext, systemRequirementSpecification, the verification cases of the verificationContext, functionalContext, logicalContext, productContext, each with its Impl context, the verificationContext with its test systems, and subProjects) using the create_prompts of their AI metadata; use tradeStudiesAI for any architecture decision with alternatives.";
             create_questions = (
                 "What is the name of the project?", 
                 "Where should I add the project definition?",
@@ -174,19 +174,28 @@ package SYSMOD4AI {
                 7. A specificationContext part usage is present and specializes systemIdeaContext; a specificationContextImpl part usage is present and specializes specificationContext and systemIdeaContextImpl.
                 8. A systemRequirementSpecification requirement usage is present and frames stakeholderNeeds.
                 9. A productContext part usage is present and specializes specificationContext; a productContextImpl part usage is present and specializes productContext and specificationContextImpl. A present functionalContextImpl part usage specializes functionalContext only; a present logicalContextImpl part usage specializes logicalContext and specificationContextImpl.
-                10. The cross-artifact traceability chain is intact: problemStatement <- stakeholderNeeds <- systemRequirementSpecification, and satisfy relationships exist at the system idea and functional, logical, and product architecture levels.
+                10. The cross-artifact traceability chain is intact: problemStatement <- stakeholderNeeds <- systemRequirementSpecification, the system idea satisfies the problemStatement, the product architecture (productSystemImpl) satisfies the systemRequirementSpecification, and the elements of the functional and logical architectures, if present, refine the system requirements with #refinement dependencies (no satisfy at these levels).
                 11. If both functionalContext and logicalContext are present, the functional2logical allocation is defined; if logicalContext is present, the logical2product allocation is defined. The same holds for the white box contexts and the functionalImpl2logicalImpl and logicalImpl2productImpl allocations.
+                12. Verification cases are specified before the solution architecture: the verification case definitions of the specification have the black-box specification system as subject; a present verificationContext specializes specificationContext and its system of interest is the system under verification, e.g., the product system, a prototype, or a simulation model, which specializes the specification system, and its verification case usages subset verificationCases and are typed by the verification case definitions of the specification.
+                13. If tradeStudies are present, each is typed by SYSMODTradeStudy and compares the variants of a project context that is a variation usage, and the variation is bound to the selected variant and carries Rationale metadata referring to the trade study.
+                14. If subProjects are present, each develops a building block of the productContextImpl that is typed by the system of interest of a handover context, the project's requirementFlowDowns derive the handoverRequirements of each sub-project from the project's requirements, and after integration the productContextImpl binds each building block to the white box product system of its sub-project or documents that it stays a black box.
                 Report each finding with the element name, the violated SYSMOD rule, and a concrete suggestion for correction.";
         }
 
         metadata defaultProcessAI : AI about defaultProcess {
             doc
             /* Guides the user step by step through the SYSMOD default process
-             * (SYSMODProcesses::SYSMODDefaultProcess) and reports where a project stands in it:
-             * setupProject, specifyBrownfieldSystem, specifyProblemStatement, identifyStakeholders,
-             * elaborateStakeholderNeeds, pitchSystemIdea, defineSystemSpecification,
-             * createFunctionalArchitecture, createLogicalArchitecture, createProductArchitecture,
-             * and verifyAndValidateRequirements.
+             * (SYSMODMethodology::SYSMODDefaultProcess) and reports where a project stands in it:
+             * setupProject, modelBrownfieldSystem, describeProblemStatement, identifyStakeholders,
+             * identifyStakeholderNeeds, describeSystemIdea, defineSystemObjectives, specifySystem,
+             * modelSolutionArchitecture (nested steps modelFunctionalArchitecture,
+             * modelLogicalArchitecture, and modelProductArchitecture), modelSubProject,
+             * integrateSubProjects, specifyVerificationContext, and performVerification, plus
+             * specifyTradeStudy, which has no fixed position. Verification is split in two:
+             * specifySystem specifies the verification cases against the black-box specification
+             * system and returns the verification context with them, and specifyVerificationContext
+             * adds the test systems and binds the verification cases to the system under verification.
+             * performVerification executes them and documents the results in verification reports.
              *
              * When to use:
              * - The user asks what to do next in a SYSMOD project, how far the project has
@@ -206,42 +215,51 @@ package SYSMOD4AI {
              */
             name = "sysmod-default-process";
             create_prompt =
-                "1. Read the SYSMODDefaultProcess action definition in SYSMOD::SYSMODProcesses and its steps in succession order: setupProject, specifyBrownfieldSystem, specifyProblemStatement, identifyStakeholders, elaborateStakeholderNeeds, pitchSystemIdea, defineSystemSpecification, createFunctionalArchitecture, createLogicalArchitecture, createProductArchitecture, verifyAndValidateRequirements.
+                "1. Read the SYSMODDefaultProcess action definition in SYSMODMethodology and its steps in succession order: setupProject, modelBrownfieldSystem, describeProblemStatement, identifyStakeholders, identifyStakeholderNeeds, describeSystemIdea, defineSystemObjectives, specifySystem, modelSolutionArchitecture (nested steps modelFunctionalArchitecture, modelLogicalArchitecture, modelProductArchitecture), modelSubProject, integrateSubProjects, specifyVerificationContext, performVerification. The step specifyTradeStudy has no succession: offer it whenever a step faces an architecture decision with alternatives.
                 2. Find the project. If no project exists, start with setupProject.
                 3. Determine the current position in the process: for each step, check whether its outputs (the project features it flows into) already exist in the project and are valid. The first step whose outputs are missing or invalid is the next step.
                 4. Execute the next step by delegating to the AI metadata of the project features it produces, using their create_questions, create_prompt, and validation_prompt:
                    - setupProject: projectAI and projectOwnerAI; set the project's purpose and the projectOwner's name from the process inputs projectPurpose and projectOwnerName.
-                   - specifyBrownfieldSystem: brownfieldContextAI, using the process input brownfieldArchitecture (a description of the existing system).
-                   - specifyProblemStatement: problemStatementAI, using the process input problemStatementText and the projectOwner.
+                   - modelBrownfieldSystem: brownfieldContextAI, using the process input brownfieldArchitectureDescription (a description of the existing system).
+                   - describeProblemStatement: problemStatementAI, using the process input problemStatementDescription and the projectOwner.
                    - identifyStakeholders: projectStakeholdersAI; optionally stakeholderPriorityMapAI.
-                   - elaborateStakeholderNeeds: stakeholderNeedsAI.
-                   - pitchSystemIdea: systemIdeaContextAI, using the process input systemIdeaArchitecture, then systemObjectivesAI.
-                   - defineSystemSpecification: specificationContextAI (specification architecture and use cases), then systemRequirementSpecificationAI.
-                   - createFunctionalArchitecture (optional): functionalContextAI, using the process input functionalArchitecture.
-                   - createLogicalArchitecture (optional): logicalContextAI, using the process input logicalArchitecture.
-                   - createProductArchitecture: productContextAI, using the process input productArchitecture.
-                   - verifyAndValidateRequirements: redefine the project's verificationContext (it specializes productContextImpl), add the test systems needed for the verification as actors (e.g., a test bench or a wind tunnel), and create verification case usages within it subsetting its verificationCases, with the productSystem (the soiImpl of the verificationContext) as subject, each verifying one or more requirements of the systemRequirementSpecification.
-                5. Respect the inputs of each step as defined by the bindings of SYSMODDefaultProcess: a step must only start when the project features it reads exist (e.g. elaborateStakeholderNeeds needs the problemStatement and the projectStakeholders).
-                6. Steps after setupProject are optional ([0..1] successions). Skip a step only when it does not apply (e.g. specifyBrownfieldSystem for a pure greenfield project, or createFunctionalArchitecture and createLogicalArchitecture), and tell the user which step was skipped and why.
+                   - identifyStakeholderNeeds: stakeholderNeedsAI.
+                   - describeSystemIdea: systemIdeaContextAI, using the process input systemIdeaArchitectureDescription.
+                   - defineSystemObjectives: systemObjectivesAI (the system objectives with their measures of effectiveness and measures of performance).
+                   - specifySystem: specificationContextAI (specification architecture and use cases), then systemRequirementSpecificationAI, then verificationCasesAI (nested step specifyVerificationCases: the verification case definitions with objective and verdict against the black-box specification system, specified with the verification engineers before any solution architecture exists, and their usages in the project's verificationContext).
+                   - modelSolutionArchitecture, with its nested steps in this order:
+                     - modelFunctionalArchitecture (optional): functionalContextAI, using the process input functionalArchitectureDescription.
+                     - modelLogicalArchitecture (optional): logicalContextAI, using the process input logicalArchitectureDescription.
+                     - modelProductArchitecture: productContextAI, using the process input productArchitectureDescription.
+                   - modelSubProject (optional): subProjectsAI in the parent project, then handoverAI in each sub-project. Each sub-project then performs its own SYSMOD process.
+                   - integrateSubProjects (optional): the integration part of subProjectsAI, once the product architectures of the sub-projects are available.
+                   - specifyTradeStudy (optional, at any architecture decision with alternatives): tradeStudiesAI.
+                   - specifyVerificationContext: verificationContextAI; type the project's verificationContext by a system context definition with the system under verification as system of interest (e.g., the white box product system, a prototype, or a simulation model; the verificationContext specializes specificationContext, so the system under verification specializes the specification system, and the context may specialize an architecture context such as productContextImpl), add the test systems needed for the verification as actors (e.g., a test bench or a wind tunnel), and bind the subjects of the verification cases of the verificationContext to the system under verification. Do not create the verification cases anew; if a requirement has no verification case yet, go back to verificationCasesAI.
+                   - performVerification: verificationContextAI; execute the verification cases of the verificationContext on the system under verification and add a verification report (item usage typed by VerificationReport, subsetting verificationReports of the verificationContext) per verification run with the verdict of each verification case, the verified requirements, and the evidence; its content is aligned with ISO/IEC/IEEE 15289. Do not change the verification cases; if one cannot be performed, report it and go back to specifyVerificationContext.
+                5. Respect the inputs of each step as defined by the bindings and flows of SYSMODDefaultProcess and of the steps with nested steps: a step must only start when the project features it reads exist (e.g. identifyStakeholderNeeds needs the problemStatement and the projectStakeholders).
+                6. Steps after setupProject are optional ([0..1] successions). Skip a step only when it does not apply (e.g. modelBrownfieldSystem for a pure greenfield project, the nested steps modelFunctionalArchitecture, modelLogicalArchitecture, and modelProductArchitecture of modelSolutionArchitecture, modelSubProject and integrateSubProjects for a project without sub-projects, or specifyTradeStudy when a decision has no alternatives), and tell the user which step was skipped and why.
                 7. After each step, show the user the result and the step's validation findings, and ask whether to continue with the next step, revise the current one, or stop.
-                8. If the user asks how a step relates to ISO/IEC/IEEE 15288, answer from the #refinement dependencies in SYSMODProcesses (e.g. DefineSystemSpecification refines ISO15288Processes::SystemRequirementsDefinition).
-                9. Do not redefine the project's defaultProcess action usage unless the user explicitly asks to tailor the process; if so, redefine defaultProcess in the project with a specialization of SYSMODDefaultProcess and document every deviation in a doc comment.";
+                8. If the user asks how a step relates to ISO/IEC/IEEE 15288, answer from the #refinement dependencies in SYSMODMethodology (e.g. SpecifySystem refines ISO15288Processes::SystemRequirementsDefinition).
+                9. Do not redefine the project's defaultProcess action usage unless the user explicitly asks to tailor the process; if so, redefine defaultProcess in the project with a specialization of SYSMODDefaultProcess and document every deviation in a doc comment.
+                10. Record the progress of the steps with @StepStatus (status and percentage) in the MBSE environment of the project, not in the project: in the methodology of the environment whose rootProduct is the project, the redefinition of defaultProcess (if the methodology is typed by SYSMODMethodologyDef) or else a usage of SYSMODDefaultProcess (subsetting processes) redefines the steps and the nested steps and sets their @StepStatus, e.g., 'action :>> setupProject { @StepStatus { status = StepStatusKind::done; percentage = 1.0 as Percentage; } }'. Setting the status is no tailoring of the defaultProcess. If the project has no MBSE environment yet, create one that specializes SYSMODEnvironment with the project as rootProduct.";
             create_questions = (
                 "Which project should the process be applied to?",
                 "Is it a greenfield project or does an existing (brownfield) system exist?",
                 "Should I run all steps one after another, or only the next step?",
-                "Which optional steps (brownfield system, functional architecture, logical architecture) should be skipped?"
+                "Which optional steps (brownfield system, functional architecture, logical architecture, product architecture) should be skipped?"
             );
             validation_prompt =
                 "Validate the project's progress against the SYSMOD default process and report findings grouped as errors, warnings, and suggestions.
                 Check:
-                1. For each step of SYSMODDefaultProcess, report its status: done (outputs exist and pass the validation_prompt of the corresponding AI metadata), in progress (outputs exist but have validation errors), skipped, or open.
+                1. For each step of SYSMODDefaultProcess and each nested step with StepStatus (modelSpecificationContext, identifyUseCases, specifySystemRequirements, specifyVerificationCases, modelFunctionalArchitecture, modelLogicalArchitecture, modelProductArchitecture), report its status: done (outputs exist and pass the validation_prompt of the corresponding AI metadata), in progress (outputs exist but have validation errors), skipped, or open.
                 2. No step is done while one of its inputs is missing or invalid (e.g. stakeholderNeeds without a problemStatement, systemRequirementSpecification without stakeholderNeeds, productContextImpl without a specificationContextImpl).
                 3. setupProject: the project has a purpose and the projectOwner has a name.
-                4. Only optional steps are skipped (specifyBrownfieldSystem for greenfield projects, createFunctionalArchitecture, createLogicalArchitecture); mandatory artifacts (problemStatement, projectStakeholders, stakeholderNeeds, systemIdeaContext, systemObjectives, specificationContext, systemRequirementSpecification, productContext, productContextImpl) are not skipped.
-                5. verifyAndValidateRequirements: the verificationContext specializes productContextImpl, verification case usages exist within it with the productSystem as subject, and every requirement of the systemRequirementSpecification is verified by at least one verification case.
-                6. If the project redefines defaultProcess, the redefinition is typed by a specialization of SYSMODDefaultProcess and documents its deviations from the default process.
-                7. Name the next step to perform and the AI metadata to use for it.
+                4. Only optional steps are skipped (modelBrownfieldSystem for greenfield projects, the nested steps modelFunctionalArchitecture, modelLogicalArchitecture, and modelProductArchitecture, modelSubProject, integrateSubProjects, specifyTradeStudy); mandatory artifacts (problemStatement, projectStakeholders, stakeholderNeeds, systemIdeaContext, systemObjectives, specificationContext, systemRequirementSpecification) are not skipped.
+                5. specifySystem: every requirement of the systemRequirementSpecification is verified by at least one verification case definition with the black-box specification system as subject, and each of them has a verification case usage in the verificationContext subsetting verificationCases; specifyVerificationContext: the verificationContext has the system under verification as system of interest, contains the test systems, and the subjects of its verification cases are bound to the system under verification. Flag verification case definitions created in specifyVerificationContext that do not exist in the specification. performVerification: each verification report subsets verificationReports of the verificationContext and states the verdicts of the verification cases it covers.
+                6. modelSubProject and integrateSubProjects: every sub-project has a handover package and receives requirementFlowDowns from the project; specifyVerificationContext uses the integrated product system or documents which building blocks are still black boxes.
+                7. specifyTradeStudy: every trade study passes the validation_prompt of tradeStudiesAI, and every architecture decision with documented alternatives has a trade study or a Rationale.
+                8. If the project redefines defaultProcess, the redefinition is typed by a specialization of SYSMODDefaultProcess and documents its deviations from the default process. The @StepStatus of the steps is recorded in the MBSE environment (the redefinition of defaultProcess or the usage of SYSMODDefaultProcess in the methodology of the environment whose rootProduct is the project), not by redefining the defaultProcess of the project; report a recorded status that contradicts the status found in check 1 as a warning.
+                9. Name the next step to perform and the AI metadata to use for it.
                 Report each finding with the step name, the affected element, the violated SYSMOD rule, and a concrete suggestion for correction.";
         }
 
@@ -280,7 +298,7 @@ package SYSMOD4AI {
                 3. The risk attribute is set to LevelKind::critical (the project owner always has critical risk).
                 4. The effort attribute is set to LevelKind::low (the project owner is typically easy to reach).
                 5. The categories attribute includes StakeholderCategoryKind::requirementOwner.
-                6. The projectOwner is referenced as the stakeholder of the problemStatement.
+                6. The projectOwner is referenced as the stakeholder of the problemStatement, the systemObjectives, and the systemRequirementSpecification.
                 7. A meaningful name or doc comment identifies who the project owner is in the context of this project.
                 Report each finding with the element name, the violated SYSMOD rule, and a concrete suggestion for correction.";
         }
@@ -315,7 +333,8 @@ package SYSMOD4AI {
                 6. For the black box view, redefine the inherited soi part (within brownfieldContext) with an appropriately named and typed part definition. For the white box view, redefine the inherited soiImpl part (within brownfieldContextImpl, which specializes brownfieldContext) accordingly.
                 7. Ensure the brownfield context reflects constraints and givens only — it must not include solution elements.
                 8. Create the SysML v2 textual notation for the brownfieldContext and brownfieldContextImpl.
-                9. If the user asks to insert the brownfieldContext into the SysML model, find the project and redefine the inherited brownfieldContext and brownfieldContextImpl part usages. If the project does not exist, create one first.";
+                9. If the user asks to insert the brownfieldContext into the SysML model, find the project and redefine the inherited brownfieldContext and brownfieldContextImpl part usages. If the project does not exist, create one first.
+                10. If the project already has stakeholders (projectStakeholders), link each actor that is the same entity as a stakeholder in the project's brownfieldContext usage: redefine the actor and bind it to the stakeholder part usage (part :>> <actor> = <stakeholder>;); type the stakeholder part usage also by the actor definition, if any (multiple typing).";
             create_questions = (
                 "What is the name of the existing system (system of interest)?",
                 "Which external actors (users, operators, external systems, environments) interact with the existing system?",
@@ -331,6 +350,7 @@ package SYSMOD4AI {
                 5. Actor-system interfaces (actorSystemInterfaces) connect actor ports to system ports.
                 6. The brownfield context contains only elements that exist before the project starts — no solution-specific parts, new system ideas, or future-state components.
                 7. Each actor has a meaningful name and, ideally, a doc comment describing its role.
+                8. Each actor that is the same entity as a stakeholder in projectStakeholders is bound to it in the project's brownfieldContext usage (part :>> <actor> = <stakeholder>;).
                 Report each finding with the element name, the violated SYSMOD rule, and a concrete suggestion for correction.";
         }
 
@@ -359,7 +379,7 @@ package SYSMOD4AI {
                 2. Analyze the provided scenario. If it is forward engineering, identify the problem statement from the given scenario. If it is reverse engineering, identify the problem statement by identifying the problem that is solved by the given system.
                 3. Create a concise elevator-pitch-style problem statement text (typically 150-250 words).
                 4. Follow this format: 'How can we...'
-                5. Ensure the problem statement text is based on the brownfieldContext. If the brownfieldContext is not available, create one that is implied by the problem statement text using the AI metadata about the brownfieldContext.
+                5. Ensure the problem statement text is based on the brownfieldContext. If the brownfieldContext is not available, create one that is implied by the problem statement text using the AI metadata about the brownfieldContext, except the user explicitly said that it is a greenfield project which has no brownfield.
                 6. Ensure that the problem statement does not jump to the solution and describe it in advance.
                 7. Ensure that the stakeholder projectOwner is set by subsetting the corresponding part usage in the project, if given. If it is not available, use the create_prompt of the AI metadata about the projectOwner to create one.
                 8. If it is reverse engineering, create a satisfy relationship between the given system and the problem statement.
@@ -409,8 +429,9 @@ package SYSMOD4AI {
                 2. For each stakeholder, create a part definition specializing ExtendedStakeholder.
                 3. Assess and set the risk (what is the risk of failure if this stakeholder is ignored?), effort (how much effort is needed to identify their concerns?), and one or more stakeholder categories (user, requirementOwner, expert, other) for each stakeholder.
                 4. Add each stakeholder as a named part usage subsetting projectStakeholders inside the project, typed by the corresponding stakeholder definition.
-                5. Create the SysML v2 textual notation for all stakeholder definitions and their usages within the project.
-                6. If the user asks to insert the stakeholders into the SysML model, find the project and add or update the stakeholder part usages.";
+                5. If a stakeholder and an actor of the brownfieldContext are the same entity (e.g., the human operator actor and the drone operator stakeholder), link them: in the project's brownfieldContext usage, redefine the actor and bind it to the stakeholder part usage (part :>> <actor> = <stakeholder>;). If the actor is typed by an actor definition, also type the stakeholder part usage by it (multiple typing, e.g., part droneOperator : DroneOperator, Operator :> projectStakeholders), since the bound value must conform to the type of the actor. The later contexts (systemIdeaContext, specificationContext, ...) inherit the link. Link only actors and stakeholders that are the same entity; an actor and a stakeholder that only have a relationship with each other (e.g., the sender of a package and its recipient) stay unlinked.
+                6. Create the SysML v2 textual notation for all stakeholder definitions, their usages within the project, and the actor/stakeholder links.
+                7. If the user asks to insert the stakeholders into the SysML model, find the project and add or update the stakeholder part usages.";
             create_questions = (
                 "Who are the primary users of the system?",
                 "Which organizations or roles own or define the requirements?",
@@ -425,9 +446,10 @@ package SYSMOD4AI {
                 4. Each stakeholder definition has the effort attribute set to a non-default LevelKind value (i.e., not LevelKind::none).
                 5. Each stakeholder definition has at least one category assigned from StakeholderCategoryKind.
                 6. The set of stakeholders covers all actors present in the brownfieldContext — every actor should map to at least one stakeholder.
-                7. At least one stakeholder with category requirementOwner is present (beyond the projectOwner).
-                8. Each stakeholder has a doc comment or name that clearly identifies its role.
-                9. No two stakeholders have identical risk, effort, and category values without a distinguishing doc comment explaining the distinction.
+                7. Each actor of the brownfieldContext that is the same entity as a stakeholder is linked to it: the project's brownfieldContext usage redefines the actor and binds it to the stakeholder part usage (part :>> <actor> = <stakeholder>;), and the stakeholder part usage conforms to the type of the actor. No actor is bound to a stakeholder that is a different entity.
+                8. At least one stakeholder with category requirementOwner is present (beyond the projectOwner).
+                9. Each stakeholder has a doc comment or name that clearly identifies its role.
+                10. No two stakeholders have identical risk, effort, and category values without a distinguishing doc comment explaining the distinction.
                 Report each finding with the element name, the violated SYSMOD rule, and a concrete suggestion for correction.";
         }
 
@@ -493,7 +515,7 @@ package SYSMOD4AI {
             name = "sysmod-stakeholder-needs";
             create_prompt =
                 "1. Analyze the projectStakeholders and the problemStatement and derive the high-level needs of each stakeholder.
-                2. For each stakeholder need, create a concern definition with the brownfield system as its first parameter (subject) and a typed stakeholder parameter for each stakeholder the need comes from. Create a concern usage redefining stakeholderNeeds that binds the subject to brownfieldContextImpl.soiImpl and binds each stakeholder parameter to the corresponding part usage in projectStakeholders.
+                2. For each stakeholder need, create a concern definition with the brownfield system as its first parameter (subject) and a typed stakeholder parameter for each stakeholder the need comes from. Create one concern usage redefining stakeholderNeeds that binds its subject to brownfieldContextImpl.soiImpl and keeps the frame of the problemStatement. Nest one concern usage per stakeholder need inside it, typed by the need's concern definition, that binds the subject to brownfieldContextImpl.soiImpl and binds each stakeholder parameter to the corresponding part usage in projectStakeholders (e.g., 'concern reliableDelivery : ReliableDelivery { subject :>> brownfieldSystem = ...; stakeholder :>> logisticCompany = logisticCompany; }').
                 3. Ensure each need is expressed from the stakeholder's perspective and describes what they need the system to do or be, not how.
                 4. Do not express needs as solution-specific requirements; keep them at the stakeholder intent level.
                 5. Create the SysML v2 textual notation for the stakeholderNeeds.
@@ -584,14 +606,14 @@ package SYSMOD4AI {
             name = "sysmod-specification-context";
             create_prompt =
                 "1. Specialize systemIdeaContext by redefining the soi part (black box view) with a specification-level system definition, within specificationContext. Specialize specificationContext and systemIdeaContextImpl by redefining the soiImpl part (white box view) with the matching specification implementation, within specificationContextImpl.
-                2. Identify and add any actors or subcomponents that become visible during requirements analysis (e.g., specific interfaces, subsystems defined at the black box level).
+                2. Identify and add any actors and interfaces at the system boundary that become visible during requirements analysis to the specificationContext (black box). Add subparts or attributes of the system that use cases and requirements refer to, e.g., the drones of a drone delivery system, to the soiImpl within specificationContextImpl (white box), not to the black box soi.
                 3. Add system use cases to the specificationContext that describe how actors interact with the system of interest at the specification level.
                 4. Each use case definition declares the specification system as its first parameter (subject) and a typed actor parameter for each participating actor. Each use case usage in the specificationContext subsets its subject from the context's soi and binds each actor parameter to the context's actor part usage.
                 5. Create the SysML v2 textual notation for the specificationContext and specificationContextImpl, including actor parts and use case usages.
                 6. If the user asks to insert the specificationContext into the SysML model, find the project and redefine the inherited specificationContext and specificationContextImpl part usages.";
             create_questions = (
                 "Which use cases describe how actors interact with the system?",
-                "Are there additional actors or subcomponents that become visible at the specification level?"
+                "Are there additional actors that become visible at the specification level, or subparts and attributes of the system that the use cases and requirements refer to?"
             );
             validation_prompt =
                 "Validate the specificationContext and specificationContextImpl against the SYSMOD Specification Context concept and report findings grouped as errors, warnings, and suggestions.
@@ -603,7 +625,7 @@ package SYSMOD4AI {
                 5. Each use case has at least one actor parameter, and in the specificationContext every actor parameter is bound to an actor part usage subsetting actors.
                 6. Each use case has a meaningful name and doc comment describing the interaction goal.
                 7. All actors from the systemIdeaContext are inherited or redefined — no actor should silently disappear.
-                8. The specificationContext does not contain solution elements — it should remain a black box view of the system.
+                8. The specificationContext does not contain solution elements or subparts of the system — it should remain a black box view of the system; subparts and attributes used by use cases and requirements are defined in the specificationContextImpl.
                 Report each finding with the element name, the violated SYSMOD rule, and a concrete suggestion for correction.";
         }
 
@@ -627,7 +649,7 @@ package SYSMOD4AI {
             name = "sysmod-system-objectives";
             create_prompt =
                 "1. Based on the systemIdeaContext, the problemStatement, and the stakeholderNeeds, derive the measurable goals of the system idea.
-                2. For each objective, create a concern definition specializing ExtendedConcern with the system idea as its first parameter (subject) and state the measure and target value in its doc comment or as attributes. Create a concern usage redefining systemObjectives that binds the subject to the systemIdeaContext soi, binds the projectOwner, and nests one concern usage per objective.
+                2. For each objective, create a concern definition specializing SystemObjective with the system idea as its first parameter (subject). Specify its measures of effectiveness (MOE, how well the system achieves the objective from the stakeholders' perspective) as attributes subsetting measuresOfEffectiveness, and, if known, its measures of performance (MOP, system performances that contribute to an MOE) as attributes subsetting measuresOfPerformance. State the target values as attributes and as required constraints on the measures. Create a concern usage redefining systemObjectives that binds the subject to the systemIdeaContext soi, binds the projectOwner, and nests one concern usage per objective.
                 3. The systemObjectives frame the stakeholderNeeds; each objective addresses at least one stakeholder need. The objectives direct the development: the system requirements reflect them, but no requirement frames them and no system satisfies them directly.
                 4. Keep the objectives solution-neutral below the level of the system idea — no architecture or design decisions.
                 5. Create the SysML v2 textual notation for the systemObjectives.
@@ -643,7 +665,7 @@ package SYSMOD4AI {
                 2. The systemObjectives frame the stakeholderNeeds.
                 3. The subject references the systemIdeaContext soi, and the stakeholder is the projectOwner.
                 4. At least one objective is defined as a concern usage nested inside systemObjectives.
-                5. Each objective is measurable — it names a measure and a target value; flag vague goals without a threshold (e.g., 'faster', 'cheaper').
+                5. Each objective is measurable — it is typed by SystemObjective, has at least one measure of effectiveness (subsetting measuresOfEffectiveness) with a target value; flag vague goals without a threshold (e.g., 'faster', 'cheaper'). Measures of performance subset measuresOfPerformance.
                 6. Each objective is traceable to at least one stakeholder need.
                 7. Each objective is solution-neutral — no architecture or design decisions.
                 Report each finding with the element name, the violated SYSMOD rule, and a concrete suggestion for correction.";
@@ -668,8 +690,8 @@ package SYSMOD4AI {
              */
             name = "sysmod-system-requirements";
             create_prompt =
-                "1. Derive system requirements from the stakeholderNeeds and the systemObjectives, framed by the stakeholderNeeds and referencing the specificationSystem as subject. Each measurable system objective is reflected in at least one requirement with the target value.
-                2. For each requirement, create a requirement usage or definition specializing ExtendedRequirement. Set obligation (mandatory/optional), stability (stable/unstable), and a brief motivation. Declare the specification system as the first parameter (subject) and a typed stakeholder parameter for the stakeholders of the framed need. In the root requirement, bind each nested requirement usage's subject to the root subject.
+                "1. Derive system requirements from the stakeholderNeeds and the systemObjectives, framed by the stakeholderNeeds and referencing the white-box specification system (specificationSystemImpl, the soiImpl of specificationContextImpl) as subject. The stakeholder of the systemRequirementSpecification is the projectOwner (inherited from the project; keep it when redefining the systemRequirementSpecification). Each measurable system objective is reflected in at least one requirement with the target value.
+                2. For each requirement, create a requirement usage or definition specializing ExtendedRequirement. Set obligation (mandatory/optional), stability (stable/unstable), and a brief motivation. Declare the specification system as the first parameter (subject) and a typed stakeholder parameter for the stakeholders of the framed need. In the root requirement, bind each nested requirement usage's subject to the root subject or, for a requirement on a subpart of the system, to that subpart of the root subject (e.g., 'requirement maxPayloadMass : MaxPayloadMass { subject :>> deliveryDrone :> deliveryDroneSystem.drones; }').
                 3. Ensure each requirement is verifiable, unambiguous, and solution-neutral where possible.
                 4. Group requirements logically (e.g., functional, performance, safety, interface) using nested requirement usages if appropriate.
                 5. Create the SysML v2 textual notation for the systemRequirementSpecification.
@@ -682,16 +704,64 @@ package SYSMOD4AI {
             validation_prompt =
                 "Validate the systemRequirementSpecification against the SYSMOD System Requirements concept and report findings grouped as errors, warnings, and suggestions.
                 Check:
-                1. The systemRequirementSpecification requirement usage is present in the project, framing the stakeholderNeeds.
-                2. The subject references the specificationContext soi (the specification system is the subject of the requirements).
+                1. The systemRequirementSpecification requirement usage is present in the project, framing the stakeholderNeeds, with the projectOwner as stakeholder.
+                2. The subject references the specificationContextImpl soiImpl (the white-box specification system is the subject of the requirements), and the subject of each nested requirement is bound to the root subject or one of its subparts.
                 3. At least one system requirement is defined as a nested requirement usage or definition.
                 4. Each requirement specializes ExtendedRequirement and has the obligation attribute set (not ObligationKind::none).
                 5. Each requirement has the stability attribute set (not StabilityKind::none).
                 6. Each requirement has a non-empty motivation attribute explaining why the requirement exists.
-                7. Each requirement is traceable to at least one stakeholder need (via frame or derive relationships, or doc comment reference).
-                8. Each requirement text is verifiable — check for vague qualifiers without measurable criteria (e.g., 'fast', 'easy', 'reliable' without a threshold).
-                9. Each requirement is solution-neutral — check for implementation-specific language (named technologies, specific designs) that constrain the solution unnecessarily.
-                10. The set of requirements covers all defined use cases — every use case should be reflected in at least one functional requirement.
+                7. Each requirement frames at least one stakeholder need (frame relationship); in a sub-project, a requirement may instead be derived from a handover requirement (#derivation connection). A reference in a doc comment is not enough.
+                8. Each requirement declares at least one typed stakeholder parameter for the stakeholders of the need it frames (e.g., 'stakeholder logisticCompany : LogisticCompany;'), or, in a sub-project, for the handed-over stakeholders of the handover requirement it is derived from.
+                9. Each requirement text is verifiable — check for vague qualifiers without measurable criteria (e.g., 'fast', 'easy', 'reliable' without a threshold).
+                10. Each requirement is solution-neutral — check for implementation-specific language (named technologies, specific designs) that constrain the solution unnecessarily.
+                11. The set of requirements covers all defined use cases — every use case should be reflected in at least one functional requirement.
+                Report each finding with the element name, the violated SYSMOD rule, and a concrete suggestion for correction.";
+        }
+
+        metadata verificationCasesAI : AI about verificationContext::verificationCases {
+            doc
+            /* Specifies the verification cases of the system requirements against the black box
+             * specification system while the system is specified — before any solution
+             * architecture exists — so that verification engineers and systems engineers
+             * discuss the verification in SysML rather than in a separate test language
+             * (nested step specifyVerificationCases of specifySystem). The verification case
+             * usages are owned by the verification context of the project.
+             *
+             * When to use:
+             * - System requirements exist, and the user wants to state how they will be
+             *   verified: the objective, the verdict, and the test procedure at the system
+             *   boundary.
+             * - A verification engineer joins the project early and wants to review the
+             *   requirements for verifiability or to agree on acceptance criteria.
+             *
+             * When not to use:
+             * - The user wants to add test systems (test benches, wind tunnels) or to bind a
+             *   verification case to the product architecture — use verificationContextAI.
+             * - The requirement itself is not yet verifiable — fix it with
+             *   systemRequirementSpecificationAI first.
+             */
+            name = "sysmod-verification-cases";
+            create_prompt =
+                "1. For each requirement of the systemRequirementSpecification, create at least one verification case definition (verification def) in the specification package of the system, e.g., in a nested package Verification next to the requirements.
+                2. Declare the subject of each verification case definition typed by the black-box specification system definition (the type of specificationContext.soi), not by a definition of the functional, logical, or product architecture.
+                3. Declare the verified requirements as requirement usages typed by the requirement definitions, and state the objective with 'objective { verify <requirement>; }'. Leave the subjects of the verified requirements unbound when they refer to internal elements of the system that the black box does not contain; the verification context binds them.
+                4. Return the verdict, e.g., 'return verdict = VerificationCases::PassIf(<requirement>.result);', and outline the test procedure as actions at the system boundary where helpful.
+                5. In the project's verificationContext, create one verification case usage per verification case definition, typed by it and subsetting verificationCases. Redefine the verificationContext in the project if it is not yet present; the test systems and the binding to the system under verification follow in specifyVerificationContext (verificationContextAI).
+                6. Name the VerificationEngineer (ISO15288Processes::Stakeholders) as stakeholder who specifies the verification cases together with the RequirementsEngineer (concern VerificationCoverage); add a project stakeholder playing this role if the user names one.
+                7. Create the SysML v2 textual notation for the verification case definitions and usages.";
+            create_questions = (
+                "Which requirements should be verified first, and by which method (test, analysis, inspection, demonstration)?",
+                "What is the pass criterion of each verification case?",
+                "Who are the verification engineers who specify the verification cases with the systems engineers?"
+            );
+            validation_prompt =
+                "Validate the verification cases of the verificationContext against the SYSMOD verification concept and report findings grouped as errors, warnings, and suggestions.
+                Check:
+                1. Each verification case usage of the verificationContext subsets verificationCases and is typed by a verification case definition.
+                2. The subject of each verification case definition is typed by the black-box specification system definition.
+                3. Each verification case definition has an objective that verifies at least one requirement of the systemRequirementSpecification, and a verdict.
+                4. Every requirement of the systemRequirementSpecification is verified by at least one verification case (VerificationCoverage).
+                5. No verification case definition depends on elements of the functional, logical, or product architecture.
                 Report each finding with the element name, the violated SYSMOD rule, and a concrete suggestion for correction.";
         }
 
@@ -717,11 +787,12 @@ package SYSMOD4AI {
             name = "sysmod-functional-architecture";
             create_prompt =
                 "1. If a functional architecture is required, specialize specificationContext (black box view) within functionalContext. Neither functionalContext nor functionalContextImpl specializes specificationContextImpl — the functional architecture must not depend on the physical internal structure of the system.
-                2. Redefine the inherited functionalSystem part (which redefines the black box specification soi) as the root of the functional architecture (e.g., developed with the FAS method). It inherits the system ports, so functions can be related to the system's external interfaces. Define the top-level functions of the system as action usages within the functionalSystem.
+                2. Redefine the inherited functionalSystem part (which redefines the black-box specification soi) as the root of the functional architecture (e.g., developed with the FAS method). It inherits the system ports, so functions can be related to the system's external interfaces. Define the top-level functions of the system as action usages within the functionalSystem.
                 3. Specialize functionalContext within functionalContextImpl (white box view) by redefining the inherited functionalSystemImpl part. Define the functional blocks as part usages within the functionalSystemImpl that perform the functions.
-                4. If allocations to the logical architecture are known, note them; the createLogicalArchitecture step creates the functional2logical allocation (black box contexts) and the functionalImpl2logicalImpl allocation (white box contexts) in the project.
-                5. Create the SysML v2 textual notation for the functionalContext and the functionalContextImpl.
-                6. If the user asks to insert them into the SysML model, find the project and redefine the inherited functionalContext and functionalContextImpl part usages (note: multiplicity is [0..1]).";
+                4. If allocations to the logical architecture are known, note them; the nested step modelLogicalArchitecture of modelSolutionArchitecture creates the functional2logical allocation (black box contexts) and the functionalImpl2logicalImpl allocation (white box contexts) in the project.
+                5. Create #refinement dependencies from the functional blocks (or functions) to the system requirements they detail, e.g., 'private import ModelingMetadata::refinement; #refinement dependency MyFunctionalSystemImpl::batteryManagement to Requirements::AirCharging;'. The functional architecture refines the requirements; it does not satisfy them (only the product architecture does).
+                6. Create the SysML v2 textual notation for the functionalContext, the functionalContextImpl, and the #refinement dependencies.
+                7. If the user asks to insert them into the SysML model, find the project and redefine the inherited functionalContext and functionalContextImpl part usages (note: multiplicity is [0..1]).";
             create_questions = (
                 "Is a functional architecture required for this project?",
                 "What are the top-level functions the system must perform?",
@@ -731,9 +802,9 @@ package SYSMOD4AI {
                 "Validate the functionalContext against the SYSMOD Functional Architecture concept and report findings grouped as errors, warnings, and suggestions.
                 Check:
                 1. If present, the functionalContext part usage specializes specificationContext, and the functionalContextImpl part usage specializes functionalContext but not specificationContextImpl.
-                2. A functionalSystem part is present as the root of the functional architecture, redefining the black box specification soi; a functionalSystemImpl part redefines the functionalSystem.
+                2. A functionalSystem part is present as the root of the functional architecture, redefining the black-box specification soi; a functionalSystemImpl part redefines the functionalSystem.
                 3. At least one top-level function is defined as an action usage within the functionalSystem, and the functional blocks are part usages within the functionalSystemImpl.
-                4. Each top-level function is traceable to at least one system requirement (via satisfy, refine, or doc comment reference).
+                4. The functional architecture refines the system requirements with #refinement dependencies from its functional blocks (or functions) to the requirements they detail. It has no satisfy relationship to the requirements (only the product architecture satisfies them). Report a functional block without a #refinement dependency as a suggestion.
                 5. Functions are technology-independent — check for implementation-specific naming or structure that belongs in the logical or product architecture.
                 6. If a logicalContext is present in the project, a functional2logical allocation is defined connecting the functionalContext to the logicalContext; if a logicalContextImpl is present, a functionalImpl2logicalImpl allocation connects the functionalContextImpl to the logicalContextImpl.
                 7. The functionalSystemImpl contains only functional blocks — no physical structure of the system, which belongs in the logical or product contexts.
@@ -765,9 +836,10 @@ package SYSMOD4AI {
                 "1. If a logical architecture is required, specialize specificationContext (black box view) within logicalContext by redefining the inherited logicalSystem part (the redefined black box soi).
                 2. Specialize logicalContext and specificationContextImpl within logicalContextImpl (white box view) by redefining the inherited logicalSystemImpl part. Define logical components as part usages within logicalSystemImpl, representing technology-independent building blocks that realize the functional architecture.
                 3. If a functional architecture is present, create the functional2logical allocation (black box contexts) and the functionalImpl2logicalImpl allocation (white box contexts) by redefining the inherited allocation usages in the project, and allocate the functional blocks to the logical components within functionalImpl2logicalImpl.
-                4. If allocations to the product architecture are known, note them; the createProductArchitecture step creates the logical2product and logicalImpl2productImpl allocations in the project.
-                5. Create the SysML v2 textual notation for the logicalContext and the logicalContextImpl.
-                6. If the user asks to insert them into the SysML model, find the project and redefine the inherited logicalContext and logicalContextImpl part usages (note: multiplicity is [0..1]).";
+                4. If allocations to the product architecture are known, note them; the nested step modelProductArchitecture of modelSolutionArchitecture creates the logical2product and logicalImpl2productImpl allocations in the project.
+                5. Create #refinement dependencies from the logical components to the system requirements they detail, e.g., '#refinement dependency MyLogicalSystemImpl::energyManagement to Requirements::AirCharging;' (with 'private import ModelingMetadata::refinement;'). The logical architecture refines the requirements; it does not satisfy them (only the product architecture does).
+                6. Create the SysML v2 textual notation for the logicalContext, the logicalContextImpl, and the #refinement dependencies.
+                7. If the user asks to insert them into the SysML model, find the project and redefine the inherited logicalContext and logicalContextImpl part usages (note: multiplicity is [0..1]).";
             create_questions = (
                 "Is a logical architecture required for this project?",
                 "What are the key logical components or subsystems?",
@@ -783,13 +855,15 @@ package SYSMOD4AI {
                 5. If a functionalContext is present in the project, a functional2logical allocation is defined connecting functionalContext to logicalContext, and a functionalImpl2logicalImpl allocation connects the white box contexts.
                 6. If a productContext is present in the project, a logical2product allocation is defined connecting logicalContext to productContext, and a logicalImpl2productImpl allocation connects the white box contexts.
                 7. Logical component interfaces are defined where components interact, using port and interface definitions.
+                8. The logical architecture refines the system requirements with #refinement dependencies from its logical components to the requirements they detail. It has no satisfy relationship to the requirements (only the product architecture satisfies them). Report a logical component without a #refinement dependency as a suggestion.
                 Report each finding with the element name, the violated SYSMOD rule, and a concrete suggestion for correction.";
         }
 
         metadata productContextAI : AI about productContext {
             doc
             /* Defines the concrete, physical or deployable product architecture that satisfies
-             * the system requirements — the only architecture context that is not optional.
+             * the system requirements. Like the functional and logical contexts it is optional,
+             * e.g., when a project ends with a logical architecture.
              *
              * When to use:
              * - The user wants to define concrete hardware/software components, physical parts,
@@ -832,48 +906,199 @@ package SYSMOD4AI {
                 Report each finding with the element name, the violated SYSMOD rule, and a concrete suggestion for correction.";
         }
 
-        metadata subProjectsAI : AI about subProjects {
+        metadata verificationContextAI : AI about verificationContext {
             doc
-            /* Decomposes a project into sub-projects for distinct subsystems or components, each
-             * with its own narrower-scoped project artifacts.
+            /* Specifies the verification context — the system under verification, e.g., the product
+             * system, a prototype, or a simulation model, plus the test systems — and binds the
+             * verification cases it holds, which were specified with the system requirements, to
+             * the system under verification (step specifyVerificationContext).
              *
              * When to use:
-             * - The user wants to split a large project into subsystem- or component-level
-             *   projects, or asks how a subsystem/component should be organized as its own
-             *   project.
-             * - The system is complex enough that separate teams or scopes need their own
-             *   project context, sharing stakeholders or requirements with the parent.
+             * - The system under verification is known and the user wants to set up the test
+             *   environment (test benches, wind tunnels, simulators) as actors.
+             * - The verification cases of the specification are to be bound to the system under
+             *   verification and its elements, e.g., the drone under test.
              *
              * When not to use:
-             * - The project is small enough to stay a single, non-decomposed project — do not
-             *   create sub-projects speculatively.
-             * - The user wants to define an artifact within the current project's own scope —
-             *   use that artifact's own AI metadata instead of creating a sub-project.
+             * - The user wants to state what is verified and when a verification case passes —
+             *   that is specified earlier against the black box; use
+             *   verificationCasesAI.
+             * - The system under verification is not modeled yet — model it first, e.g., with
+             *   productContextAI.
+             */
+            name = "sysmod-verification-context";
+            create_prompt =
+                "1. Type the project's verificationContext, which already holds the verification cases specified in specifySystem, by a system context definition whose system of interest is the system under verification. The verificationContext specializes the specificationContext of the project, so the system under verification specializes the black-box specification system, the subject of the verification case definitions. The context can, e.g., specialize the productContextImpl definition and subset the productContextImpl of the project, or have a prototype or a simulation model that specializes the specification system as system of interest.
+                2. Add the test systems needed for the verification as actors, e.g., '#externalSystem part windTunnel :> actors'.
+                3. Do not create new verification case definitions or usages; if a requirement has no verification case yet, use verificationCasesAI first.
+                4. Type the subject of each verification case usage by the definition of the system under verification: 'subject :>> <subject of the definition> : <system under verification definition>;'.
+                5. Bind the subjects of the verified requirements that refer to internal elements to elements of the system under verification, e.g., 'requirement :>> maxReq { subject :>> deliveryDrone :> testedSystem.drones; }'.
+                6. Add validation cases against the stakeholder needs, the system objectives, and the problem statement as verification case usages subsetting verificationCases.
+                7. Create the SysML v2 textual notation for the verificationContext.";
+            create_questions = (
+                "Which test systems (test benches, simulators, test sites) are needed?",
+                "What is the system under verification (product system, prototype, simulation model), and which of its elements does each verification case test?"
+            );
+            validation_prompt =
+                "Validate the verificationContext against the SYSMOD verification concept and report findings grouped as errors, warnings, and suggestions.
+                Check:
+                1. The verificationContext part usage is present in the project, specializes specificationContext, and has the system under verification, a specialization of the specification system, as system of interest.
+                2. The test systems are actors of the verificationContext.
+                3. Each verification case usage of the verificationContext subsets verificationCases and is typed by a verification case definition of the specification (no definitions created anew in the verification context).
+                4. The subject of each verification case usage is typed by the definition of the system under verification.
+                5. The subjects of the verified requirements are bound to elements of the system under verification where the verification case definition leaves them open.
+                Report each finding with the element name, the violated SYSMOD rule, and a concrete suggestion for correction.";
+        }
+
+        metadata tradeStudiesAI : AI about tradeStudies {
+            doc
+            /* Evaluates alternative architectures for an architecture decision with a SYSMOD trade study
+             * (SYSMODTradeStudy) against the system objectives, selects one, and records the decision.
+             *
+             * When to use:
+             * - An architecture decision has two or more viable alternatives, e.g., candidate system ideas,
+             *   logical decompositions, or product architectures, and the project needs a traceable choice.
+             * - The user asks to compare alternatives, to run a trade-off analysis, or to justify why an
+             *   architecture was selected.
+             *
+             * When not to use:
+             * - There is only one viable alternative, or the decision is fixed by the brownfield system —
+             *   record a short Rationale on the context instead of a trade study.
+             * - The user wants to define the selected architecture itself — use the AI metadata of that
+             *   context (e.g. productContextAI) after the trade study.
+             */
+            name = "sysmod-trade-studies";
+            create_prompt =
+                "1. Identify the architecture decision and the project context it is about (e.g. productContextImpl for a product architecture, systemIdeaContextImpl for a system idea).
+                2. Exclude alternatives that violate a mandatory requirement of the systemRequirementSpecification, if it already exists, and tell the user which ones and why.
+                3. Make the project context of the decision a variation usage (e.g. variation part :>> productContextImpl :> <base context usages> { ... }). For each remaining alternative, create a #systemContext part definition that specializes the definition of the base context of the decision (e.g. the definition of the white-box specification context for product architecture alternatives) and a variant usage typed by it inside the variation (variant part <alternative> : <context definition>), each with a doc comment describing the alternative. For each variant, add a reference feature to the project (ref part <name> : <context definition> = <variation>::<variant>), because an analysis cannot reference variants directly.
+                4. Create an analysis usage typed by SYSMODTradeStudy subsetting tradeStudies, with a doc comment stating the decision question. Bind its subject alternatives to the reference features of the variants and its criteria to the relevant system objectives (concern usages nested in systemObjectives).
+                5. Create one assessment per alternative and criterion as an attribute usage subsetting assessments that refers to the alternative and the criterion and sets the score from 0.0 (objective not achieved) to 1.0 (objective fully achieved). Keep the default weight, i.e., the priority of the objective, unless the user gives another weight. Ask for the evidence of each score (analysis, simulation, or expert judgment) and document it in a doc comment.
+                6. Compute the evaluation of each alternative (the sum of weight times score over its assessments) and name the selected alternative, i.e., the one with the maximum evaluation. Report ties or close results to the user instead of deciding silently.
+                7. Bind the variation to the selected variant (variation part :>> <project context> :> <base context usages> = <variation>::<selected variant> { ... }), so that the project context resolves to the selected alternative. Annotate the variation with ModelingMetadata::Rationale, whose text names the selected variant and summarizes the decision, and whose explanation refers to the trade study (explanation = <project>::<trade study> meta SysML::Usage).
+                8. Create the SysML v2 textual notation for the variation with its variants, the trade study, and the Rationale.";
+            create_questions = (
+                "Which architecture decision should be evaluated, and which project context does it concern?",
+                "Which alternatives are considered?",
+                "Which system objectives are the criteria, and should any weight differ from the priority of the objective?",
+                "How well does each alternative achieve each objective (0.0 to 1.0), and what is the evidence?"
+            );
+            validation_prompt =
+                "Validate the tradeStudies against the SYSMOD trade study concept and report findings grouped as errors, warnings, and suggestions.
+                Check:
+                1. Each trade study is an analysis usage typed by SYSMODTradeStudy (or a specialization) and subsets tradeStudies.
+                2. The subject alternatives is bound to at least two reference features that refer to variants of the same variation usage (a project context), typed by #systemContext part definitions specializing the same base context definition.
+                3. The criteria are bound to concern usages of systemObjectives; each criterion has a priority, or each of its assessments sets an explicit weight.
+                4. There is exactly one assessment per alternative and criterion; each score lies between 0.0 and 1.0 and has documented evidence.
+                5. No alternative violates a mandatory requirement of the systemRequirementSpecification.
+                6. The variation is bound to the variant with the maximum evaluation and carries Rationale metadata whose explanation refers to the trade study and whose text names that variant as the selected one.
+                7. If the evaluations of the best alternatives differ only slightly, a sensitivity remark is documented, e.g., which change of weights or scores would change the selection.
+                Report each finding with the element name, the violated SYSMOD rule, and a concrete suggestion for correction.";
+        }
+
+        metadata subProjectsAI : AI about subProjects {
+            doc
+            /* Decomposes a project into sub-projects for building blocks that are developed separately,
+             * sets up the sub-project contract (handover package with handover context, stakeholders, and requirements; requirement
+             * flow-down), and integrates the designs of the sub-projects into the parent architecture.
+             *
+             * When to use:
+             * - The user wants to split a large project into subsystem- or component-level projects, e.g.,
+             *   for another team or a supplier, or asks how a subsystem/component should be organized as
+             *   its own project.
+             * - The product architecture of the parent project is at least roughly defined, and some of
+             *   its building blocks need their own project context (modelSubProject).
+             * - The product architectures of the sub-projects are available and must be integrated into
+             *   the parent architecture (integrateSubProjects).
+             *
+             * When not to use:
+             * - The project is small enough to stay a single, non-decomposed project — do not create
+             *   sub-projects speculatively.
+             * - The user works inside an existing sub-project and wants to derive its element
+             *   specification from the parent — use handoverAI in the sub-project.
+             * - The user wants to define an artifact within the current project's own scope — use that
+             *   artifact's own AI metadata instead of creating a sub-project.
              */
             name = "sysmod-sub-projects";
             create_prompt =
-                "1. If the project is decomposed into sub-projects, create occurrence definitions specializing Project (or AIProject) for each sub-project.
-                2. Add each sub-project as an occurrence usage subsetting subProjects within the parent project.
-                3. Ensure each sub-project has its own projectOwner, brownfieldContext, and problemStatement as appropriate.
-                4. Cross-reference shared artifacts (e.g., shared stakeholders or requirements) by subsetting or referencing the parent project's elements.
-                5. Create the SysML v2 textual notation for all sub-project definitions and their usages.
-                6. If the user asks to insert sub-projects into the SysML model, find the parent project and add the sub-project occurrence usages.";
+                "1. Identify the building blocks of the white box product context (productContextImpl) that are developed separately. Each must be typed by a black box part definition whose ports describe its interfaces.
+                2. For each of them, create an occurrence definition specializing Project (or a #project occurrence def) for the sub-project, with its own projectOwner and problemStatement.
+                3. Add each sub-project as an occurrence usage subsetting subProjects within the parent project.
+                4. For each building block, create a handover package with a handover context: a #systemContext part definition specializing SystemContext whose system of interest redefines soi and is typed by a black box part definition of the building block; an actor (subsetting actors, typed by a part definition with only the ports that face the building block, ports subsetting actorPorts, tagged #user, #externalSystem, or #environmentalEffect) for each neighbor of the building block in the white box and for each parent actor whose interface the parent delegates to it; and an actor/system interface (subsetting asis) for each connection and delegation. Hand over only what the sub-project needs, not the internal structure of the neighbors. The handover package must not import the parent architecture, so that a sub-project without access to the parent model, e.g., a supplier, can use it. The handover package also contains the parent stakeholders that the sub-project needs (stakeholder definitions that the parent's stakeholder definitions specialize) and the handover requirements: a requirement definition with the system of interest definition of the handover context as subject, containing the requirements that the parent imposes on the building block.
+                5. Let the white box product context specialize the elements of the handover context: the building block is typed by the system of interest definition, and the neighbors are additionally typed by the actor definitions, with their ports redefining the handed-over ports.
+                6. In each sub-project, apply handoverAI to take over the handover context as its brownfield context and to derive its system requirements.
+                7. Declare the requirement flow-down in the parent project: one #derivation connection subsetting requirementFlowDowns per parent requirement that constrains the building block, with end #original ::> <parent requirement> and one end #derive ::> <sub-project usage>.handoverRequirements.<handover requirement> per handover requirement (private import RequirementDerivation::*). If the parent model does not contain the definition of the sub-project, e.g., for a supplier, type the sub-project usage by Project and redefine handoverRequirements in it with the handover requirement definition. The parent project declares the flow-down because only there the requirements of both levels are accessible.
+                8. Hand over shared stakeholders via the handover package (step 4); the sub-project does not reference the parent project's elements.
+                9. Integration (integrateSubProjects): when the product architecture of a sub-project is available, bind the building block in the parent's productContextImpl usage to the white box product system of the sub-project, e.g. part :>> <building block> = <sub-project usage>.<productContextImpl usage>.<system>. If the sub-project delivers only a black box, e.g., a supplier, keep the type of the handover context and document the delivery with the verification results.
+                10. Create the SysML v2 textual notation for the sub-project definitions, their usages, the handover packages, the requirementFlowDowns, and the integration redefinitions.
+                11. If the user asks to insert sub-projects into the SysML model, find the parent project and add the sub-project occurrence usages.";
             create_questions = (
-                "Should the project be decomposed into sub-projects?",
-                "What are the names and scopes of the sub-projects?",
-                "Do the sub-projects share stakeholders or requirements with the parent project?"
+                "Which building blocks of the product architecture are developed in sub-projects?",
+                "Who owns each sub-project (team or supplier)?",
+                "Do the sub-projects share stakeholders with the parent project?",
+                "Are the product architectures of the sub-projects available for integration?"
             );
             validation_prompt =
-                "Validate the subProjects against the SYSMOD sub-project decomposition concept and report findings grouped as errors, warnings, and suggestions.
+                "Validate the subProjects against the SYSMOD sub-project concept and report findings grouped as errors, warnings, and suggestions.
                 Check:
                 1. Each sub-project occurrence usage subsets the inherited subProjects and is typed by an occurrence definition specializing Project or AIProject.
-                2. Each sub-project has at least a projectOwner and a brownfieldContext defined.
-                3. Each sub-project has a problemStatement that is consistent with and narrower in scope than the parent project's problemStatement.
-                4. Shared stakeholders between parent and sub-projects are referenced by subsetting the parent project's stakeholder part usages rather than duplicated as independent definitions.
-                5. There are no overlapping scopes between sibling sub-projects — each sub-project addresses a distinct part of the parent problem.
-                6. Each sub-project has a meaningful name and doc comment describing its scope and relationship to the parent project.
+                2. Each sub-project develops a building block of the parent's productContextImpl, and the building block is typed by the system of interest definition of the sub-project's handover context.
+                3. Each sub-project has a projectOwner, a problemStatement that is consistent with and narrower in scope than the parent project's problemStatement, and a brownfieldContext typed by its handover context (see the validation_prompt of handoverAI).
+                4. Each handover context covers every neighbor of the building block in the parent white box and every parent actor delegated to it, with an actor/system interface per connection and delegation; the parent white box specializes its elements; and its handover package does not import the parent architecture.
+                5. The parent project has requirementFlowDowns whose #original ends are its own requirements and whose #derive ends are handoverRequirements of the sub-projects, reached via the sub-project usages; every parent requirement that constrains the building block of a sub-project is the original of at least one flow-down, or a doc comment explains why it does not flow down.
+                6. Stakeholders shared with a sub-project are defined in its handover package and specialized by the parent's stakeholder definitions, rather than referenced from the sub-project or duplicated as independent definitions.
+                7. There are no overlapping scopes between sibling sub-projects — each sub-project develops a distinct building block.
+                8. After integration, the parent's productContextImpl binds each building block to the white box product system of its sub-project, whose definition specializes the system of interest definition of the handover context, or the building block stays a black box with documented verification results.
+                9. Each sub-project has a meaningful name and doc comment describing its scope and relationship to the parent project.
+                Report each finding with the element name, the violated SYSMOD rule, and a concrete suggestion for correction.";
+        }
+
+        metadata handoverAI : AI about handoverRequirements {
+            doc
+            /* Sets up the element specification of a sub-project from its parent project (sub-project
+             * contract): the handover context of the parent as the brownfield context, and the system
+             * requirements derived from the handover requirements of the parent.
+             *
+             * When to use:
+             * - A sub-project has been created for a building block of the parent's product architecture
+             *   and needs its starting point: the system boundary, the actors, the interfaces, and the
+             *   requirements that the parent imposes.
+             * - The parent architecture or the parent requirements changed, and the sub-project must check
+             *   the impact on its brownfield context and its requirements.
+             *
+             * When not to use:
+             * - The project is a top-level project without a parent — use brownfieldContextAI and
+             *   systemRequirementSpecificationAI directly.
+             * - The user wants to decompose a project into sub-projects or to integrate their results —
+             *   use subProjectsAI in the parent project.
+             */
+            name = "sysmod-sub-project-contract";
+            create_prompt =
+                "1. Find the handover package that the parent project provides for this sub-project. The sub-project uses only this package from the parent project.
+                2. Use the handover context as the black box brownfield context of the sub-project (part <name> :>> brownfieldContext : <handover package>::<handover context>). Do not use any other element of the parent architecture: the sub-project, e.g., a supplier, may have no access to it.
+                3. If the sub-project needs an actor or interface that the handover context lacks, report it as a request to the parent project instead of adding it in the sub-project.
+                4. Put the internal structure of an existing implementation of the element, if any, into the white box brownfield context; its definition specializes the system of interest definition of the handover context.
+                5. Redefine handoverRequirements with the handover requirement definition of the handover package (requirement :>> handoverRequirements : <handover package>::<handover requirement definition>), and use the handover stakeholders as the stakeholders of the sub-project. Link each actor of the handover context that is the same entity as a stakeholder of the sub-project in the brownfieldContext usage (part :>> <actor> = <stakeholder>;), e.g., the operator actor and the drone operator stakeholder; type the stakeholder part usage also by the actor definition of the handover context (multiple typing).
+                6. Derive the system requirements of the sub-project from the handover requirements in its systemRequirementSpecification, with the system of interest definition of the handover context as subject and a motivation that explains the derivation. Declare the derivation in the sub-project: one #derivation connection per handover requirement, with end #original ::> handoverRequirements.<handover requirement> and one end #derive ::> <requirement specification usage>.<requirement> per derived requirement (private import RequirementDerivation::*).
+                7. If a requirement that the sub-project needs is missing from the handover requirements, report it as a request to the parent project instead of adding it as a handover requirement.
+                8. Create the SysML v2 textual notation for the handoverRequirements redefinition, the brownfield contexts, the derived requirements, and their #derivation connections.";
+            create_questions = (
+                "Which project is the parent, and which building block does this sub-project develop?",
+                "Does an implementation of the building block already exist (brownfield)?",
+                "Which parent requirements constrain the building block?"
+            );
+            validation_prompt =
+                "Validate the sub-project contract and report findings grouped as errors, warnings, and suggestions.
+                Check:
+                1. The sub-project imports no package of the parent project other than its handover package.
+                2. The brownfieldContext is typed by the handover context of the parent project or a specialization of it.
+                3. The sub-project uses no element of the parent architecture other than the handover package (shared definitions such as stakeholders or domain items are allowed).
+                4. If the sub-project has access to the parent model: each actor of the handover context corresponds to a neighbor of the building block in the parent white box or to a parent actor delegated to it, each actor/system interface to a connection or delegation, and the parent white box specializes them.
+                5. handoverRequirements is typed by the handover requirement definition of the handover package, and each handover requirement is the #original of a #derivation connection in the sub-project, or a doc comment explains why it is not refined.
+                6. Every system requirement of the sub-project is either the #derive end of such a #derivation connection or frames a stakeholder need of the sub-project.
+                7. The derived requirements are consistent with the handover requirements, i.e., they do not relax them, and their subject is the system of interest definition of the handover context.
+                8. Each actor of the handover context that is the same entity as a stakeholder of the sub-project is bound to it in the brownfieldContext usage.
                 Report each finding with the element name, the violated SYSMOD rule, and a concrete suggestion for correction.";
         }
     }
 }
-

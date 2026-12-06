@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1000" height="690" viewBox="0 0 1000 690" font-family="Segoe UI, Helvetica, Arial, sans-serif">
-  <!-- Rendering of DD::PRJ::architectureAllocationView : SYSMODViews::ArchitectureAllocationView (render asElementTable).
+  <!-- Rendering of DD::PRJ::architectureAllocationView : SYSMODMethodology::ViewDefinitions::ArchitectureAllocationView (render asElementTable).
        Exposed: DD::PRJ::functional2logical, DD::PRJ::logical2product, DD::PRJ::functionalImpl2logicalImpl,
        DD::PRJ::logicalImpl2productImpl (inherited from SYSMOD::Project) and the black box and white box solution
        architecture contexts (system context elements pass the view filter as well).

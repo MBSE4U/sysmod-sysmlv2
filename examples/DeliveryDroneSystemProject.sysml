@@ -7,6 +7,8 @@ package <DD> DeliveryDrone {
      *
      * The focus is on demonstrating how to use SYSMOD. Therefore, the model is oversimplified and does not cover the subject in either breadth or depth.
      *
+     * based on SYSMOD v5.1.8
+     *
      * Licensed under the Apache License, Version 2.0 (the "License");
      * you may not use this file except in compliance with the License.
      * You may obtain a copy of the License at
@@ -23,8 +25,150 @@ package <DD> DeliveryDrone {
      */
 
     private import SYSMOD::*;
-    private import SYSMOD::SYSMODProcesses::*;
-    private import ISO15288Processes::Stakeholders::*;
+    private import SYSMODMethodology::*;
+    private import RequirementDerivation::*;
+
+    occurrence def <DDMBSEEnvironment> 'Delivery Drone MBSE Environment' :> MBSEMethodology::MBSEEnvironment {
+
+        // External tools used in the Delivery Drone MBSE Environment
+        part matlab :> tools;
+        part requirementsTool :> tools;
+        connection reqToolProduct :> toolProductConnections connect requirementsTool to sysmodMethodology.systemRequirementsDescription;
+
+        // Roles involved in the Delivery Drone MBSE Environment
+        part systemArchitect : Roles::SystemArchitect :> roles;
+        part verificationEngineer : Roles::VerificationEngineer :> roles;
+        part projectManager : Roles::ProjectManager :> roles;
+        part requirementsEngineer : Roles::RequirementsEngineer :> roles;
+
+        // Organization of the Delivery Drone MBSE Environment (MBSEMethodology::OrgUnit, a simplified OMG OSM)
+        part droneCompany : MBSEMethodology::OrgUnit :> orgUnits {
+            doc /* The company that develops the delivery drone system. */
+            attribute :>> kind = MBSEMethodology::OrgUnitKind::company;
+            part systemsEngineering : MBSEMethodology::OrgUnit :> subUnits {
+                doc /* The department that specifies the system and designs its architecture. */
+                attribute :>> kind = MBSEMethodology::OrgUnitKind::department;
+                ref part :>> assignedRoles = (systemArchitect, requirementsEngineer);
+            }
+            part testAndVerification : MBSEMethodology::OrgUnit :> subUnits {
+                doc /* The department that verifies the system on the test bench and in flight tests. */
+                attribute :>> kind = MBSEMethodology::OrgUnitKind::department;
+                ref part :>> assignedRoles = verificationEngineer;
+            }
+            part projectOffice : MBSEMethodology::OrgUnit :> subUnits {
+                doc /* Plans and steers the projects of the company. */
+                attribute :>> kind = MBSEMethodology::OrgUnitKind::businessFunction;
+                ref part :>> assignedRoles = projectManager;
+            }
+        }
+        part controlStationSupplier : MBSEMethodology::OrgUnit :> orgUnits {
+            doc /* The supplier that develops the control station as a sub-project, with the handover package
+                 * DeliveryDroneSystemControlStationHandover and without access to the parent project.
+                 */
+            attribute :>> kind = MBSEMethodology::OrgUnitKind::externalPartner;
+            ref part :>> reportsTo = droneCompany.projectOffice;
+        }
+
+        // Methodology used in the Delivery Drone MBSE Environment
+        part sysmodMethodology :>> methodology : SYSMODMethodologyDef {
+            part :>> tools :> SYSMODEnvironment::tools;
+            part :>> roles :> SYSMODEnvironment::roles;
+
+            //
+            // Products
+            //
+            item :>> projectDescription {
+                ref item project :> modelElements = sysmodProject;
+            }
+            item :>> brownfieldArchitectureDescription {
+                ref part brownfieldArchitecture :> modelElements = sysmodProject.deliveryDroneBrownfieldContext;
+                ref part brownfieldArchitectureImpl :> modelElements = sysmodProject.deliveryDroneBrownfieldContextImpl;
+            }
+            item :>> problemStatementDescription {
+                ref concern problemStatement :> modelElements = sysmodProject.problemStatement;
+            }
+            item :>> stakeholdersDescription {
+                ref part stakeholders :> modelElements = sysmodProject.projectStakeholders;
+            }
+            item :>> stakeholderNeedsDescription {
+                ref concern stakeholderNeeds :> modelElements = sysmodProject.stakeholderNeeds;
+            }
+            item :>> systemIdeaArchitectureDescription {
+                ref part systemIdeaArchitecture :> modelElements = sysmodProject.deliveryDroneSystemIdeaContext;
+                ref part systemIdeaArchitectureImpl :> modelElements = sysmodProject.deliveryDroneSystemIdeaContextImpl;
+            }
+            item :>> systemObjectivesDescription {
+                ref concern systemObjectives :> modelElements = sysmodProject.systemObjectives;
+            }
+            item :>> specificationArchitectureDescription {
+                ref part specificationArchitecture :> modelElements = sysmodProject.deliveryDroneSpecificationContext;
+                ref part specificationArchitectureImpl :> modelElements = sysmodProject.deliveryDroneSpecificationContextImpl;
+            }
+            item :>> useCaseDescriptions {
+                ref use case useCases :> modelElements = sysmodProject.deliveryDroneSpecificationContextImpl.useCases;
+            }
+            item :>> systemRequirementsDescription {
+                ref requirement systemRequirements :> modelElements = sysmodProject.deliveryDroneSystemRequirementsSpecification;
+            }
+            item :>> verificationArchitectureDescription {
+                ref part verificationArchitecture :> modelElements = sysmodProject.deliveryDroneVerificationContext;
+            }
+            item :>> functionalArchitectureDescription {
+                ref part functionalArchitecture :> modelElements = sysmodProject.deliveryDroneFunctionalContext;
+                ref part functionalArchitectureImpl :> modelElements = sysmodProject.deliveryDroneFunctionalContextImpl;
+            }
+            item :>> logicalArchitectureDescription {
+                ref part logicalArchitecture :> modelElements = sysmodProject.deliveryDroneLogicalContext;
+                ref part logicalArchitectureImpl :> modelElements = sysmodProject.deliveryDroneLogicalContextImpl;
+            }
+            item :>> productArchitectureDescription {
+                ref part productArchitecture :> modelElements = sysmodProject.deliveryDroneProductContext;
+                ref part productArchitectureImpl :> modelElements = sysmodProject.deliveryDroneProductContextImpl;
+            }        
+
+            //
+            // Process Status
+            //
+            action :>> defaultProcess {
+                doc
+                /* The status of the SYSMOD steps in the Delivery Drone project (the rootProduct of this
+                * environment). The redefinition of the defaultProcess of SYSMODMethodologyDef redefines the
+                * steps and sets their @StepStatus; the defaultProcess of the project stays untailored. The SYSMOD Map reads it with
+                * scripts/generate_map_status.py. The charging concept trade study is done, the control
+                * station sub-project is modeled and its product architecture integrated. Verification has
+                * only started: MaxPayloadTest is the first verification case of the verification context;
+                * it is specified in specifySystem and bound to the product system in specifyVerificationContext. */
+                action :>> setupProject { @StepStatus { status = StepStatusKind::done; percentage = 1.0 as Percentage; } }
+                action :>> modelBrownfieldSystem { @StepStatus { status = StepStatusKind::done; percentage = 1.0 as Percentage; } }
+                action :>> describeProblemStatement { @StepStatus { status = StepStatusKind::done; percentage = 1.0 as Percentage; } }
+                action :>> identifyStakeholders { @StepStatus { status = StepStatusKind::done; percentage = 1.0 as Percentage; } }
+                action :>> identifyStakeholderNeeds { @StepStatus { status = StepStatusKind::done; percentage = 1.0 as Percentage; } }
+                action :>> describeSystemIdea { @StepStatus { status = StepStatusKind::done; percentage = 1.0 as Percentage; } }
+                action :>> defineSystemObjectives { @StepStatus { status = StepStatusKind::done; percentage = 1.0 as Percentage; } }
+                action :>> specifySystem {
+                    @StepStatus { status = StepStatusKind::inProgress; percentage = 0.9 as Percentage; }
+                    action :>> modelSpecificationContext { @StepStatus { status = StepStatusKind::done; percentage = 1.0 as Percentage; } }
+                    action :>> identifyUseCases { @StepStatus { status = StepStatusKind::done; percentage = 1.0 as Percentage; } }
+                    action :>> specifySystemRequirements { @StepStatus { status = StepStatusKind::done; percentage = 1.0 as Percentage; } }
+                    action :>> specifyVerificationCases { @StepStatus { status = StepStatusKind::inProgress; percentage = 0.2 as Percentage; } }
+                }
+                action :>> modelSolutionArchitecture {
+                    @StepStatus { status = StepStatusKind::done; percentage = 1.0 as Percentage; }
+                    action :>> modelFunctionalArchitecture { @StepStatus { status = StepStatusKind::done; percentage = 1.0 as Percentage; } }
+                    action :>> modelLogicalArchitecture { @StepStatus { status = StepStatusKind::done; percentage = 1.0 as Percentage; } }
+                    action :>> modelProductArchitecture { @StepStatus { status = StepStatusKind::done; percentage = 1.0 as Percentage; } }
+                }
+                action :>> modelSubProject { @StepStatus { status = StepStatusKind::done; percentage = 1.0 as Percentage; } }
+                action :>> integrateSubProjects { @StepStatus { status = StepStatusKind::done; percentage = 1.0 as Percentage; } }
+                action :>> specifyVerificationContext { @StepStatus { status = StepStatusKind::inProgress; percentage = 0.2 as Percentage; } }
+                action :>> performVerification { @StepStatus { status = StepStatusKind::open; percentage = 0.0 as Percentage; } }
+                action :>> specifyTradeStudy { @StepStatus { status = StepStatusKind::done; percentage = 1.0 as Percentage; } }
+            }
+
+        }    
+        occurrence sysmodProject : 'Delivery Drone Project' :>> rootProduct;
+    }
+
 
     #project occurrence def <PRJ> 'Delivery Drone Project' {
         doc
@@ -42,11 +186,12 @@ package <DD> DeliveryDrone {
          */
 
         attribute :>> purpose = "Develop an autonomous delivery drone system for remote last-mile deliveries that is faster and cheaper than the client's ground-based delivery.";
-
-        part johnFinch : ProductManager :>> projectOwner {
+        attribute :>> scope = "The project covers the model-based systems engineering of the delivery drone system with in-flight recharging between drones: the model of the existing system, the problem statement, the stakeholders and their needs, the system idea, the system specification with the verification cases, and the functional, logical, and product architectures. Included: a flying prototype for a first test flight. Not included: the detailed design of the mechanics, electronics, and software for series production, series production itself, and running the delivery service for the client, which stakeholders could expect as a result of the project.";
+        
+        part johnFinch : Roles::ProductOwner :>> projectOwner {
             doc /* John Finch is the head of drone engineering at the contractor
                    and accountable for the Delivery Drone project. As project owner,
-                   he plays the ProductManager role, i.e., he is responsible for the
+                   he plays the ProductOwner role, i.e., he is responsible for the
                    problem statement (ISO 15288 Business or Mission Analysis). */
             attribute :>> name = "John Finch";
         }
@@ -63,12 +208,14 @@ package <DD> DeliveryDrone {
 
         //------------------------- Stakeholders
         private import DD_STAKEHOLDERS::*;
-        part logisticCompany : LogisticCompany, Acquirer :> projectStakeholders {
+        part logisticCompany : LogisticCompany, ISO15288Processes::Stakeholders::Acquirer :> projectStakeholders {
             doc /* The client who has the problem. It plays the Acquirer role and must
                    agree with the problem statement (ISO 15288 Business or Mission Analysis). */
-            attribute :>> name = "Logistic Company";
+            attribute :>> name = "Hollowmere Logistics";
         }
-        part droneOperator : DroneOperator :> projectStakeholders {
+        part droneOperator : DroneOperator, DD_BROWNFIELD::Operator :> projectStakeholders {
+            doc /* The drone operator is also the operator actor of the brownfield context
+                   and is therefore also typed by the actor definition Operator. */
             attribute :>> name = "Drone Operator";
         }
         part recipient : Recipient :> projectStakeholders {
@@ -76,6 +223,16 @@ package <DD> DeliveryDrone {
         }
         part regulator : Regulator :> projectStakeholders {
             attribute :>> name = "Aviation Authority";
+        }
+        part flightTestTeam : Roles::VerificationEngineer :> projectStakeholders {
+            doc /* The flight test team of the contractor plays the VerificationEngineer role
+                   (ISO 15288 Verification). It joins the project while the system is specified
+                   and specifies the verification cases together with the systems engineers
+                   (step specifySystem, nested step specifyVerificationCases). */
+            attribute :>> name = "Flight Test Team";
+            attribute :>> risk = LevelKind::middle;
+            attribute :>> effort = LevelKind::middle;
+            attribute :>> categories = StakeholderCategoryKind::expert;
         }
 
         //------------------------- Stakeholder Needs
@@ -99,7 +256,8 @@ package <DD> DeliveryDrone {
 
         //------------------------- Brownfield Architecture
         part deliveryDroneBrownfieldContext :>> brownfieldContext : DD_BROWNFIELD::DeliveryDroneSystemContext {
-            part deliveryDroneSystem :>> deliveryDroneSystem, soi;
+            part deliveryDroneSystem :>> DD_BROWNFIELD::DeliveryDroneSystemContext::deliveryDroneSystem, soi;
+            part :>> operator = droneOperator;
         }
         part deliveryDroneBrownfieldContextImpl :>> brownfieldContextImpl : DD_BROWNFIELD::DeliveryDroneSystemContextImpl :> deliveryDroneBrownfieldContext {
             part deliveryDroneSystemImpl :>> deliveryDroneSystem, deliveryDroneSystemImpl, soiImpl;
@@ -141,7 +299,7 @@ package <DD> DeliveryDrone {
             part deliveryDroneSystemImpl :>> deliveryDroneSystem, deliveryDroneSystemImpl, deliveryDroneSystemIdeaContextImpl::deliveryDroneSystemImpl, Project::specificationContextImpl::soiImpl;
         }
         requirement deliveryDroneSystemRequirementsSpecification :>> systemRequirementSpecification : DD_SPECIFICATION::Requirements::DeliveryDroneSystemRequirements {
-            subject deliveryDroneSystem :>> specificationSystem, deliveryDroneSystem :> deliveryDroneSpecificationContext.deliveryDroneSystem;
+            subject deliveryDroneSystem :>> specificationSystemImpl, deliveryDroneSystem :> deliveryDroneSpecificationContextImpl.deliveryDroneSystemImpl;
             stakeholder :>> projectOwner = johnFinch;
         }
 
@@ -165,90 +323,142 @@ package <DD> DeliveryDrone {
         part deliveryDroneProductContext :>> productContext : DD_PRODUCT::DeliveryDroneProductContext :> deliveryDroneSpecificationContext {
             part deliveryDroneSystem :>> deliveryDroneSystem, deliveryDroneSpecificationContext::deliveryDroneSystem, Project::productContext::productSystem;
         }
-        part deliveryDroneProductContextImpl :>> productContextImpl : DD_PRODUCT::DeliveryDroneProductContextImpl :> deliveryDroneProductContext, deliveryDroneSpecificationContextImpl {
-            part deliveryDroneProduct :>> deliveryDroneSystem, deliveryDroneSystemImpl, deliveryDroneSpecificationContextImpl::deliveryDroneSystemImpl, Project::productContextImpl::productSystemImpl;
+        variation part deliveryDroneProductContextImpl :>> productContextImpl :> deliveryDroneProductContext, deliveryDroneSpecificationContextImpl {
+            @ModelingMetadata::Rationale {
+                text = "Convertible drones: the highest evaluation in the charging concept trade study, without a separate charger fleet to buy, operate, and maintain.";
+                explanation = PRJ::chargingConceptStudy meta SysML::Type;
+            }
+            variant part convertibleDeliveryDroneProductContextImpl : DD_PRODUCT::DeliveryDroneProductContextImpl {
+                doc /* Convertible drones: every delivery drone can carry the optional air charger and serve as charger drone. Selected. */
+                part deliveryDroneProduct :>> deliveryDroneSystem, deliveryDroneSystemImpl, deliveryDroneSpecificationContextImpl::deliveryDroneSystemImpl, Project::productContextImpl::productSystemImpl {
+                    // Integration of the control station sub-project (integrateSubProjects)
+                    part :>> DD_PRODUCT::DeliveryDroneProductSystemImpl::controlStation, DD_BROWNFIELD::DeliveryDroneSystemImpl::controlStation = controlStationProject.controlStationProductContextImpl.controlStationImpl;
+                }
+            }
+            variant part dedicatedChargerProductContextImpl : DD_PRODUCT::DedicatedChargerProductContextImpl {
+                doc /* Dedicated charger drones: a separate fleet of charger drones with large batteries recharges the delivery drones in flight. */
+                part deliveryDroneProduct :>> deliveryDroneSystem, deliveryDroneSystemImpl, deliveryDroneSpecificationContextImpl::deliveryDroneSystemImpl, Project::productContextImpl::productSystemImpl {
+                    // Integration of the control station sub-project (integrateSubProjects)
+                    part :>> DD_PRODUCT::DedicatedChargerProductSystemImpl::controlStation, DD_BROWNFIELD::DeliveryDroneSystemImpl::controlStation = controlStationProject.controlStationProductContextImpl.controlStationImpl;
+                }
+            }
         }
+        // References to the variants for the trade study: an analysis cannot reference variants directly
+        ref part convertibleDronesAlternative : DD_PRODUCT::DeliveryDroneProductContextImpl = deliveryDroneProductContextImpl::convertibleDeliveryDroneProductContextImpl;
+        ref part dedicatedChargerDronesAlternative : DD_PRODUCT::DedicatedChargerProductContextImpl = deliveryDroneProductContextImpl::dedicatedChargerProductContextImpl;
+
         // The allocations functional2logical, logical2product, functionalImpl2logicalImpl,
         // and logicalImpl2productImpl are inherited from SYSMOD::Project.
 
+        //------------------------- Trade Studies
+        analysis chargingConceptStudy : SYSMODTradeStudy :> tradeStudies {
+            doc /* Which product architecture realizes the air charging of the system idea best?
+                   The scores are expert judgments of the drone engineering team: convertible drones
+                   find a charger nearby more often and need no extra fleet, while dedicated charger
+                   drones are more punctual but cost more. The weights are the priorities of the
+                   system objectives. Evaluation: A = 1.0 * 0.9 + 0.75 * 0.8 + 0.75 * 0.8 = 2.1,
+                   B = 1.0 * 0.8 + 0.75 * 0.5 + 0.75 * 0.9 = 1.85; A is selected. */
+            subject :>> alternatives = (convertibleDronesAlternative, dedicatedChargerDronesAlternative);
+            ref concern :>> criteria = (systemObjectives.fastRemoteDelivery, systemObjectives.lowCostPerDelivery, systemObjectives.onTimeDelivery);
+            // Alternative A: convertible drones
+            attribute aFast :> assessments { ref part :>> alternative = convertibleDronesAlternative; ref concern :>> criterion = systemObjectives.fastRemoteDelivery; attribute :>> score = 0.9; }
+            attribute aCost :> assessments { ref part :>> alternative = convertibleDronesAlternative; ref concern :>> criterion = systemObjectives.lowCostPerDelivery; attribute :>> score = 0.8; }
+            attribute aOnTime :> assessments { ref part :>> alternative = convertibleDronesAlternative; ref concern :>> criterion = systemObjectives.onTimeDelivery; attribute :>> score = 0.8; }
+            // Alternative B: dedicated charger drones
+            attribute bFast :> assessments { ref part :>> alternative = dedicatedChargerDronesAlternative; ref concern :>> criterion = systemObjectives.fastRemoteDelivery; attribute :>> score = 0.8; }
+            attribute bCost :> assessments { ref part :>> alternative = dedicatedChargerDronesAlternative; ref concern :>> criterion = systemObjectives.lowCostPerDelivery; attribute :>> score = 0.5; }
+            attribute bOnTime :> assessments { ref part :>> alternative = dedicatedChargerDronesAlternative; ref concern :>> criterion = systemObjectives.onTimeDelivery; attribute :>> score = 0.9; }
+        }
+
+
         //------------------------- Verification
-        part deliveryDroneVerificationContext :>> verificationContext : DD_VV::DeliveryDroneVerificationContext :> deliveryDroneProductContextImpl {
-            doc /* The verification context adds the wind tunnel as test system and
-                   owns the verification cases of the Delivery Drone. */
-            verification maxPayloadTest : DD_VV::MaxPayloadTest :> verificationCases {
-                subject :>> productSystem, testedSystem;
+        part deliveryDroneVerificationContext :>> verificationContext : DD_VV::DeliveryDroneVerificationContext :> convertibleDronesAlternative {
+            // It specializes the selected variant of the product architecture (convertible drones) and
+            // thereby the specification context, as required by SYSMOD::Project::verificationContext.
+            doc /* The verification context holds the verification cases specified with the
+                   system requirements (step specifySystem), adds the wind tunnel as test system,
+                   and binds the verification cases to the product system as system of
+                   interest (step specifyVerificationContext). */
+            verification maxPayloadTest : DD_SPECIFICATION::Verification::MaxPayloadTest :> verificationCases {
+                doc /* Specified together with the system requirements, before the solution
+                       architecture: the flightTestTeam (VerificationEngineer) and the systems
+                       engineers agree in SysML on the objective (verify MaxPayloadMass) and the
+                       verdict (PassIf) against the black-box specification system. Bound to the
+                       product system: the tested system is the white box product system, and the
+                       drone under test is one of its drones. */
+                subject :>> testedSystem : DD_PRODUCT::DeliveryDroneProductSystemImpl;
+                in requirement :>> maxReq {
+                    subject :>> deliveryDrone :> testedSystem.drones;
+                }
             }
         }
 
         //------------------------- Sub-Projects
         occurrence controlStationProject : DDCS::DeliveryDroneControlStationProject :> subProjects {
             doc /* The control station is developed in a SYSMOD sub-project. It
-                   subsets the subProjects list inherited from SYSMOD::Project. */
+                   subsets the subProjects list inherited from SYSMOD::Project. The handover
+                   package DeliveryDroneControlStationHandover carries the sub-project contract:
+                   the control station building block of the white box product context is typed
+                   by the system of interest of the handover context, and the handoverRequirements
+                   of the sub-project are typed by the handover requirements. */
         }
-
-        //
-        // Process Status
-        //
-        action :>> defaultProcess {
-            doc
-            /* The status of the SYSMOD steps in the Delivery Drone project. The project redefines the
-             * steps of the default process and sets their @StepStatus. The SYSMOD Map reads it with
-             * scripts/generate_map_status.py. Verification has only started: MaxPayloadTest is the
-             * first verification case. */
-            action :>> setupProject { @StepStatus { status = StepStatusKind::done; percentage = 1.0 as Percentage; } }
-            action :>> specifyBrownfieldSystem { @StepStatus { status = StepStatusKind::done; percentage = 1.0 as Percentage; } }
-            action :>> specifyProblemStatement { @StepStatus { status = StepStatusKind::done; percentage = 1.0 as Percentage; } }
-            action :>> identifyStakeholders { @StepStatus { status = StepStatusKind::done; percentage = 1.0 as Percentage; } }
-            action :>> elaborateStakeholderNeeds { @StepStatus { status = StepStatusKind::done; percentage = 1.0 as Percentage; } }
-            action :>> pitchSystemIdea { @StepStatus { status = StepStatusKind::done; percentage = 1.0 as Percentage; } }
-            action :>> defineSystemSpecification { @StepStatus { status = StepStatusKind::done; percentage = 1.0 as Percentage; } }
-            action :>> createFunctionalArchitecture { @StepStatus { status = StepStatusKind::done; percentage = 1.0 as Percentage; } }
-            action :>> createLogicalArchitecture { @StepStatus { status = StepStatusKind::done; percentage = 1.0 as Percentage; } }
-            action :>> createProductArchitecture { @StepStatus { status = StepStatusKind::done; percentage = 1.0 as Percentage; } }
-            action :>> verifyAndValidateRequirements { @StepStatus { status = StepStatusKind::inProgress; percentage = 0.2 as Percentage; } }
+        #derivation connection airChargingFlowDown :> requirementFlowDowns {
+            doc /* Requirement flow-down to the control station sub-project: the requirement AirCharging
+                   flows down to the control station, which coordinates the air charging of the fleet. */
+            end #original ::> deliveryDroneSystemRequirementsSpecification.airCharging;
+            end #derive ::> controlStationProject.handoverRequirements.chargerAssignment;
+            end #derive ::> controlStationProject.handoverRequirements.batteryTracking;
         }
 
         //
         // Views
         //
-        private import SYSMODViews::*;
 
-        view projectCoverView : SYSMODViews::ProjectView { 
+        view projectCoverView : ViewDefinitions::ProjectView { 
             doc
             /* The Project Cover view shows the project with its purpose, project owner, and the main engineering artifacts. */
             expose this;
         }
-        view projectCoverAIView : SYSMODViews::ProjectAIView {
+        view projectCoverAIView : ViewDefinitions::ProjectAIView {
             doc
             /* The Project Cover view is an AI-generated management summary of the project. It exposes the project itself, i.e., its purpose, project owner, and the main engineering artifacts. */
             expose this;
         }
-        view sysmodMapView : SYSMODViews::SYSMODMapView {
+        view sysmodMapView : ViewDefinitions::SYSMODMapView {
             doc
             /* The SYSMOD Map shows the project's features by concerns, black box, and white box from the brownfield system to verification, with the status of the steps. */
             expose this;
         }
-        view problemStatementView : SYSMODViews::ProblemStatementView {
+        view problemStatementView : ViewDefinitions::ProblemStatementView {
             doc
             /* The Problem Statement view shows the problem statement with its project owner and the brownfield system. */
             expose problemStatement;
         }
-        view problemStatementAIView : SYSMODViews::ProblemStatementAIView {
+        view problemStatementAIView : ViewDefinitions::ProblemStatementAIView {
             doc
             /* The Problem Statement view is an AI-generated summary of the problem statement. It exposes the problem statement itself, i.e., its project owner and the brownfield system. */
             expose problemStatement;
         }
-        view systemObjectivesView : SYSMODViews::SystemObjectivesView {
+        view systemObjectivesView : ViewDefinitions::SystemObjectivesView {
             doc
             /* The System Objectives view shows the measurable goals of the system idea with the project owner, the system idea, and the stakeholder needs they frame. */
             expose systemObjectives;
         }
-
-
-        view useCaseView : AIUseCaseView {
+        view specificationTreeView : ViewDefinitions::SpecificationTreeView {
+            doc
+            /* The Specification Tree view shows the project with its control station sub-project, the building block the sub-project develops, the system requirements of both levels, and the requirement flow-down between them. */
+            expose this;
+            expose controlStationProject;
+        }
+        view tradeStudyView : ViewDefinitions::TradeStudyView {
+            doc
+            /* The Trade Study view shows the charging concept trade study as decision matrix: the alternatives, the system objectives as weighted criteria, the scores, and the selected alternative. */
+            expose chargingConceptStudy;
+        }
+            view useCaseView : ViewDefinitions::AIUseCaseView {
             expose DD_SPECIFICATION::UseCases::*;
         }
-        view useCaseManagerView : AIUseCase4ManagersView {
+        view useCaseManagerView : ViewDefinitions::AIUseCase4ManagersView {
             expose DD_SPECIFICATION::UseCases::*;
         }
 

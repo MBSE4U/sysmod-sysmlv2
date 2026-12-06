@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1000" height="480" viewBox="0 0 1000 480" font-family="Segoe UI, Helvetica, Arial, sans-serif">
-  <!-- Rendering of DD::PRJ::projectCoverAIView : SYSMODViews::ProjectAIView (render asProjectFacts).
+  <!-- Rendering of DD::PRJ::projectCoverAIView : SYSMODMethodology::ViewDefinitions::ProjectAIView (render asProjectFacts).
        Exposed: DD::PRJ ('Delivery Drone Project') via "expose this" (inherited from SYSMOD::Project), filtered by @ProjectMetadata.
        The card follows the create_prompt of asProjectFacts: # Project <name>, 'Project owner: <name>', ## Documentation, ## Purpose.
        Illustrative example of an AI rendering. -->

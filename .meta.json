@@ -3,8 +3,10 @@
     "SYSMOD": "SYSMOD.sysml",
     "SYSMOD4AI": "SYSMOD4AI.sysml",
     "SYSMODRequirementsBoilerplates": "SYSMODRequirementsBoilerPlates.sysml",
-    "SYSMODViews": "SYSMODViews.sysml",
-    "ISO15288Processes": "SYSMOD15288.sysml"
+    "SYSMODMethodology": "SYSMODMethodology.sysml",
+    "ISO15288Processes": "SYSMODMethodology.sysml",
+    "MBSEMethodology": "MBSEMethodology.sysml",
+    "DTFA": "DTFA.sysml"
   },
   "created": "2026-06-15T08:50:55Z",
   "metamodel": "https://www.omg.org/spec/SysML/20250201",
@@ -21,11 +23,15 @@
       "value": "",
       "algorithm": "NONE"
     },
-    "SYSMODViews.sysml": {
+    "SYSMODMethodology.sysml": {
       "value": "",
       "algorithm": "NONE"
     },
-    "SYSMOD15288.sysml": {
+    "MBSEMethodology.sysml": {
+      "value": "",
+      "algorithm": "NONE"
+    },
+    "DTFA.sysml": {
       "value": "",
       "algorithm": "NONE"
     }

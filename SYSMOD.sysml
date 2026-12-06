@@ -3,7 +3,7 @@ library package SYSMOD {
     /* 
      * Definition of SYSMOD v5 for SysML v2
      *
-     * Version v5.1.7
+     * Version v5.1.8
      *
      * Licensed under the Apache License, Version 2.0 (the "License");
      * you may not use this file except in compliance with the License.
@@ -23,26 +23,22 @@ library package SYSMOD {
     //
     // SYSMOD Project which links all the main artifacts together within a shared context.
     //
-    occurrence def Project {
+    occurrence def Project :> MBSEMethodology::Product {
         doc 
         /* The Project provides a context for all main engineering artifacts used for this specific project and sets cross relationships. */
 
         //
         // Project Cover
         //
-        action defaultProcess : SYSMODProcesses::SYSMODDefaultProcess {
-            doc
-            /* The SYSMOD process performed by the project. It defaults to SYSMODDefaultProcess and can be redefined with a specialization of it to tailor the process. */
-            in attribute projectOwner = Project::projectOwner.name;
-            in attribute purpose = Project::purpose;
-        }
-
         attribute purpose : ScalarValues::String {
             doc
             /* The purpose of the project is a brief description of the purpose of the project. */
         }
-
-        part projectOwner :> projectStakeholders {
+        attribute scope : ScalarValues::String {
+            doc
+            /* The scope of the project is a brief description of the boundaries and extent of the project. In particular, it describes what is not part of the project but could be consideres by stakeholders. */
+        }
+        part projectOwner :> projectStakeholders :>> owner {
             doc
             /* The Project Owner is a special Stakeholder who is in charge of the Project. */
             attribute :>> risk default LevelKind::critical;
@@ -61,6 +57,10 @@ library package SYSMOD {
             attribute :>> priority default LevelKind::critical;
         }
 
+
+        //
+        // Stakeholders and their Needs
+        //
         part projectStakeholders : ExtendedStakeholder [1..*] {
             doc
             /* Stakeholders are individuals and organizations that have an interest in the system. They have needs and are potential sources of system requirements. There is at least one stakeholder which is the project owner. */
@@ -71,6 +71,10 @@ library package SYSMOD {
             subject brownfieldSystem :> Project::brownfieldContextImpl.soiImpl;
             frame problemStatement;
         }
+
+        //
+        // The Brownfield Context (Black Box and White Box)
+        //
         part brownfieldContext : SystemContext {
             doc
             /* The Brownfield Context includes the system and actors that are already identified at the start of the Project. These constraints limit the set of possible solutions. This is the black box context without specifying the internals of the system of interest. */
@@ -91,15 +95,16 @@ library package SYSMOD {
         // 
         // The System Idea and the System Objectives
         //
-        concern systemObjectives : ExtendedConcern {
+        concern systemObjectives : SystemObjective {
             doc
             /* The System Objectives are the measurable goals of the system idea. They frame the
-             * stakeholder needs and are the basis for the system requirements and for validation. */
+             * stakeholder needs and are the basis for the system requirements and for validation.
+             * The individual objectives are nested concern usages typed by SystemObjective. Each objective
+             * specifies its measures of effectiveness (MOE) and measures of performance (MOP) with their target values. */
             subject systemIdea :> Project::systemIdeaContext.soi;
             stakeholder projectOwner :> Project::projectOwner;
             frame stakeholderNeeds;
-        }
-        
+        }     
         part systemIdeaContext :> brownfieldContext {
             doc
             /* The system idea context contains the system idea and additional actors, if necessary. It specializes the black box brownfield context. */
@@ -117,34 +122,43 @@ library package SYSMOD {
                 satisfy Project::problemStatement;
             }
         }
+
+        //
+        // The System Specification: Specification Context, Use Cases, and System Requirements
+        //
         part specificationContext :> systemIdeaContext {
             doc
-            /* The specification context includes the actors and the system, along with specific subcomponents, which are defined during the requirements analysis. The specification context is also the owner of the system use cases. The context specializes the black box system idea context. */
+            /* The specification context includes the actors and the system, which are defined during the requirements analysis. The specification context is also the owner of the system use cases. The context specializes the black box system idea context. */
             part <soi> specificationSystem :>> systemIdeaContext::soi {
                 doc
-                /* The specification system as a black box. It redefines the system idea and is the subject of the system requirements and use cases. */
+                /* The specification system as a black box. It redefines the system idea and is the subject of the use cases. */
             }
         }
         part specificationContextImpl :> specificationContext, systemIdeaContextImpl {
             doc
-            /* The white box view of the specification context. It combines the black box specification context with the internal structure view inherited from the system idea implementation context. */
+            /* The white box view of the specification context. It combines the black-box specification context with the internal structure view inherited from the system idea implementation context. Additional features, such as subparts or attributes, which are used by use cases and requirements can be defined here. */
             part <soiImpl> specificationSystemImpl :>> specificationContext::soi, systemIdeaContextImpl::soiImpl {
                 doc
-                /* The white box view of the specification system including its internal structure. */
+                /* The white box view of the specification system including its internal structure. It is the subject of the system requirements, so that requirements can refer to its subparts and attributes. */
             }
         }
         requirement systemRequirementSpecification : ExtendedRequirement {
             doc
-            /* The System Requirement Specification is the root element for system requirements. They frame the stakeholder needs. */
-            subject specificationSystem :> specificationContext.soi;
+            /* The System Requirement Specification is the root element for system requirements. They frame the stakeholder needs. Its subject is the white-box specification system, so that nested requirements can refer to subparts of the system, e.g., a requirement on a drone of a drone delivery system. Its stakeholder is the project owner, who agrees to the specification on behalf of the project; the nested requirements name the stakeholders of the needs they frame. */
+            subject specificationSystemImpl :> specificationContextImpl.soiImpl;
+            stakeholder projectOwner :> SYSMOD::Project::projectOwner;
             frame stakeholderNeeds;
         }
+
+        //
+        // The Solution Architectures: Functional, Logical, and Product Architectures
+        //
         part functionalContext[0..1] :> specificationContext {
             doc
-            /* The Functional Context is optional and specializes the black box specification context. It provides the context for a functional architecture, for example, developed with the FAS method. It deliberately does not specialize the white box specification context, and neither does the functional context implementation: the functional architecture does not depend on the physical internal structure of the system. The functional blocks are the internal structure of the functional system and belong to the white box functional context implementation. */
+            /* The Functional Context is optional and specializes the black-box specification context. It provides the context for a functional architecture, for example, developed with the FAS method. It deliberately does not specialize the white-box specification context, and neither does the functional context implementation: the functional architecture does not depend on the physical internal structure of the system. The functional blocks are the internal structure of the functional system and belong to the white box functional context implementation. */
             part <soi> functionalSystem :>> specificationContext::soi {
                 doc
-                /* The Functional System is the root element of the functional architecture. It redefines the black box specification system and thereby inherits the context information such as the system ports, so that functions can be related to the system's external interfaces without depending on its physical internal structure. */
+                /* The Functional System is the root element of the functional architecture. It redefines the black-box specification system and thereby inherits the context information such as the system ports, so that functions can be related to the system's external interfaces without depending on its physical internal structure. */
             }
         }
         part functionalContextImpl[0..1] :> functionalContext {
@@ -152,39 +166,39 @@ library package SYSMOD {
             /* The Functional Context Implementation is optional and the white box view of the functional context. It specializes the functional context and contains the internal structure of the functional system, i.e., its functional blocks. */
             part <soiImpl> functionalSystemImpl :>> functionalContext::soi {
                 doc
-                /* The white box view of the functional system. It redefines the functional system and contains the functional blocks of the functional architecture. It does not inherit the internal structure of the white box specification system. */
+                /* The white box view of the functional system. It redefines the functional system and contains the functional blocks of the functional architecture. It does not inherit the internal structure of the white-box specification system. */
             }
         }
         part logicalContext[0..1] :> specificationContext {
             doc
-            /* The Logical Context is optional and specializes the black box specification context. It provides the context for a logical architecture with technology-independent building blocks. */
+            /* The Logical Context is optional and specializes the black-box specification context. It provides the context for a logical architecture with technology-independent building blocks. */
             part <soi> logicalSystem :>> specificationContext::soi {
                 doc
-                /* The Logical System is the root element of the logical architecture. It redefines the black box specification system and thereby inherits the context information such as the system ports. */
+                /* The Logical System is the root element of the logical architecture. It redefines the black-box specification system and thereby inherits the context information such as the system ports. */
             }
         }
         part logicalContextImpl[0..1] :> logicalContext, specificationContextImpl {
             doc
-            /* The Logical Context Implementation is optional and the white box view of the logical context. It specializes the logical context and the white box specification context and contains the internal structure of the logical system, i.e., its technology-independent building blocks. */
+            /* The Logical Context Implementation is optional and the white box view of the logical context. It specializes the logical context and the white-box specification context and contains the internal structure of the logical system, i.e., its technology-independent building blocks. */
             part <soiImpl> logicalSystemImpl :>> logicalContext::soi, specificationContextImpl::soiImpl {
                 doc
-                /* The white box view of the logical system. It redefines the logical system and the white box specification system and contains the technology-independent building blocks of the logical architecture. */
+                /* The white box view of the logical system. It redefines the logical system and the white-box specification system and contains the technology-independent building blocks of the logical architecture. */
             }
         }
-        part productContext :> specificationContext {
+        part productContext[0..1] :> specificationContext {
             doc
-            /* The Product Context specializes the black box specification context. It provides the context for a product architecture with concrete, physical or deployable building blocks. */
+            /* The Product Context is optional and specializes the black-box specification context. It provides the context for a product architecture with concrete, physical or deployable building blocks. */
             part <soi> productSystem :>> specificationContext::soi {
                 doc
-                /* The Product System is the root element of the product architecture. It redefines the black box specification system and thereby inherits the context information such as the system ports. */
+                /* The Product System is the root element of the product architecture. It redefines the black-box specification system and thereby inherits the context information such as the system ports. */
             }
         }
-        part productContextImpl :> productContext, specificationContextImpl {
+        part productContextImpl[0..1] :> productContext, specificationContextImpl {
             doc
-            /* The Product Context Implementation is the white box view of the product context. It specializes the product context and the white box specification context and contains the internal structure of the product system, i.e., its concrete, physical or deployable building blocks. */
+            /* The Product Context Implementation is optional and the white box view of the product context. It specializes the product context and the white-box specification context and contains the internal structure of the product system, i.e., its concrete, physical or deployable building blocks. */
             part <soiImpl> productSystemImpl :>> productContext::soi, specificationContextImpl::soiImpl {
                 doc
-                /* The white box view of the product system. It redefines the product system and the white box specification system and contains the concrete, physical or deployable building blocks of the product architecture. It satisfies the system requirements and is the subject of the verification cases. */
+                /* The white box view of the product system. It redefines the product system and the white-box specification system and contains the concrete, physical or deployable building blocks of the product architecture. It satisfies the system requirements. */
                 satisfy systemRequirementSpecification;
             }
         }
@@ -194,40 +208,110 @@ library package SYSMOD {
         //
         allocation functional2logical [0..1] allocate functionalContext to logicalContext {
             doc
-            /* Allocation of the functional architecture to the logical architecture. Created by the createLogicalArchitecture step. */
+            /* Allocation of the functional architecture to the logical architecture. Created by the modelLogicalArchitecture step. */
         }
         allocation functionalImpl2logicalImpl [0..1] allocate functionalContextImpl to logicalContextImpl {
             doc
-            /* Allocation of the white box functional architecture, i.e., its functional blocks, to the white box logical architecture. Created by the createLogicalArchitecture step. */
+            /* Allocation of the white box functional architecture, i.e., its functional blocks, to the white box logical architecture. Created by the modelLogicalArchitecture step. */
         }
         allocation logical2product [0..1] allocate logicalContext to productContext {
             doc
-            /* Allocation of the logical architecture to the product architecture. Created by the createProductArchitecture step. */
+            /* Allocation of the logical architecture to the product architecture. Created by the modelProductArchitecture step. */
         }
         allocation logicalImpl2productImpl [0..1] allocate logicalContextImpl to productContextImpl {
             doc
-            /* Allocation of the white box logical architecture, i.e., its logical building blocks, to the white box product architecture. Created by the createProductArchitecture step. */
+            /* Allocation of the white box logical architecture, i.e., its logical building blocks, to the white box product architecture. Created by the modelProductArchitecture step. */
+        }
+
+        //
+        // Trade Studies
+        //
+        analysis tradeStudies : SYSMODTradeStudy [0..*] {
+            doc
+            /* The trade studies of the project. Each trade study evaluates alternative system contexts for an architecture decision against
+             * the systemObjectives and selects the preferred alternative. The alternatives are the variants of the project context of the
+             * decision, which is a variation usage, e.g., variation part :>> productContextImpl { variant part <alternative> : <context
+             * definition>; ... }. Each variant is typed by a context definition that specializes the definition of the base context, e.g.,
+             * the white-box specification context for alternative product architectures. The variation is bound to the selected variant,
+             * e.g., variation part :>> productContextImpl ... = <variation>::<selected variant>, so that the project context and every
+             * feature that refers to it, e.g., a specializing verification context, resolve to the selected alternative. The variation
+             * records the decision with Rationale metadata whose explanation is the trade study. The trade study refers to the variants via reference features of the
+             * project, e.g., ref part <alternative> = <variation>::<variant>, because an analysis cannot reference variants directly
+             * (SysML v2 Pilot Implementation 0.63.1). Created by the specifyTradeStudy step. */
         }
 
         //
         // Verification
         //
-        part verificationContext :> productContextImpl {
+        part verificationContext :> specificationContext {
             doc
-            /* The context in which the verification takes place, including all relevant actors and the system of interest. */
-        
+            /* The context in which the verification takes place, including all relevant actors, e.g., the test systems, and the system of interest. It specializes the black-box specification context, so that its system of interest conforms to the black-box specification system, the subject of the verification case definitions. It is not bound to an architecture: it can, e.g., specialize the white box product, logical, or specification context, or have a prototype or a simulation model that specializes the specification system as system of interest. */
+
             verification verificationCases[*] {
                 doc
-                /* The verification cases verify and validate the system requirements. */
-                subject productSystem :> soiImpl;
+                /* The verification cases verify and validate the system requirements. They are specified while specifying the system,
+                 * before any solution architecture exists (step specifySystem, nested step specifyVerificationCases): each verification case
+                 * definition states its objective, i.e., the system requirements it verifies, and its verdict, e.g., with VerificationCases::PassIf,
+                 * against the black-box specification system, so that verification engineers and systems engineers discuss the verification in
+                 * SysML from the start instead of in a separate test language. */
             }
+
+            item verificationReports[*] : VerificationReport {
+                doc
+                /* The results of performing the verificationCases on the system of interest of the verification context, created by the step performVerification. */
+            }
+        }
+
+        // 
+        // SYSMOD Processes
+        //
+        action defaultProcess : SYSMODMethodology::SYSMODDefaultProcess {
+            doc
+            /* The SYSMOD process performed by the project. It defaults to SYSMODDefaultProcess and can be redefined with a specialization of it to tailor the process. */
+            in item projectDescription = new SYSMODMethodology::Products::ProjectDescription(
+                projectPurpose = Project::purpose,
+                projectScope = Project::scope,
+                projectOwnerName = Project::projectOwner.name);
         }
 
         //
         // Sub Projects
         //
         occurrence subProjects : Project [*] {
-            doc /* List of all subProjects, for example, a standalone project for a subsystem or component of the system. */
+            doc
+            /* List of all subProjects, for example, a standalone project for a subsystem or component of the system. A sub-project
+             * that develops a building block of the white box product context (productContextImpl) is linked to this project by the
+             * sub-project contract, which a separate handover package carries. Created by the modelSubProject step.
+             * 1. Boundary: the handover package contains a handover context: a system context whose system of interest is the black box
+             *    of the building block and whose actors are the external entities of the building block that are handed over (its
+             *    neighbors in the white box and the actors whose interfaces this project delegates to it), with the actor/system
+             *    interfaces. The white box of this project types the building block by the system of interest definition of the handover
+             *    context and specializes its other elements. The sub-project uses the handover context as its black box brownfield
+             *    context. The handover package is the only package that both projects share, so the sub-project, e.g., a supplier, needs
+             *    no access to this project. These decisions of this project's architecture are fixed at the start of the sub-project.
+             * 2. Flow-down: the handover package also contains the stakeholders that are handed over and the handover requirements. This
+             *    project derives the handover requirements from its requirements that constrain the building block, with its
+             *    requirementFlowDowns; the sub-project derives its system requirements from its handoverRequirements.
+             * 3. Integration: this project binds the building block in its white box product context to the white box product system
+             *    of the sub-project, e.g., part :>> <building block> = <sub-project usage>.<productContextImpl usage>.<system>. If the
+             *    sub-project delivers only a black box, e.g., a supplier that does not hand over its white box, the building block keeps
+             *    the type of the handover context and the delivery is documented by the verification results. */
+        }
+
+        requirement handoverRequirements : ExtendedRequirement [0..1] {
+            doc
+            /* Only for a sub-project: the requirements that the parent project hands over to this sub-project, typed by a requirement
+             * definition of the handover package. The parent project derives them from its own requirements (requirementFlowDowns),
+             * and the sub-project derives its systemRequirementSpecification from them with #derivation connections. Created by the
+             * modelSubProject step of the parent project. */
+        }
+        abstract connection requirementFlowDowns : DerivationConnections::Derivation [0..*] :> DerivationConnections::derivations {
+            doc
+            /* The requirement flow-down to the subProjects: #derivation connections from the requirements of this project that
+             * constrain the building block that a sub-project develops (#original) to the handoverRequirements of that sub-project (#derive),
+             * e.g., end #derive ::> <sub-project usage>.handoverRequirements.<requirement>. They are declared in this project, where
+             * the requirements of both levels are accessible; the sub-project does not need access to this project. Together with the
+             * subProjects, they form the specification tree. Created by the modelSubProject step. */
         }
     }
     abstract occurrence projects : Project [*] {
@@ -278,8 +362,8 @@ library package SYSMOD {
     interface def ActorSystemInterface {
         doc
         /* Common interface definition for the link between actors and the system of interest. */
-        end [1..*] port actorPort;
-        end [1] port systemPort;
+        end port actorPort;
+        end port systemPort;
     }
 
     // System
@@ -384,6 +468,25 @@ library package SYSMOD {
         /* Base usage for all SYSMOD concerns. It is the anchor of the #extendedConcern semantic metadata. */
     }
 
+    concern def SystemObjective :> ExtendedConcern {
+        doc
+        /* A system objective is a measurable goal of the system idea. It specifies how its achievement is measured
+         * with measures of effectiveness (MOE) and measures of performance (MOP) according to the SysML v2 domain
+         * library ParametersOfInterestMetadata, and states the target values, e.g., as required constraints on the measures.
+         * An MOE measures how well the system achieves the objective in its operational context from the perspective
+         * of the stakeholders, e.g., the delivery time compared to today. An MOP measures a performance of the system
+         * that contributes to an MOE, e.g., the charging time of a drone. MOEs are typically the basis for validation
+         * and trade studies, MOPs for the system requirements and verification.
+         * The measures of an objective subset measuresOfEffectiveness or measuresOfPerformance.
+         */
+        #ParametersOfInterestMetadata::MeasureOfEffectiveness attribute measuresOfEffectiveness[*] nonunique {
+            doc /* The measures of effectiveness (MOE) of the objective. */
+        }
+        #ParametersOfInterestMetadata::MeasureOfPerformance attribute measuresOfPerformance[*] nonunique {
+            doc /* The measures of performance (MOP) of the objective. */
+        }
+    }
+
     requirement def ExtendedRequirement :> ExtendedConcern {
         doc
         /* The extended requirement adds further features to the requirement model element. 
@@ -420,6 +523,81 @@ library package SYSMOD {
         none;
         unstable;
         stable;
+    }
+
+    //
+    // SYSMOD Trade Studies
+    //
+    analysis def SYSMODTradeStudy :> TradeStudies::TradeStudy {
+        doc
+        /* A SYSMOD trade study evaluates alternative system contexts (the variants of a variation usage) for an architecture decision
+         * and selects the preferred one (ISO/IEC/IEEE 15288 Decision Management and System Analysis processes).
+         * The criteria are system objectives of the project. The evaluation of an alternative is the weighted sum of its
+         * assessments: for each criterion, the weight (by default the priority of the system objective) times the score, i.e.,
+         * the degree to which the alternative achieves the objective, from 0.0 (not at all) to 1.0 (fully), determined by
+         * analysis, simulation, or expert judgment. The trade study selects the alternative with the maximum evaluation.
+         * Mandatory system requirements are must-criteria: an alternative that violates one is not eligible and is not an
+         * alternative of the trade study.
+         */
+        subject alternatives : SystemContext [1..*] :>> studyAlternatives {
+            doc /* The alternative system contexts compared by the trade study. */
+        }
+        ref concern criteria : ExtendedConcern [1..*] {
+            doc /* The evaluation criteria: the system objectives, or individual objectives nested in them, against which the alternatives are evaluated. */
+        }
+        attribute assessments : Assessment [0..*] {
+            doc /* The assessments of the alternatives, one per alternative and criterion. */
+        }
+        calc :>> evaluationFunction {
+            doc /* The evaluation of an alternative: the sum of the weighted scores of its assessments. */
+            in ref :>> alternative : SystemContext;
+            return :>> result : ScalarValues::Real = NumericalFunctions::sum(
+                assessments->ControlFunctions::select { in a : Assessment; a.alternative == alternative }
+                    ->ControlFunctions::collect { in a : Assessment; a.weightedScore });
+        }
+        objective :>> tradeStudyObjective : TradeStudies::MaximizeObjective {
+            doc /* Select the alternative with the maximum evaluation. */
+        }
+        return :>> selectedAlternative : SystemContext {
+            doc /* The selected alternative. The variation usage of the respective context of the project is bound to its variant. */
+        }
+    }
+
+    attribute def Assessment {
+        doc /* The assessment of one alternative of a SYSMOD trade study for one criterion. */
+        ref part alternative : SystemContext {
+            doc /* The assessed alternative. */
+        }
+        ref concern criterion : ExtendedConcern {
+            doc /* The criterion, i.e., a system objective. */
+        }
+        attribute weight : ScalarValues::Real default criterion.priority {
+            doc /* The weight of the criterion; by default the priority of the system objective. */
+        }
+        attribute score : ScalarValues::Real {
+            doc /* The degree to which the alternative achieves the criterion, from 0.0 (not at all) to 1.0 (fully). */
+        }
+        attribute weightedScore : ScalarValues::Real = weight * score {
+            doc /* The contribution of this assessment to the evaluation of the alternative. */
+        }
+        assert constraint scoreRange {
+            doc /* The score is a degree between 0.0 and 1.0. */
+            score >= 0.0 and score <= 1.0
+        }
+    }
+
+    //
+    // Verification
+    //
+    item def VerificationReport :> ISO15288Processes::Products::VerificationReport {
+        doc
+        /* Verification Report — supports the Verification process of ISO/IEC/IEEE 15288; content aligned with ISO/IEC/IEEE 15289.
+         * It documents the results of performing the verification cases of the verification context on its system of interest:
+         * the verdict of each verification case, the verified requirements, and the evidence. */
+    }
+    dependency verificationReportSupportsVerification from VerificationReport to ISO15288Processes::Verification {
+        doc
+        /* The Verification Report supports the Verification process of ISO/IEC/IEEE 15288; its content is aligned with ISO/IEC/IEEE 15289. */
     }
 
     //
@@ -505,7 +683,7 @@ library package SYSMOD {
         :>> baseType = systemUseCases meta SysML::Type;
         :> annotatedElement : SysML::UseCaseDefinition;
     }    
-    metadata def <secondaryUseCase> SecondaryUsageCaseMetadata
+    metadata def <secondaryUseCase> SecondaryUseCaseMetadata
         :> Metaobjects::SemanticMetadata {
         doc
         /* Enables the user-defined keyword #secondaryUseCase. */
@@ -525,338 +703,5 @@ library package SYSMOD {
         /* Enables the user-defined keyword #continuousUseCase. */
         :>> baseType = continuousUseCases meta SysML::Type;
         :> annotatedElement : SysML::UseCaseDefinition;
-    }
-
-    package SYSMODProcesses {
-        doc
-        /*
-         * The SYSMOD process definitions.
-         *
-         * SYSMODDefaultProcess is the default SYSMOD workflow and is performed by every project as Project::defaultProcess.
-         * It consists of one action definition per SYSMOD step. Each step reads artifacts of the project and produces
-         * the project artifacts it is responsible for (flows to and bindings with the project features).
-         * The successions define the default order; all steps after SetupProject are optional ([0..1]), for example,
-         * SpecifyBrownfieldSystem in a greenfield project or the functional and logical architectures.
-         *
-         * Each step refines one or more ISO/IEC/IEEE 15288 processes from the library package ISO15288Processes in SYSMOD15288.sysml (#refinement dependencies at the end of this package).
-         * A project can tailor the process by redefining Project::defaultProcess with a specialization of SYSMODDefaultProcess.
-         */
-        private import ModelingMetadata::refinement;
-
-        action def SYSMODDefaultProcess {
-            doc
-            /*
-             * The default SYSMOD process: setupProject, specifyBrownfieldSystem, specifyProblemStatement, identifyStakeholders,
-             * elaborateStakeholderNeeds, pitchSystemIdea, defineSystemSpecification, createFunctionalArchitecture, createLogicalArchitecture,
-             * createProductArchitecture, and verifyAndValidateRequirements, in this order.
-             * The project that performs the process is referenced by project. Outputs of the steps flow into the corresponding project features,
-             * and the inputs of the steps are bound to the project features created by earlier steps.
-             * The input parameters are the information a human or an AI assistant provides to start the process. */
-            ref occurrence project :>> this : Project;
-
-            in attribute projectOwnerName : ScalarValues::String {
-                doc
-                /* The project owner is the stakeholder who is in charge of the project. */
-            }
-            in attribute projectPurpose : ScalarValues::String {
-                doc
-                /* The project purpose is a brief description of the purpose of the project. */
-            }
-            in item brownfieldArchitecture : ArchitectureDescription {
-                doc
-                /* The brownfield architecture is a description of the existing system. */
-            }
-            in attribute problemStatementText : ScalarValues::String {
-                doc
-                /* The problem statement is a brief description of the problem the system of interest is intended to solve. */
-            }
-            in item systemIdeaArchitecture : ArchitectureDescription {
-                doc
-                /* The system idea architecture is a description of the proposed system. */
-            }
-            in item functionalArchitecture : ArchitectureDescription {
-                doc
-                /* The functional architecture is a description of the functions and functional blocks of the solution system. */
-            }
-            in item logicalArchitecture : ArchitectureDescription {
-                doc
-                /* The logical architecture is a description of the technology-independent building blocks of the solution system. */
-            }
-            in item productArchitecture : ArchitectureDescription {
-                doc
-                /* The product architecture is a description of the concrete, physical or deployable building blocks of the solution system. */
-            }
-
-            first start then setupProject;
-            first [0..1]setupProject then [0..1]specifyBrownfieldSystem;
-            first [0..1]specifyBrownfieldSystem then [0..1]specifyProblemStatement;
-            first [0..1]specifyProblemStatement then [0..1]identifyStakeholders;
-            first [0..1]identifyStakeholders then [0..1]elaborateStakeholderNeeds;
-            first [0..1]elaborateStakeholderNeeds then [0..1]pitchSystemIdea;
-            first [0..1]pitchSystemIdea then [0..1]defineSystemSpecification;
-            first [0..1]defineSystemSpecification then [0..1]createFunctionalArchitecture;
-            first [0..1]createFunctionalArchitecture then [0..1]createLogicalArchitecture;
-            first [0..1]createLogicalArchitecture then [0..1]createProductArchitecture;
-            first [0..1]createProductArchitecture then [0..1]verifyAndValidateRequirements;
-            first [0..1]verifyAndValidateRequirements then done;
-
-            flow from specifyBrownfieldSystem.brownfieldContext to project.brownfieldContext;
-            flow from specifyBrownfieldSystem.brownfieldContextImpl to project.brownfieldContextImpl;
-            flow from specifyProblemStatement.problemStatement to project.problemStatement;
-            flow from identifyStakeholders.projectStakeholders to project.projectStakeholders;
-            flow from elaborateStakeholderNeeds.stakeholderNeeds to project.stakeholderNeeds;
-            flow from pitchSystemIdea.systemIdeaContext to project.systemIdeaContext;
-            flow from pitchSystemIdea.systemIdeaContextImpl to project.systemIdeaContextImpl;
-            flow from pitchSystemIdea.systemObjectives to project.systemObjectives;
-            flow from defineSystemSpecification.specificationContext to project.specificationContext;
-            flow from defineSystemSpecification.specificationContextImpl to project.specificationContextImpl;
-            flow from defineSystemSpecification.systemRequirementSpecification to project.systemRequirementSpecification;
-            flow from createFunctionalArchitecture.functionalContext to project.functionalContext;
-            flow from createFunctionalArchitecture.functionalContextImpl to project.functionalContextImpl;
-            flow from createLogicalArchitecture.logicalContext to project.logicalContext;
-            flow from createLogicalArchitecture.logicalContextImpl to project.logicalContextImpl;
-            flow from createLogicalArchitecture.functional2logical to project.functional2logical;
-            flow from createLogicalArchitecture.functionalImpl2logicalImpl to project.functionalImpl2logicalImpl;
-            flow from createProductArchitecture.productContext to project.productContext;
-            flow from createProductArchitecture.productContextImpl to project.productContextImpl;
-            flow from createProductArchitecture.logical2product to project.logical2product;
-            flow from createProductArchitecture.logicalImpl2productImpl to project.logicalImpl2productImpl;
-            flow from verifyAndValidateRequirements.verificationContext to project.verificationContext;
-
-            bind project.brownfieldContextImpl = specifyProblemStatement.brownfieldContextImpl;
-            bind project.brownfieldContextImpl = specifyBrownfieldSystem.brownfieldContextImpl;
-            bind project.problemStatement = identifyStakeholders.problemStatement;
-            bind project.problemStatement = elaborateStakeholderNeeds.problemStatement;
-            bind project.projectStakeholders = elaborateStakeholderNeeds.projectStakeholders;
-            bind project.problemStatement = pitchSystemIdea.problemStatement;
-            bind project.stakeholderNeeds = pitchSystemIdea.stakeholderNeeds;
-            bind project.systemIdeaContextImpl = defineSystemSpecification.systemIdeaContextImpl;
-            bind project.stakeholderNeeds = defineSystemSpecification.stakeholderNeeds;
-            bind project.systemObjectives = defineSystemSpecification.systemObjectives;
-            bind project.specificationContext = createFunctionalArchitecture.specificationContext;
-            bind project.specificationContextImpl = createLogicalArchitecture.specificationContextImpl;
-            bind project.functionalContext = createLogicalArchitecture.functionalContext;
-            bind project.functionalContextImpl = createLogicalArchitecture.functionalContextImpl;
-            bind project.specificationContextImpl = createProductArchitecture.specificationContextImpl;
-            bind project.functionalContextImpl = createProductArchitecture.functionalContextImpl;
-            bind project.logicalContext = createProductArchitecture.logicalContext;
-            bind project.logicalContextImpl = createProductArchitecture.logicalContextImpl;
-            bind project.systemRequirementSpecification = verifyAndValidateRequirements.systemRequirementSpecification;
-            bind project.productContextImpl = verifyAndValidateRequirements.productContextImpl;
-
-            action setupProject : SetupProject {
-                @StepStatus;
-                in attribute projectOwnerName = SYSMODDefaultProcess::projectOwnerName;
-                in attribute projectPurpose = SYSMODDefaultProcess::projectPurpose;
-            }
-            action specifyBrownfieldSystem : SpecifyBrownfieldSystem {
-                @StepStatus;
-                in item brownfieldArchitecture = SYSMODDefaultProcess::brownfieldArchitecture;
-            }
-            action specifyProblemStatement : SpecifyProblemStatement {
-                @StepStatus;
-                in part projectOwner = SYSMODDefaultProcess::project.projectOwner;
-                in attribute problemStatementText = SYSMODDefaultProcess::problemStatementText;
-            }
-            action identifyStakeholders : IdentifyStakeholders { @StepStatus; }
-            action elaborateStakeholderNeeds : ElaborateStakeholderNeeds { @StepStatus; }
-            action pitchSystemIdea : PitchSystemIdea {
-                @StepStatus;
-                in item systemIdeaArchitecture = SYSMODDefaultProcess::systemIdeaArchitecture;
-            }
-            action defineSystemSpecification : DefineSystemSpecification { @StepStatus; } 
-            action createFunctionalArchitecture : CreateFunctionalArchitecture {
-                @StepStatus;
-                in item functionalArchitecture = SYSMODDefaultProcess::functionalArchitecture;
-            }
-            action createLogicalArchitecture : CreateLogicalArchitecture {
-                @StepStatus;
-                in item logicalArchitecture = SYSMODDefaultProcess::logicalArchitecture;
-            }
-            action createProductArchitecture : CreateProductArchitecture {
-                @StepStatus;
-                in item productArchitecture = SYSMODDefaultProcess::productArchitecture;
-            }
-            action verifyAndValidateRequirements : VerifyAndValidateRequirements { @StepStatus; }
-        }
-
-        action def SetupProject { 
-            doc
-            /* Sets up a new SYSMOD project: assigns the name of the project owner and the purpose of the project. Refines the ISO 15288 Project Planning process. */
-            ref occurrence project :>> this : Project;
-
-            in attribute projectOwnerName : ScalarValues::String {
-                doc
-                /* The project owner is the stakeholder who is in charge of the project. */
-            }
-            in attribute projectPurpose : ScalarValues::String {
-                doc
-                /* The project purpose is a brief description of the purpose of the project. */
-            }
-
-            assign project.projectOwner.name := projectOwnerName;
-            assign project.purpose := projectPurpose;
-        }
-
-        action def SpecifyBrownfieldSystem {
-            doc
-            /* Specifies the existing (brownfield) system and its actors as black box context (brownfieldContext) and white box context (brownfieldContextImpl), based on a given description of the existing architecture. Optional for greenfield projects. Refines the ISO 15288 Business or Mission Analysis process. */
-            in item brownfieldArchitecture : ArchitectureDescription;
-            out part brownfieldContext : SystemContext;
-            out part brownfieldContextImpl : SystemContext;
-        }
-
-        action def SpecifyProblemStatement {
-            doc
-            /* Specifies the problem statement: a solution-free elevator pitch of the problem, with the brownfield system as subject and the project owner as stakeholder. Refines the ISO 15288 Business or Mission Analysis process. */
-            in part projectOwner : ExtendedStakeholder;
-            in attribute problemStatementText : ScalarValues::String {
-                doc
-                /* The problem statement is a brief description of the problem the system of interest is intended to solve. */
-            }
-            in part brownfieldContextImpl : SystemContext;
-            out concern problemStatement : ExtendedConcern;
-        }
-
-        action def IdentifyStakeholders {
-            doc
-            /* Identifies the stakeholders of the project based on the problem statement and assesses their risk, effort, and categories. Refines the ISO 15288 Business or Mission Analysis process (identification of the major stakeholders) and the Stakeholder Needs and Requirements Definition process. */
-            in concern problemStatement : ExtendedConcern;
-            out part projectStakeholders[*] : ExtendedStakeholder {
-                doc /* The stakeholders of the project are individuals and organizations that have an interest in the system. The list includes the project owner retrieved from the problemStatement.*/
-            }
-        }
-
-        action def ElaborateStakeholderNeeds {
-            doc
-            /* Elaborates the needs of the stakeholders at intent level, framed by the problem statement and traced to the stakeholders they come from. Refines the ISO 15288 Stakeholder Needs and Requirements Definition process. */
-            in concern problemStatement : ExtendedConcern;
-            in part projectStakeholders[*] : ExtendedStakeholder;
-            out concern stakeholderNeeds : ExtendedConcern;
-        }
-
-        action def PitchSystemIdea {
-            doc
-            /* Pitches the system idea: a conceptual, elevator-pitch-style outline of the new or changed system that answers the problem statement and the stakeholder needs, as black box (systemIdeaContext) and white box (systemIdeaContextImpl) context, and its measurable goals, the system objectives. Refines the ISO 15288 Business or Mission Analysis process. */
-            in item systemIdeaArchitecture : ArchitectureDescription;
-            in concern problemStatement : ExtendedConcern;
-            in concern stakeholderNeeds : ExtendedConcern;
-            out part systemIdeaContext : SystemContext;
-            out part systemIdeaContextImpl : SystemContext;
-            out concern systemObjectives : ExtendedConcern;
-        }
-
-        action def DefineSystemSpecification {
-            doc
-            /* Defines the system specification based on the system idea, the system objectives, and the stakeholder needs: the specification contexts, the system use cases, and the system requirements. Refines the ISO 15288 System Requirements Definition process. */
-            in part systemIdeaContextImpl : SystemContext;
-            in concern stakeholderNeeds : ExtendedConcern;
-            in concern systemObjectives : ExtendedConcern;
-            out part specificationContext : SystemContext;
-            out part specificationContextImpl : SystemContext;
-            out requirement systemRequirementSpecification : ExtendedRequirement;
-
-            action specifySpecificationArchitecture {
-                doc
-                /* Refines the system idea contexts into the black box and white box specification contexts. */
-                in part systemIdeaContextImpl : SystemContext = DefineSystemSpecification::systemIdeaContextImpl;
-                out part specificationContext : SystemContext = DefineSystemSpecification::specificationContext;
-                out part specificationContextImpl : SystemContext = DefineSystemSpecification::specificationContextImpl;
-            }
-            action identifyUseCases {
-                doc
-                /* Identifies the system use cases of the specification context that describe how the actors interact with the system. */
-                in part specificationContextImpl : SystemContext = DefineSystemSpecification::specificationContextImpl;
-                in concern stakeholderNeeds : ExtendedConcern = DefineSystemSpecification::stakeholderNeeds;
-                out use case systemUseCases[*] : SystemUseCase = DefineSystemSpecification::specificationContext.useCases;
-            }
-            action elaborateSystemRequirements {
-                doc
-                /* Elaborates the verifiable, solution-neutral system requirements that frame the stakeholder needs. */
-                in part specificationContextImpl : SystemContext = DefineSystemSpecification::specificationContextImpl;
-                in concern stakeholderNeeds : ExtendedConcern = DefineSystemSpecification::stakeholderNeeds;
-                in concern systemObjectives : ExtendedConcern = DefineSystemSpecification::systemObjectives;
-                out requirement systemRequirementSpecification : ExtendedRequirement = DefineSystemSpecification::systemRequirementSpecification;
-            }
-        }
-
-        action def CreateFunctionalArchitecture {
-            doc
-            /* Creates the optional functional architecture based on the black box specification context: the black box functional context and the white box functional context with the functional blocks, and the #refinement dependencies from the functional elements to the system requirements they refine. Refines the ISO 15288 System Architecture Definition process. */
-            in item functionalArchitecture : ArchitectureDescription;
-            in part specificationContext : SystemContext;
-            out part functionalContext[0..1] : SystemContext;
-            out part functionalContextImpl[0..1] : SystemContext;
-        }
-
-        action def CreateLogicalArchitecture {
-            doc
-            /* Creates the optional logical architecture based on the white box specification context and, if present, the white box functional context: the black box logical context and the white box logical context with the technology-independent building blocks, the #refinement dependencies from the logical elements to the system requirements they refine, and, if a functional architecture is present, the allocations functional2logical and functionalImpl2logicalImpl from the functional to the logical architecture. Refines the ISO 15288 System Architecture Definition process. */
-            in item logicalArchitecture : ArchitectureDescription;
-            in part specificationContextImpl : SystemContext;
-            in part functionalContext[0..1] : SystemContext;
-            in part functionalContextImpl[0..1] : SystemContext;
-            out part logicalContext[0..1] : SystemContext;
-            out part logicalContextImpl[0..1] : SystemContext;
-            out abstract allocation functional2logical[0..1];
-            out abstract allocation functionalImpl2logicalImpl[0..1];
-        }
-
-        action def CreateProductArchitecture {
-            doc
-            /* Creates the product architecture based on the white box specification context and, if present, the white box functional and logical contexts: the black box product context and the white box product context with the concrete, physical or deployable building blocks, and, if a logical architecture is present, the allocations logical2product and logicalImpl2productImpl from the logical to the product architecture. Refines the ISO 15288 System Architecture Definition process. */
-            in item productArchitecture : ArchitectureDescription;
-            in part specificationContextImpl : SystemContext;
-            in part functionalContextImpl[0..1] : SystemContext;
-            in part logicalContext[0..1] : SystemContext;
-            in part logicalContextImpl[0..1] : SystemContext;
-            out part productContext : SystemContext;
-            out part productContextImpl : SystemContext;
-            out abstract allocation logical2product[0..1];
-            out abstract allocation logicalImpl2productImpl[0..1];
-        }
-
-        action def VerifyAndValidateRequirements {
-            doc
-            /* Creates the verification context with the test systems, e.g., test benches or a wind tunnel, as additional actors, and its verification cases that verify the product system against the system requirements and validate it against the stakeholder needs and the problem statement. Refines the ISO 15288 Verification and Validation processes. */
-            in requirement systemRequirementSpecification : ExtendedRequirement;
-            in part productContextImpl : SystemContext;
-            out part verificationContext : SystemContext;
-        }
-
-        item def ArchitectureDescription {
-            doc
-            /* An informal description of a system architecture, given by a human or an AI assistant as input to a process step, for example, a text, sketch, or document of the existing system. */
-        }
-
-        //
-        // Refinement of the ISO 15288 processes by the SYSMOD processes
-        //
-        #refinement dependency SetupProject to ISO15288Processes::ProjectPlanning;
-        #refinement dependency SpecifyBrownfieldSystem to ISO15288Processes::BusinessOrMissionAnalysis;
-        #refinement dependency SpecifyProblemStatement to ISO15288Processes::BusinessOrMissionAnalysis;
-        #refinement dependency IdentifyStakeholders to ISO15288Processes::StakeholderNeedsAndRequirementsDefinition;
-        #refinement dependency IdentifyStakeholders to ISO15288Processes::BusinessOrMissionAnalysis;
-        #refinement dependency ElaborateStakeholderNeeds to ISO15288Processes::StakeholderNeedsAndRequirementsDefinition;
-        #refinement dependency PitchSystemIdea to ISO15288Processes::BusinessOrMissionAnalysis;
-        #refinement dependency DefineSystemSpecification to ISO15288Processes::SystemRequirementsDefinition;
-        #refinement dependency CreateFunctionalArchitecture to ISO15288Processes::SystemArchitectureDefinition;
-        #refinement dependency CreateLogicalArchitecture to ISO15288Processes::SystemArchitectureDefinition;
-        #refinement dependency CreateProductArchitecture to ISO15288Processes::SystemArchitectureDefinition;
-        #refinement dependency VerifyAndValidateRequirements to ISO15288Processes::Verification;
-        #refinement dependency VerifyAndValidateRequirements to ISO15288Processes::Validation;
-
-        //
-        // Additional Elements
-        //    
-        enum def StepStatusKind { open; inProgress; done; skipped; }
-        attribute def Percentage :> ScalarValues::Real {
-            assert constraint { that >= 0.0 and that <= 1.0 }
-        }
-        metadata def StepStatus {
-            attribute status : StepStatusKind default StepStatusKind::open;
-            attribute percentage : Percentage default = 0.0 as Percentage;
-            :> annotatedElement : SysML::ActionUsage;
-        }        
     }
 }

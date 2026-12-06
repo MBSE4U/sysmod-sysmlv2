@@ -1,0 +1,3 @@
+# Local copy of the SysML engine (tools/fetch-engine.mjs)
+vendor/
+# The standalone build dist/mbse-methodology-editor.html is versioned: it runs without a web server.

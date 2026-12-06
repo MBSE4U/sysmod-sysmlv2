@@ -6,6 +6,7 @@ on:
   push:
     paths:
       - "SYSMOD.sysml"
+      - "SYSMODMethodology.sysml"
       - "examples/**"
       - "scripts/generate_map_status.py"
       - "scripts/generate_views_doc.py"

@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1000" height="600" viewBox="0 0 1000 600" font-family="Segoe UI, Helvetica, Arial, sans-serif">
-  <!-- Rendering of DD::PRJ::useCaseView : SYSMODViews::AIUseCaseView (render asAIGenerated).
+  <!-- Rendering of DD::PRJ::useCaseView : SYSMODMethodology::ViewDefinitions::AIUseCaseView (render asAIGenerated).
        Exposed: DD_SPECIFICATION::UseCases::*, filtered by @SysML::UseCaseDefinition.
        Actor associations are derived from the use case triggers, motivations, and item flows;
        the use case definitions do not model actors explicitly. -->

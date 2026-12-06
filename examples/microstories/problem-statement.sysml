@@ -10,7 +10,7 @@ package MicroStory_ProblemStatement {
         }
         // The client has the problem and must agree with it.
         part logisticCompany : Acquirer :> projectStakeholders {
-            attribute :>> name = "Logistic Company";
+            attribute :>> name = "Hollowmere Logistics";
         }
 
         // Inherited from SYSMOD::Project: an ExtendedConcern with
@@ -24,10 +24,10 @@ package MicroStory_ProblemStatement {
             stakeholder :>> projectOwner = johnFinch;
         }
 
-        // Two views of the same statement. SYSMODViews defines them;
+        // Two views of the same statement. SYSMODMethodology defines them;
         // the project declares them and exposes its problem statement.
-        view problemStatementView : SYSMODViews::ProblemStatementView { expose problemStatement; }
-        view problemStatementAIView : SYSMODViews::ProblemStatementAIView { expose problemStatement; }
+        view problemStatementView : SYSMODMethodology::ViewDefinitions::ProblemStatementView { expose problemStatement; }
+        view problemStatementAIView : SYSMODMethodology::ViewDefinitions::ProblemStatementAIView { expose problemStatement; }
         // Both satisfy the ProblemSolutionViewpoint, which frames the concerns
         // ProblemSolutionPitch and MissionGoalsAndMeasures of the
         // ProductManager and the Acquirer.

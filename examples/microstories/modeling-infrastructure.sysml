@@ -8,13 +8,13 @@ package MicroStory_ModelingInfrastructure {
         part cad;
         part simulation;
         part engineers [12] { doc /* three of them know SysML v1 */ }
+        part methodology { doc /* SYSMOD, chosen for all model-based projects */ }
     }
 
     // What is missing: the MBSE environment builds on what is there
     part def MBSEEnvironment :> EngineeringEnvironment {
         part sysmlV2Tool { doc /* textual and graphical modeling, SysML v2 API */ }
         part modelRepository { doc /* versions, reviews, automatic checks */ }
-        part methodology { doc /* SYSMOD, tailored to Quite Remote Deliveries */ }
         part training { doc /* SysML v2 and SYSMOD for the whole team */ }
         part coaching { doc /* an experienced modeler during the first project */ }
 
@@ -28,8 +28,8 @@ package MicroStory_ModelingInfrastructure {
     // it serves every project of the organization, not only the drone.
     #project occurrence def 'MBSE Environment Project' {
         attribute :>> purpose = "Give every engineering project a working MBSE environment that is part of the company's digital thread.";
-        part lenaOrtiz :>> projectOwner {
-            attribute :>> name = "Lena Ortiz";
+        part rafaelOrtiz :>> projectOwner {
+            attribute :>> name = "Rafael Ortiz";
         }
         part :>> brownfieldContextImpl {
             part :>> soiImpl : EngineeringEnvironment;

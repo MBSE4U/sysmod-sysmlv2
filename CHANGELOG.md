@@ -1,8 +1,8 @@
 # Change Log
 
-## Unreleased (draft)
+## v5.1.8
 
-Two additions for projects with sub-projects and for architecture decisions: the sub-project contract and trade studies. The new step names follow the verb terminology of v5.1.8.
+Highlights: the SYSMOD methodology in one library (`SYSMODMethodology.sysml`) on the new MBSE methodology metamodel (`MBSEMethodology.sysml`) with the Digital Thread Flow Analysis (`DTFA.sysml`) and the MBSE Methodology editor; the sub-project contract and trade studies for projects with sub-projects and for architecture decisions; verification split into define and bind; and step names that follow a verb terminology.
 
 - SYSMOD methodology in one library: `SYSMODProcesses.sysml` is renamed to `SYSMODMethodology.sysml`, and its library package `SYSMODProcesses` to `SYSMODMethodology`. The views are part of it: the content of `SYSMODViews.sysml` (packages `Viewpoints` and `ViewDefinitions`, the renderings, and the `#viewedArtifact` dependencies) moved into `SYSMODMethodology`, and `SYSMODViews.sysml` is removed. References change from `SYSMODProcesses::` to `SYSMODMethodology::` and from `SYSMODViews::ViewDefinitions::` to `SYSMODMethodology::ViewDefinitions::`.
   - The part def `SYSMODMethodology` is renamed to `SYSMODMethodologyDef`, so that it does not hide its package for models that import `SYSMODMethodology::*`.
@@ -12,7 +12,7 @@ Two additions for projects with sub-projects and for architecture decisions: the
 
 - Delivery Drone example and MicroStory snippets: the client is named Hollowmere Logistics (`attribute :>> name`), as in the SYSMOD Season films and MicroStories; the stakeholder definition `LogisticCompany` keeps its name.
 - MicroStory snippet `the-project.sysml`: the project sets its `scope` (what the project covers and what it does not, e.g., no series production), as in the Delivery Drone example, whose scope now includes a flying prototype for a first test flight and excludes series production and running the delivery service.
-- Step status (`@StepStatus`) is recorded in the MBSE environment of a project, as in the Delivery Drone example: a usage of `SYSMODDefaultProcess` in the methodology of the environment whose `rootProduct` is the project redefines the steps and sets their status. Setting the status is no tailoring of the project's `defaultProcess`.
+- Step status (`@StepStatus`) is recorded in the MBSE environment of a project, as in the Delivery Drone example: in the methodology of the environment whose `rootProduct` is the project, the redefinition of `defaultProcess` (or another usage of `SYSMODDefaultProcess`) redefines the steps and sets their status. Setting the status is no tailoring of the project's `defaultProcess`.
   - `scripts/generate_map_status.py` reads the status there; it read only a redefinition of `defaultProcess` in the `#project` def, so the SYSMOD Map showed every step of the Delivery Drone project as open. It also read the literals of `StepStatusKind` wrongly (`enum` instead of `open`, `inProgress`, ...). `examples/views/sysmodMapStatus.json` is regenerated.
   - `defaultProcessAI`: new create step 10 records the status in the MBSE environment; check 8 says so and compares the recorded status with the status found; check 1 lists all nested steps with `StepStatus`, including those of `specifySystem`.
   - Delivery Drone example: the status of `defineSystemObjectives`, the nested steps of `specifySystem`, `integrateSubProjects`, and `specifyVerificationContext` is set, consistent with the doc of the status process, which no longer says that the project redefines the default process.
@@ -103,9 +103,6 @@ Two additions for projects with sub-projects and for architecture decisions: the
   - Delivery Drone project: types the `controlStation` building block by the handover definition `ControlStation`, declares `airChargingFlowDown` (`#original airCharging`, `#derive` the two handover requirements of the sub-project), integrates the sub-project's control station by binding the building block to `controlStationProject.controlStationProductContextImpl.controlStationImpl`, makes `deliveryDroneProductContextImpl` a variation with `@Rationale`, bound to the selected variant `convertibleDeliveryDroneProductContextImpl`, with the variants `convertibleDeliveryDroneProductContextImpl` and `dedicatedChargerProductContextImpl` (`DD_PRODUCT::DedicatedChargerProductContextImpl`), adds the reference features `convertibleDronesAlternative` and `dedicatedChargerDronesAlternative` and the trade study `chargingConceptStudy` that compares them, lets the verification context specialize the selected variant, and the views `specificationTreeView` and `tradeStudyView`. The Delivery Drone MBSE environment sets the status of the new steps.
   - New example renderings `specificationTreeView.svg` and `tradeStudyView.svg`.
 - `scripts/generate_views_doc.py`: recognizes `analysis` and `connection` usages, names Project features by their first word after the keywords (e.g., `requirement handoverRequirements`), and links a view usage that exposes a subsetting project feature (e.g., `chargingConceptStudy :> tradeStudies`) to the step that produces the subsetted Project feature. `SYSMODViews.md` and `sysmodMapStatus.json` are not regenerated, because the generators do not yet follow the file layout of the methodology metamodel.
-
-## v5.1.8
-
 - Split verification into define and bind, so that verification engineers enter the model while the system is specified and discuss the verification with the systems engineers in SysML instead of in a separate test language. Previously, all verification happened in the last step, after the product architecture.
   - The verification cases stay in the `verificationContext` (`verificationCases`); there is no separate Project feature for the verification cases of the specification. A verification case is the same case before and after the product architecture exists: its definition has the black-box specification system as subject, and its usage in the verification context binds the subject to the system under verification.
   - Define: new nested step `specifyVerificationCases` of `SpecifySystem`. It specifies the verification case definitions with objective (`verify`) and verdict (`PassIf`) against the black-box specification system and their usages in the verification context, and returns the updated `verificationContext` (new output of `SpecifySystem`, flowing to the project); the `VerificationEngineer` is a stakeholder of this step. `SYSMODDefaultProcess` therefore creates the verification cases before `modelFunctionalArchitecture`. `SpecifySystem` additionally refines the ISO 15288 Verification process (preparation for verification). Added `specifyVerificationCases` to the verb table (level specify).
@@ -148,9 +145,6 @@ Two additions for projects with sub-projects and for architecture decisions: the
 ## v5.1.7
 
 - Renamed the fictional drone company in the examples and MicroStory snippets from AmperDrones to Quite Remote Deliveries Ltd. (doc comments and the example views `projectView.svg` and `projectAIView.svg`; no identifiers changed).
-
-## v5.1.7
-
 - MicroStory snippets `the-project` and `problem-statement`: the project now declares the views `projectCoverView`, `projectCoverAIView`, `problemStatementView`, and `problemStatementAIView` itself, as the Delivery Drone example does since 5.1.6 (they are no longer inherited from `SYSMOD::Project`).
 - Fixed the double bullet ("- - ") of the black box/white box entry in the 5.1.6 change log.
 - Fixed a parser error in the `Percentage` constraint (#39): the assert constraint now refers to the attribute value with `that` instead of `self` (`that >= 0.0 and that <= 1.0`).

@@ -47,7 +47,7 @@ library package DTFA {
      *
      * The method is based on the EEE Check by Tim Weilkiens (oose) and Andreas Willert (Willert Software Tools).
      *
-     * Version v5.1.9
+     * Version v5.1.8
      *
      * Licensed under the Apache License, Version 2.0 (the "License");
      * you may not use this file except in compliance with the License.

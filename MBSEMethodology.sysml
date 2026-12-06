@@ -3,7 +3,7 @@ library package MBSEMethodology {
     /*
      * Definition of MBSE Methodology Concepts
      *
-     * Version v5.1.9
+     * Version v5.1.8
      *
      * The metamodel of an MBSE environment: the methodology with its processes and methods, the roles that
      * perform them, the tools that facilitate them, the products they need and produce, and the capabilities

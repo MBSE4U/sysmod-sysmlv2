@@ -503,8 +503,9 @@ package <DD_SPECIFICATION> DeliveryDroneSystemSpecification {
             doc
             /* Root of the delivery drone system requirements. Its subject is the white box
              * specification system, so that MaxPayloadMass can refer to its drones. */
-            subject deliveryDroneSystem; // : ;
+            subject deliveryDroneSystem;
             requirement maxPayloadMass : MaxPayloadMass {
+                // Workaround; will be fixed later
                 ref part subjDeliveryDrone : DeliveryDrone = (deliveryDroneSystem as DD_SPECIFICATION::DeliveryDroneSystemImpl).drones;
                 subject :>> deliveryDrone :> subjDeliveryDrone;
             }

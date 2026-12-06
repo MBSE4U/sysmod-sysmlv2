@@ -78,13 +78,17 @@ const KINDS = [
 ];
 
 const isRedefinition = symbol => (symbol.specializations || []).some(s => s.kind === "redefines");
+const redefinesModelFeature = symbol => (symbol.specializations || []).some(s => s.kind === "redefines" && s.targetId && !inLanguage(s.targetId));
 
 /** @param {{referenced?: boolean}} options referenced: the element is the value of a reference, so redefinitions count */
 export function elementClassOf(symbol, { referenced = false } = {}) {
     if (!symbol.types || !symbol.types.length) return null;
     const kind = KINDS.find(k => symbol.types.includes(k.type) && k.kinds.includes(symbol.kind));
     if (!kind) return null;
-    if (kind.environment && isRedefinition(symbol) && !referenced) return null;
+    // A redefinition of a language feature (e.g. "part :>> tools") is no element. A product that redefines a product of a
+    // library methodology is one, e.g. "item :>> systemRequirementsDescription { ... }" in an environment whose methodology
+    // is a SYSMODMethodologyDef: the environment's product, which can have an authoritative tool and model elements.
+    if (kind.environment && isRedefinition(symbol) && !referenced && !(kind.Class === Artifact && redefinesModelFeature(symbol))) return null;
     return kind.Class;
 }
 
@@ -305,7 +309,7 @@ export function buildDtfaModel(symbols, { documentOf = () => "", truncated = fal
         tool.ownedProductIds = refs(tool.id, "ownedProducts").map(id => (elementFor(id, Artifact) || { id }).id);
     }
     // ... or the ToolProductConnections, whose product end crosses Tool::ownedProducts,
-    // e.g. "connection :> toolProductConnections connect requirementsTool to sysmodProject.requirementSpecification;".
+    // e.g. "connection :> toolProductConnections connect requirementsTool to sysmodMethodology.systemRequirementsDescription;".
     for (const symbol of Object.values(symbols)) {
         if (symbol.kind !== "connectionUsage" || !(symbol.generalIds || []).includes(TOOL_PRODUCT)) continue;
         const tool = elementFor(endOf(symbol.id, 0), Tool);
@@ -336,10 +340,31 @@ export function buildDtfaModel(symbols, { documentOf = () => "", truncated = fal
         const list = slotsByBehavior.get(behaviorId);
         if (!list.some(x => x.slotId === slot.slotId && x.kind === slot.kind)) list.push(slot);
     };
+    // The symbols that redefine a feature. A connection end of a library behavior may reference a feature that a
+    // specialization redefines, e.g. SYSMODDefaultProcess::projectManager, which the defaultProcess of
+    // SYSMODMethodologyDef redefines: the engine then reports only the redefining feature, not the referenced one.
+    const redefiners = new Map();
+    for (const s of Object.values(symbols)) {
+        for (const sp of s.specializations || []) {
+            if (sp.kind !== "redefines" || !sp.targetId) continue;
+            if (!redefiners.has(sp.targetId)) redefiners.set(sp.targetId, []);
+            redefiners.get(sp.targetId).push(s);
+        }
+    }
+    /** The symbol of a referenced feature, or the feature that redefines it (preferably one of the given features). */
+    const symbolOf = (id, featureIds = []) => {
+        if (!id) return null;
+        if (get(id)) return get(id);
+        // Not for the features of the languages, e.g. MethodologyBehavior::primaryPerformer: many features redefine them.
+        if (inLanguage(id)) return null;
+        const candidates = redefiners.get(id) || [];
+        return candidates.find(s => featureIds.includes(s.id)) || candidates[0] || null;
+    };
     for (const symbol of Object.values(symbols)) {
         // Behaviors, methodologies and environments may declare the performers and tools of behaviors.
         if (!(symbol.types || []).some(t => SLOT_OWNERS.includes(t))) continue;
-        for (const featureId of [...(symbol.childIds || []), ...(symbol.inheritedIds || [])]) {
+        const featureIds = [...(symbol.childIds || []), ...(symbol.inheritedIds || [])];
+        for (const featureId of featureIds) {
             const feature = get(featureId);
             if (!feature) continue;
             const generalIds = feature.generalIds || [];
@@ -350,8 +375,8 @@ export function buildDtfaModel(symbols, { documentOf = () => "", truncated = fal
             if (feature.kind === "connectionUsage" && connection && !generalIds.includes(RULE)) {
                 // "connect <performer or tool> to <behavior>": the ends in the order of the connection definition.
                 const ends = [endOf(feature.id, 0), endOf(feature.id, 1)].filter(Boolean);
-                const behaviorEnd = ends.find(isBehavior) || ends[1], slotEnd = ends.find(e => e !== behaviorEnd && get(e));
-                if (behaviorEnd && slotEnd) addSlot(behaviorEnd, slotOf(get(slotEnd), connection[1]));
+                const behaviorEnd = ends.find(isBehavior) || ends[1], slotEnd = ends.find(e => e !== behaviorEnd && symbolOf(e, featureIds));
+                if (behaviorEnd && slotEnd) addSlot(behaviorEnd, slotOf(symbolOf(slotEnd, featureIds), connection[1]));
                 // A performer feature of the enclosing behavior itself, e.g. "connect primaryPerformer to step".
                 const own = ends.find(e => e !== behaviorEnd && ENCLOSING_PERFORMERS[e]);
                 if (behaviorEnd && !slotEnd && own) addSlot(behaviorEnd, { slotId: `${symbol.id}::${own.split("::").pop()}`, kind: connection[1], typeIds: [], valueIds: [], ofEnclosing: ENCLOSING_PERFORMERS[own] });
@@ -359,7 +384,7 @@ export function buildDtfaModel(symbols, { documentOf = () => "", truncated = fal
             // "connection :> productOwnership connect owner to step.product": the owner of a product of a step.
             if (feature.kind === "connectionUsage" && generalIds.includes(OWNERSHIP)) {
                 const ends = (feature.childIds || []).map(get).filter(Boolean);
-                const owner = ends[0] && ends[0].referencedId && get(ends[0].referencedId);
+                const owner = ends[0] && symbolOf(ends[0].referencedId, featureIds);
                 const chained = ends[1] && (ends[1].specializations || []).find(sp => sp.kind === "subsets" && sp.chain && sp.chain.length >= 2);
                 if (owner && chained && !model.ownerships.some(o => o.id === feature.id)) model.ownerships.push({ id: feature.id, behaviorId: chained.chain[chained.chain.length - 2], paramId: chained.chain[chained.chain.length - 1], slot: slotOf(owner, "owner") });
             }

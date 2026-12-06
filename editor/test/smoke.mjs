@@ -380,7 +380,7 @@ check("SYSMOD Delivery Drone example: its MBSE environment and the SYSMOD steps 
     assert.ok(architect.doc || architect.inheritedDoc, "systemArchitect has an own or an inherited doc");
     const tree = drone.model.methodologyTree(environment.id);
     const performed = tree.filter(n => drone.model.performersOf(n.element, environment.id).some(r => r.id === architect.id));
-    assert.deepEqual(performed.map(n => n.element.name).filter(n => n !== "SYSMODDefaultProcess"),
+    assert.deepEqual(performed.map(n => n.element.name).filter(n => n !== "defaultProcess"),
         ["modelBrownfieldSystem", "describeSystemIdea", "defineSystemObjectives", "specifySystem", "modelSolutionArchitecture", "modelSubProject",
             "integrateSubProjects", "specifyVerificationContext", "specifyTradeStudy"],
         "systemArchitect performs the steps that SYSMOD assigns to SystemArchitect (anonymous responsibleFor and supports connections)");
@@ -443,7 +443,7 @@ check("overview for management: stages, sub-projects, on demand, who does what, 
     const names = ["Project", "ControlStationProject", "ControlStationHandover", "DomainLibrary", "Stakeholders", "Idea", "Specification",
         "BrownfieldArchitecture", "FunctionalArchitecture", "LogicalArchitecture", "ProductArchitecture"];
     const drone = load(names.map(n => ({ name: `DeliveryDroneSystem${n}.sysml`, content: read(`examples/DeliveryDroneSystem${n}.sysml`) })));
-    const process = overviewCandidates(drone.model).find(p => p.name === "SYSMODDefaultProcess");
+    const process = overviewCandidates(drone.model).find(p => p.name === "defaultProcess");
     assert.ok(process, "the SYSMOD process of the drone environment");
     const o = buildOverview(drone.model, process);
     assert.ok(o.environmentId, "performed in the drone environment");
@@ -507,7 +507,7 @@ check("a list of performers with qualified names is read (the engine gives no va
     docs[0].content = docs[0].content.replace("action :>> describeSystemIdea {",
         `action :>> describeSystemIdea { :>> additionalPerformers = (${env}::systemArchitect, ${env}::projectManager);`);
     const drone = load(docs);
-    const method = drone.model.get(`${env}::sysmodMethodology::SYSMODDefaultProcess::describeSystemIdea`);
+    const method = drone.model.get(`${env}::sysmodMethodology::defaultProcess::describeSystemIdea`);
     assert.ok(method, "the redefined step");
     assert.deepEqual(drone.model.performersOf(method, env, ["additional"]).map(r => r.name).sort(), ["projectManager", "systemArchitect"]);
 });
@@ -530,16 +530,16 @@ check("organization units (simplified OSM): hierarchy, kind, assigned roles, rep
     assert.deepEqual(drone.model.unitsOfRole(`${env}::projectManager`, env).map(u => u.name), ["projectOffice"]);
 });
 
-check("tools: the authoritative tool of a project product (ToolProductConnection) in the Delivery Drone environment", () => {
+check("tools: the authoritative tool of a methodology product (ToolProductConnection) in the Delivery Drone environment", () => {
     const names = ["Project", "ControlStationProject", "ControlStationHandover", "DomainLibrary", "Stakeholders", "Idea", "Specification",
         "BrownfieldArchitecture", "FunctionalArchitecture", "LogicalArchitecture", "ProductArchitecture"];
     const drone = load(names.map(n => ({ name: `DeliveryDroneSystem${n}.sysml`, content: read(`examples/DeliveryDroneSystem${n}.sysml`) })));
     assert.deepEqual(errorsOf(drone).filter(e => /requirementsTool|ownedProducts|toolProductConnections/.test(e)), []);
     const env = "DeliveryDrone::'Delivery Drone MBSE Environment'";
     const tool = drone.model.get(`${env}::requirementsTool`);
-    const specId = "DeliveryDrone::'Delivery Drone Project'::deliveryDroneSystemRequirementsSpecification";
-    assert.deepEqual(tool.ownedProductIds, [specId]);
-    assert.deepEqual(drone.model.authoritativeToolsOf({ id: specId }, env).map(t => t.name), ["requirementsTool"]);
+    const spec = drone.model.get(`${env}::sysmodMethodology::systemRequirementsDescription`);
+    assert.deepEqual(tool.ownedProductIds, [spec.id]);
+    assert.deepEqual(drone.model.authoritativeToolsOf(spec, env).map(t => t.name), ["requirementsTool"]);
 });
 
 check("specializations: a role inherits the doc and the responsibilities of its general role", () => {

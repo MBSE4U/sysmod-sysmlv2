@@ -129,11 +129,11 @@ package <DD> DeliveryDrone {
             //
             // Process Status
             //
-            action SYSMODDefaultProcess : SYSMODMethodology::SYSMODDefaultProcess :> processes {
+            action :>> defaultProcess {
                 doc
                 /* The status of the SYSMOD steps in the Delivery Drone project (the rootProduct of this
-                * environment). This usage of SYSMODDefaultProcess redefines the steps and sets their
-                * @StepStatus; the project's defaultProcess stays untailored. The SYSMOD Map reads it with
+                * environment). The redefinition of the defaultProcess of SYSMODMethodologyDef redefines the
+                * steps and sets their @StepStatus; the defaultProcess of the project stays untailored. The SYSMOD Map reads it with
                 * scripts/generate_map_status.py. The charging concept trade study is done, the control
                 * station sub-project is modeled and its product architecture integrated. Verification has
                 * only started: MaxPayloadTest is the first verification case of the verification context;

@@ -9,13 +9,14 @@ Sources:
                       the literals of StepStatusKind, and the defaults of the StepStatus metadata
   examples/*.sysml    the #project occurrence defs and the MBSE environments that develop them. The status of
                       the steps of a project is recorded in the MBSE environment whose rootProduct is the
-                      project: in a usage of SYSMODDefaultProcess in the methodology of the environment, which
-                      redefines the steps (with SYSMODMethodology::* imported). Setting the status is no
-                      tailoring of the project's defaultProcess:
+                      project: in the methodology of the environment, a redefinition of the defaultProcess of
+                      SYSMODMethodologyDef or another usage of SYSMODDefaultProcess, which redefines the steps
+                      (with SYSMODMethodology::* imported). Setting the status is no tailoring of the project's
+                      defaultProcess:
 
                         occurrence def DeliveryDroneEnvironment :> MBSEMethodology::MBSEEnvironment {
-                            part sysmodMethodology :>> methodology {
-                                action SYSMODDefaultProcess : SYSMODMethodology::SYSMODDefaultProcess :> processes {
+                            part sysmodMethodology :>> methodology : SYSMODMethodologyDef {
+                                action :>> defaultProcess {
                                     action :>> describeSystemIdea { @StepStatus { status = StepStatusKind::done; percentage = 1.0 as Percentage; } }
                                 }
                             }
@@ -127,7 +128,9 @@ def assignment(element):
 
 def status_process(project_name, environments):
     """The usage of SYSMODDefaultProcess that records the step status of a project: in the methodology of the MBSE
-    environment whose rootProduct is the project ('occurrence sysmodProject : 'Delivery Drone Project' :>> rootProduct')."""
+    environment whose rootProduct is the project ('occurrence sysmodProject : 'Delivery Drone Project' :>> rootProduct'),
+    a redefinition of the defaultProcess of SYSMODMethodologyDef ('action :>> defaultProcess') or another action
+    typed by SYSMODDefaultProcess."""
     for environment in environments:
         roots = [c for c in environment.children if c.words[:1] == ["occurrence"] and ":>>" in c.words
                  and c.words[c.words.index(":>>") + 1:c.words.index(":>>") + 2] == ["rootProduct"]]
@@ -136,7 +139,9 @@ def status_process(project_name, environments):
         for methodology in (c for c in environment.children if c.words[:1] == ["part"] and ":>>" in c.words
                             and c.words[c.words.index(":>>") + 1:c.words.index(":>>") + 2] == ["methodology"]):
             for process in methodology.children:
-                if process.words[:1] == ["action"] and short(typed_by(process) or "") == "SYSMODDefaultProcess":
+                if process.words[:1] != ["action"]:
+                    continue
+                if process.words[1:3] == [":>>", "defaultProcess"] or short(typed_by(process) or "") == "SYSMODDefaultProcess":
                     return process
     return None
 

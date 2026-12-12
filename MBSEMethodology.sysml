@@ -387,14 +387,55 @@ library package MBSEMethodology {
     }
 
     // ------------------------------------------------------------
+    // Relationships to SPEM 2.0 and OMG OSM
+    // ------------------------------------------------------------
+    // Where the concepts correspond to the Software & Systems Process Engineering Metamodel (OMG SPEM 2.0) and the
+    // Organization Structure Metamodel (OMG OSM, bmi/06-11-02). The general view mbseMethodologyView shows them as notes.
+
+    comment spemMethodology about Methodology
+        /* SPEM 2.0: corresponds to a method library with its method content (task, role, work product and tool
+         * definitions) and its processes.
+         */
+    comment spemMethod about MethodologyBehavior, Method
+        /* SPEM 2.0: MethodologyBehavior corresponds to a work definition, Method to a task definition. */
+    comment spemProcess about Process
+        /* SPEM 2.0: corresponds to a process or an activity; its submethods and subprocesses form the breakdown
+         * structure (task uses and nested activities).
+         */
+    comment spemRole about Role, ResponsibleForConnection, SupportsConnection, ProductOwnershipConnection
+        /* SPEM 2.0: Role corresponds to a role definition. ResponsibleForConnection and SupportsConnection correspond to
+         * the default task definition performer of kind primary and additional, ProductOwnershipConnection to the
+         * default responsibility assignment of a work product to a role.
+         */
+    comment spemTool about Tool, FacilitatesConnection, ToolProductConnection
+        /* SPEM 2.0: Tool corresponds to a tool definition: the tools a method uses (FacilitatesConnection) and the work
+         * products a tool manages (ToolProductConnection, Tool::ownedProducts).
+         */
+    comment spemProduct about Product
+        /* SPEM 2.0: corresponds to a work product definition (artifact, deliverable or outcome). The inputs and outputs
+         * of a methodology behavior correspond to the task definition parameters with direction in and out.
+         */
+    comment spemCapability about Capability, MBSEEnvironment
+        /* SPEM 2.0: no counterpart; Capability is not a capability pattern of SPEM (a reusable process fragment). The
+         * MBSE environment with its analyses has no SPEM counterpart either.
+         */
+    comment osmOrgUnit about OrgUnit, OrgUnitKind
+        /* OMG OSM, simplified: OrgUnit corresponds to an OSM OrgUnit, kind businessFunction to a BusinessFunction, kind
+         * company or externalPartner to a LegalEntity. subUnits form the OrgUnit hierarchy, reportsTo is an
+         * OrgRelationship of type reports-to, and assignedRoles stand for the OrgPositions of the unit and the
+         * OrgAssignments of persons to them.
+         */
+
+    // ------------------------------------------------------------
     // Views
     // ------------------------------------------------------------
     view mbseMethodologyView : StandardViewDefinitions::GeneralView {
         doc /* The concepts of the MBSE methodology and their relationships as general view: the definitions of the
              * library with their features, the composite and reference features between them, the specializations,
-             * and the connection definitions. A rendering is doc/MBSEMethodologyView.svg.
+             * and the connection definitions, with notes on their relationships to SPEM 2.0 and OMG OSM (the comments
+             * spem... and osm...). A rendering is doc/MBSEMethodologyView.svg.
              */
         expose MBSEMethodology::*;
-        filter @SysML::Definition;
+        filter @SysML::Definition or @SysML::Comment;
     }
 }

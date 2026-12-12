@@ -1,5 +1,9 @@
 # Change Log
 
+## Unreleased
+
+- `MBSEMethodology.sysml`: new general view `mbseMethodologyView` (`StandardViewDefinitions::GeneralView`) that exposes the definitions of the library with their relationships; its rendering in SysML v2 graphical notation is `doc/MBSEMethodologyView.svg` (shown in `README.md`).
+
 ## v5.1.8
 
 Highlights: the SYSMOD methodology in one library (`SYSMODMethodology.sysml`) on the new MBSE methodology metamodel (`MBSEMethodology.sysml`) with the Digital Thread Flow Analysis (`DTFA.sysml`) and the MBSE Methodology editor; the sub-project contract and trade studies for projects with sub-projects and for architecture decisions; verification split into define and bind; and step names that follow a verb terminology.

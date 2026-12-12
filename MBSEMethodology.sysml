@@ -385,4 +385,16 @@ library package MBSEMethodology {
             doc /* The product whose master data the tool holds. */
         }
     }
+
+    // ------------------------------------------------------------
+    // Views
+    // ------------------------------------------------------------
+    view mbseMethodologyView : StandardViewDefinitions::GeneralView {
+        doc /* The concepts of the MBSE methodology and their relationships as general view: the definitions of the
+             * library with their features, the composite and reference features between them, the specializations,
+             * and the connection definitions. A rendering is doc/MBSEMethodologyView.svg.
+             */
+        expose MBSEMethodology::*;
+        filter @SysML::Definition;
+    }
 }

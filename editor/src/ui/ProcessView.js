@@ -14,8 +14,11 @@
 //
 // - without a selected process, the view follows the document selected in the Documents or Libraries panel: the flow of
 //   its only process, otherwise an overview of all its processes and methods
+// - editing (a process of the user's documents, or of a library while the libraries are edited): + Step adds a step
+//   with its role, tool and place in the order; → Connect, then a click on a step (or the start) and on the next step
+//   (or the end) adds a succession "first a then b;"; a click on a succession selects it, Remove (or Del) removes it
 //
-// Events: "select" { id, open }, "view" { view }
+// Events: "select" { id, open }, "view" { view }, "command" { command, id, args }
 
 import { Process, Method, MBSEEnvironment } from "../dtfa/model.js";
 import { subProjectSpan } from "../dtfa/overview.js";
@@ -58,14 +61,29 @@ export class ProcessView extends EventTarget {
             this.fitPending = true;
             const model = this.state.model;
             // A process without steps has no flow: select it in the overview of its document.
-            if (!model.subBehaviors(model.get(value)).length) this.lastSelectedId = value;
+            if (!model.subBehaviors(model.get(value)).length && !this.flowable(model.get(value))) this.lastSelectedId = value;
             this.dispatchEvent(new CustomEvent("select", { detail: { id: value } }));
         });
     }
 
-    /** The behaviors with steps that the view can show. */
+    /** The behaviors with steps that the view can show, and the processes that can get steps. */
     processes(model) {
-        return [...model.elements.values()].filter(e => isBehavior(e) && model.subBehaviors(e).length);
+        return [...model.elements.values()].filter(e => isBehavior(e) && (model.subBehaviors(e).length || this.flowable(e)));
+    }
+
+    /** A process without steps yet that can be edited: its flow is shown, so that steps can be added. */
+    flowable(behavior) {
+        return behavior instanceof Process && this.editableBehavior(behavior);
+    }
+
+    /** Whether the process can be edited here: of the user's documents, or of a library while the libraries are edited. */
+    editableBehavior(behavior) {
+        const state = this.state || {};
+        return !!behavior && state.editable !== false && !behavior.external && (!behavior.library || !!state.libraryEditing);
+    }
+
+    command(command, id, args = {}) {
+        this.dispatchEvent(new CustomEvent("command", { detail: { command, id, args } }));
     }
 
     /** The top-level processes and methods of a document (not owned by another process or method). */
@@ -97,7 +115,7 @@ export class ProcessView extends EventTarget {
         const current = model.get(this.processId);
         // A step of the shown process keeps the process; a process with steps is shown itself.
         if (isBehavior(selected) && isBehavior(current) && model.subBehaviors(current).includes(selected)) process = current;
-        else if (isBehavior(selected) && model.subBehaviors(selected).length) process = selected;
+        else if (isBehavior(selected) && (model.subBehaviors(selected).length || this.flowable(selected))) process = selected;
         else if (isBehavior(selected) && model.get(selected.ownerId) && isBehavior(model.get(selected.ownerId))) process = model.get(selected.ownerId);
         else if (isBehavior(selected)) process = candidates.find(p => model.subBehaviors(p).includes(selected)) || null;
         // A process without steps: the overview of its document.
@@ -118,7 +136,7 @@ export class ProcessView extends EventTarget {
             return;
         }
         this.overview = null;
-        if (process.id !== this.processId) { this.processId = process.id; this.fitPending = true; }
+        if (process.id !== this.processId) { this.processId = process.id; this.fitPending = true; this.connectFrom = null; this.selectedSuccession = null; }
         this.render(process, selected);
     }
 
@@ -150,14 +168,15 @@ export class ProcessView extends EventTarget {
         }
         const card = p => {
             const steps = model.subBehaviors(p).length;
+            const flow = steps || this.flowable(p) ? 1 : 0;
             const environmentId = this.environmentOf(p);
             this.processLane = "";
             const lane = this.laneOf(p, environmentId);
             const performer = lane.key ? lane.label : "";
             const types = p.typeIds.slice(0, 1).map(t => (model.generals[t] && model.generals[t].name) || model.nameOf(t, t.split("::").pop()));
             const doc = p.doc || (p.inheritedDoc ? p.inheritedDoc.text : "");
-            return `<button type="button" class="pd-card${steps ? " has-steps" : ""}${selected && selected.id === p.id ? " selected" : ""}" data-open="${escapeHtml(p.id)}" data-nested="${steps}"
-                    title="${escapeHtml([`${p.kindLabel} ${p.name}${types.length ? ` : ${types[0]}` : ""}`, doc, steps ? "click to show the flow" : "click to open the form"].filter(Boolean).join("\n"))}">
+            return `<button type="button" class="pd-card${steps ? " has-steps" : ""}${selected && selected.id === p.id ? " selected" : ""}" data-open="${escapeHtml(p.id)}" data-nested="${flow}"
+                    title="${escapeHtml([`${p.kindLabel} ${p.name}${types.length ? ` : ${types[0]}` : ""}`, doc, flow ? "click to show the flow" : "click to open the form"].filter(Boolean).join("\n"))}">
                 <span class="pd-card-kind">${escapeHtml(p.kindLabel)}${p.isDefinition ? " definition" : ""}</span>
                 <span class="pd-card-name">${steps ? "▸ " : ""}${escapeHtml(p.name)}</span>
                 <span class="pd-card-meta">${[steps ? `${steps} steps` : "no steps", performer, types.length ? `: ${types[0]}` : ""].filter(Boolean).map(escapeHtml).join(" · ")}</span>
@@ -251,7 +270,9 @@ export class ProcessView extends EventTarget {
         const ordered = steps.filter(s => rank.has(s.id));
         const free = steps.filter(s => !rank.has(s.id));
         const maxStep = Math.max(0, ...ordered.map(s => rank.get(s.id)));
-        const doneRank = successions.some(s => s.targetId === "done") ? Math.max(maxStep + 1, rank.get("done") || 0) : null;
+        const editable = this.editableBehavior(process);
+        // While editing, the end is shown also without a succession to it, so that a step can be connected to it.
+        const doneRank = successions.some(s => s.targetId === "done") ? Math.max(maxStep + 1, rank.get("done") || 0) : editable ? maxStep + 1 : null;
         free.forEach((s, i) => rank.set(s.id, (doneRank ?? maxStep) + 1 + (successions.length ? 0 : i)));
 
         // Lanes: the responsible performers, in the order of the first step.
@@ -330,13 +351,18 @@ export class ProcessView extends EventTarget {
             const d = y2 > y1
                 ? `M${x1},${y1} C${x1},${y1 + ROW_GAP} ${x2},${y2 - ROW_GAP} ${x2},${y2}`
                 : `M${a.x + a.w},${a.y + a.h / 2} C${a.x + a.w + 60},${a.y + a.h / 2} ${b.x + b.w + 60},${b.y + b.h / 2} ${b.x + b.w},${b.y + b.h / 2}`;
-            parts.push(`<path class="pd-edge" d="${d}" marker-end="url(#pd-arrow)"><title>${escapeHtml(`${model.nameOf(s.sourceId, s.sourceId)} → ${model.nameOf(s.targetId, s.targetId)}`)}</title></path>`);
+            const key = `${s.sourceId}|${s.targetId}`;
+            const title = `${model.nameOf(s.sourceId, s.sourceId)} → ${model.nameOf(s.targetId, s.targetId)}${editable ? (s.local ? " · click to select" : " · inherited") : ""}`;
+            const chosen = this.selectedSuccession === key;
+            parts.push(`<g class="pd-succession${chosen ? " selected" : ""}" ${editable ? `data-succession="${escapeHtml(key)}"` : ""}>
+                ${editable ? `<path class="pd-edge-hit" d="${d}"/>` : ""}<path class="pd-edge" d="${d}" marker-end="url(#pd-arrow)"/><title>${escapeHtml(title)}</title></g>`);
         }
         const start = pos.get("start");
-        parts.push(`<circle class="pd-start" cx="${start.x + END_R}" cy="${start.y + END_R}" r="${END_R}"><title>start</title></circle>`);
+        const from = this.connectFrom;
+        parts.push(`<g class="pd-terminal${from === "start" ? " connecting" : ""}" data-node="start"><circle class="pd-start" cx="${start.x + END_R}" cy="${start.y + END_R}" r="${END_R}"/><title>start</title></g>`);
         if (pos.has("done")) {
             const done = pos.get("done");
-            parts.push(`<circle class="pd-done-ring" cx="${done.x + END_R}" cy="${done.y + END_R}" r="${END_R}"/><circle class="pd-done" cx="${done.x + END_R}" cy="${done.y + END_R}" r="${END_R - 5}"><title>done</title></circle>`);
+            parts.push(`<g class="pd-terminal" data-node="done"><circle class="pd-done-ring" cx="${done.x + END_R}" cy="${done.y + END_R}" r="${END_R}"/><circle class="pd-done" cx="${done.x + END_R}" cy="${done.y + END_R}" r="${END_R - 5}"/><title>done</title></g>`);
         }
         for (const s of steps) {
             const p = pos.get(s.id);
@@ -352,7 +378,7 @@ export class ProcessView extends EventTarget {
                 nested ? `${nested} steps: click to show them` : "click to open the form", inherited ? "inherited" : ""].filter(Boolean).join("\n");
             const productLine = withProducts && outputs.length ? `→ ${outputs.join(", ")}` : "";
             const nameY = p.y + (withProducts ? (second ? 18 : (productLine ? 24 : 35)) : (second ? 19 : 27));
-            parts.push(`<g class="ed-node method${s instanceof Process ? " process" : ""}${inherited ? " inherited" : ""}${selected && selected.id === s.id ? " selected" : ""}" data-open="${escapeHtml(s.id)}" data-nested="${nested}" tabindex="0">
+            parts.push(`<g class="ed-node method${s instanceof Process ? " process" : ""}${inherited ? " inherited" : ""}${selected && selected.id === s.id ? " selected" : ""}${from === s.id ? " connecting" : ""}" data-open="${escapeHtml(s.id)}" data-node="${escapeHtml(s.id)}" data-nested="${nested}" tabindex="0">
                 <rect x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" rx="8"/>
                 <text x="${p.x + 10}" y="${nameY}" class="pd-name">${escapeHtml(fit((nested ? "▸ " : "") + s.name, p.w - 20, "600 13px system-ui, sans-serif"))}</text>
                 ${second ? `<text x="${p.x + 10}" y="${withProducts ? p.y + 34 : p.y + 36}" class="pd-meta">${escapeHtml(fit(second, p.w - 20, "11px system-ui, sans-serif"))}</text>` : ""}
@@ -369,8 +395,14 @@ export class ProcessView extends EventTarget {
                 <label class="dg-field">Process <select class="pd-select">${options}</select></label>
                 ${path.length ? `<span class="pd-path">${path.map(e => `<button type="button" class="fv-link" data-up="${escapeHtml(e.id)}">${escapeHtml(e.name)}</button>`).join(" › ")} › <strong>${escapeHtml(process.name)}</strong></span>` : ""}
                 <button type="button" class="fv-link" data-form="${escapeHtml(process.id)}">Open form</button>
+                ${editable ? `<span class="pd-edit">
+                    <button type="button" data-edit="step" title="Add a step: a method of the process with its role, tool and place in the order">+ Step</button>
+                    <button type="button" data-edit="connect" class="${from ? "active" : ""}" aria-pressed="${from ? "true" : "false"}" title="Add a succession: click a step (or the start), then the next step (or the end)">→ Connect</button>
+                    ${this.selectedSuccession ? `<button type="button" data-edit="remove" title="Remove the selected succession (Del)">Remove succession</button>` : ""}
+                </span>` : ""}
                 ${steps.some(s => (s.outputFeatures || []).length) ? `<label class="dg-check"><input type="checkbox" class="pd-products"${this.showProducts !== false ? " checked" : ""}> Products</label>` : ""}
-                <span class="dg-status">${steps.length} steps · ${successions.length} successions${environmentId ? ` · in ${escapeHtml(model.nameOf(environmentId))}` : ""}</span>
+                <span class="dg-status">${from ? (from === true ? "Click the step (or the start) that comes first" : `${escapeHtml(model.nameOf(from, from))} then … click the next step (or the end) · Esc cancels`)
+                    : `${steps.length} steps · ${successions.length} successions${environmentId ? ` · in ${escapeHtml(model.nameOf(environmentId))}` : ""}`}</span>
                 <span class="dg-spacer"></span>
                 <span class="dg-zoom">
                     <button type="button" data-zoom="out" title="Zoom out" aria-label="Zoom out">−</button>
@@ -379,7 +411,7 @@ export class ProcessView extends EventTarget {
                 </span>
             </div>
             <div class="dg-canvas">
-                <svg class="dg-svg pd-svg" role="application" aria-label="Flow of the process ${escapeHtml(process.name)}">
+                <svg class="dg-svg pd-svg${from ? " connecting" : ""}" role="application" tabindex="0" aria-label="Flow of the process ${escapeHtml(process.name)}">
                     <defs><marker id="pd-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="pd-arrowhead"/></marker></defs>
                     <g class="dg-viewport">${parts.join("")}</g>
                 </svg>
@@ -394,6 +426,7 @@ export class ProcessView extends EventTarget {
                 </div>
             </div>`;
         this.wire(process);
+        if (!steps.length && editable) this.root.querySelector(".dg-legend").insertAdjacentHTML("afterbegin", "<span><strong>No steps yet: + Step adds the first one.</strong></span>");
     }
 
     wire(process) {
@@ -424,6 +457,13 @@ export class ProcessView extends EventTarget {
         toolbar.addEventListener("click", e => {
             const zoom = e.target.closest("[data-zoom]");
             if (zoom) { if (zoom.dataset.zoom === "fit") fitAll(); else zoomBy(zoom.dataset.zoom === "in" ? 1.25 : 0.8); return; }
+            const edit = e.target.closest("[data-edit]");
+            if (edit) {
+                if (edit.dataset.edit === "step") this.command("addProcessStep", process.id);
+                else if (edit.dataset.edit === "connect") { this.connectFrom = this.connectFrom ? null : true; this.selectedSuccession = null; this.render(process, this.state.model.get(this.state.selectedId)); }
+                else if (edit.dataset.edit === "remove") this.removeSelected(process);
+                return;
+            }
             const up = e.target.closest("[data-up]");
             if (up) { this.dispatchEvent(new CustomEvent("select", { detail: { id: up.dataset.up } })); return; }
             const form = e.target.closest("[data-form]");
@@ -471,14 +511,39 @@ export class ProcessView extends EventTarget {
                 this.dispatchEvent(new CustomEvent("view", { detail: { view: "form" } }));
             }
         };
+        const rerender = () => this.render(process, this.state.model.get(this.state.selectedId));
         svg.addEventListener("click", e => {
             if (dragged) { dragged = false; return; }
+            // Connecting: the first click chooses the step that comes first, the second one the step that follows.
+            if (this.connectFrom) {
+                const node = e.target.closest("[data-node]");
+                if (!node) return;
+                const id = node.dataset.node;
+                if (this.connectFrom === true) { if (id !== "done") { this.connectFrom = id; rerender(); } return; }
+                if (id === "start" || id === this.connectFrom) return;
+                const sourceId = this.connectFrom;
+                this.connectFrom = null;
+                this.command("addSuccession", process.id, { sourceId, targetId: id });
+                return;
+            }
+            const succession = e.target.closest("[data-succession]");
+            if (succession) { this.selectedSuccession = this.selectedSuccession === succession.dataset.succession ? null : succession.dataset.succession; rerender(); return; }
             const node = e.target.closest("[data-open]");
             if (node) open(node);
+            else if (this.selectedSuccession) { this.selectedSuccession = null; rerender(); }
         });
         svg.addEventListener("keydown", e => {
+            if (e.key === "Escape" && (this.connectFrom || this.selectedSuccession)) { this.connectFrom = null; this.selectedSuccession = null; rerender(); return; }
+            if ((e.key === "Delete" || e.key === "Backspace") && this.selectedSuccession) { e.preventDefault(); this.removeSelected(process); return; }
             const node = e.target.closest("[data-open]");
             if (node && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); open(node); }
         });
+        if (this.connectFrom || this.selectedSuccession) svg.focus({ preventScroll: true });
+    }
+
+    removeSelected(process) {
+        const [sourceId, targetId] = (this.selectedSuccession || "").split("|");
+        this.selectedSuccession = null;
+        if (sourceId && targetId) this.command("removeSuccession", process.id, { sourceId, targetId });
     }
 }

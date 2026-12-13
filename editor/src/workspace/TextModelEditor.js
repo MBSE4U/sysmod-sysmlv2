@@ -6,6 +6,8 @@
 //   setValues(ownerId, [[feature, valueText]])    several values in one edit
 //   setDoc(id, text)                              set or change the doc comment of an element
 //   setSubsets(id, valueText | null)              set, change or remove ":> feature" in the declaration
+//   setType(id, typeText)                         set or change the type ": Type" in the declaration
+//   removeSuccession(processId, source, target)   remove "first source then target;" from a process
 //   renameElement(id, newName, scopeId)
 //   deleteElement(id)
 // and builds the declarations of the DTFA elements (methodLines, toolTransitionLines, measureLines, ...).
@@ -53,16 +55,29 @@ export function quoteName(name) {
     return /^[A-Za-z_][A-Za-z0-9_]*$/.test(name) || /^'.*'$/.test(name) ? name : `'${name.replace(/'/g, "\\'")}'`;
 }
 
-/** The declaration of a role, tool, method or product in an MBSE environment (MBSEMethodology). */
-export function environmentElementLines(kind, name, doc = "") {
+/**
+ * The declaration of a role, tool, method, process, process step or product in an MBSE environment (MBSEMethodology).
+ * Library types are written with their qualified names; a role can be typed by a more specific role definition, e.g.
+ * SYSMODMethodology::Roles::SystemArchitect. A description becomes the doc comment on its own line.
+ */
+export function environmentElementLines(kind, name, doc = "", { type = "", pairs = [] } = {}) {
     checkName(name);
+    if (type) checkName(type, "type", QUALIFIED_NAME);
     const head = {
-        role: `part ${name} : MBSEMethodology::Role :> roles`,
+        role: `part ${name} : ${type || "MBSEMethodology::Role"} :> roles`,
         tool: `part ${name} :> tools`,
-        method: `action ${name} : MBSEMethodology::Method`,
-        product: `item ${name} : MBSEMethodology::Product`,
+        method: `action ${name} : ${type || "MBSEMethodology::Method"}`,
+        process: `action ${name} : ${type || "MBSEMethodology::Process"} :> processes`,
+        step: `action ${name} : ${type || "MBSEMethodology::Method"} :> submethods`,
+        product: `item ${name} : ${type || "MBSEMethodology::Product"}`,
     }[kind];
-    return [doc ? `${head} { ${docComment(doc, "")} }` : `${head};`];
+    const body = [...(doc ? docComment(doc, "").split("\n") : []), ...valueLines(pairs)];
+    return body.length ? [`${head} {`, ...body.map(l => INDENT + l), "}"] : [`${head};`];
+}
+
+/** A succession of two steps of a process: "first a then b;" (start and done for the start and the end). */
+export function successionLines(source, target) {
+    return [`first ${referenceValue(source)} then ${referenceValue(target)};`];
 }
 
 /** The kinds of organization units (MBSEMethodology::OrgUnitKind), for choices and labels. */
@@ -163,8 +178,8 @@ export class TextModelEditor {
     // ---------- adding ----------
 
     /** Inserts declarations at the end of the body of an element. */
-    addElement(ownerId, lines) {
-        return [this.insertIntoBody(ownerId, lines)];
+    addElement(ownerId, lines, options = {}) {
+        return [this.insertIntoBody(ownerId, lines, options)];
     }
 
     // ---------- values ----------
@@ -235,6 +250,57 @@ export class TextModelEditor {
      * Sets the feature that an element subsets in its declaration (":> valueText"), e.g. the method of the methodology
      * that a process step specializes. A null value removes the subsetting.
      */
+    /**
+     * Removes the succession "first source then target;" from the body of a process (also with multiplicities, e.g.
+     * "first [0..1]a then [0..1]b;"). Answers no edits if the process does not own such a statement.
+     */
+    removeSuccession(processId, source, target) {
+        const found = this.findSuccession(processId, source, target);
+        return found ? this.deleteRange(found.document, found.start, found.end) : [];
+    }
+
+    /** Replaces the succession "first source then target;" of a process by other statements, at its place. */
+    replaceSuccession(processId, source, target, lines) {
+        const found = this.findSuccession(processId, source, target);
+        if (!found) return [];
+        const text = this.documentText(found.document);
+        const indent = lineIndent(text, found.start);
+        return [{ document: found.document, start: found.start, end: found.end, text: lines.join("\n" + indent) }];
+    }
+
+    findSuccession(processId, source, target) {
+        const { document, node } = this.requireNode(processId);
+        if (node.bodyOpen === null) return null;
+        const text = this.documentText(document);
+        const body = text.slice(node.bodyOpen, node.bodyClose ?? node.end);
+        const name = n => `(?:\\[[^\\]]*\\]\\s*)?${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`;
+        const match = new RegExp(`\\bfirst\\s+${name(source)}\\s+then\\s+${name(target)}\\s*;`).exec(body);
+        if (!match) return null;
+        const start = node.bodyOpen + match.index;
+        return { document, start, end: start + match[0].length };
+    }
+
+    /**
+     * Sets or changes the type of a usage: "part systemArchitect : SYSMODMethodology::Roles::SystemArchitect :> roles".
+     * The type follows the name (and its multiplicity); "defined by" is replaced by ":".
+     */
+    setType(id, typeText) {
+        checkName(typeText, "type", QUALIFIED_NAME);
+        const { document, node } = this.requireNode(id);
+        if (node.nameEnd === null) throw new ModelEditError(`The declaration of ${id} has no name.`);
+        const text = this.documentText(document);
+        const headerEnd = node.bodyOpen !== null ? node.bodyOpen : node.end - 1;
+        const header = text.slice(node.nameEnd, headerEnd);
+        const multiplicity = /^\s*\[[^\]]*\]/.exec(header);
+        const from = multiplicity ? multiplicity[0].length : 0;
+        const typing = /^\s*(?::(?![:>])|\bdefined\s+by\b|\btyped\s+by\b)\s*(?:'[^']*'|[A-Za-z_][A-Za-z0-9_]*)(?:::(?:'[^']*'|[A-Za-z_][A-Za-z0-9_]*))*(?:\s*,\s*(?:'[^']*'|[A-Za-z_][A-Za-z0-9_]*)(?:::(?:'[^']*'|[A-Za-z_][A-Za-z0-9_]*))*)*/
+            .exec(header.slice(from));
+        const start = node.nameEnd + from, end = start + (typing ? typing[0].length : 0);
+        const replacement = ` : ${typeText}`;
+        if (text.slice(start, end) === replacement) return [];
+        return [{ document, start, end, text: replacement }];
+    }
+
     setSubsets(id, valueText) {
         const { document, node } = this.requireNode(id);
         if (node.nameEnd === null) throw new ModelEditError(`The declaration of ${id} has no name.`);
@@ -365,7 +431,7 @@ export class TextModelEditor {
     }
 
     /** Inserts statements at the end of the body of an element, creating the body if it has none. */
-    insertIntoBody(ownerId, lines) {
+    insertIntoBody(ownerId, lines, { beforeSuccessions = false } = {}) {
         const location = this.requireLocation(ownerId);
         const text = this.documentText(location.document);
         const indent = lineIndent(text, location.start);
@@ -373,6 +439,21 @@ export class TextModelEditor {
         const block = lines.map(l => (l ? inner + l : l)).join("\n");
 
         if (location.bodyOpen !== null && location.bodyClose !== null) {
+            // A body on one line, e.g. "part r : Role { doc /* ... */ }": its content goes on a line of its own.
+            const content = text.slice(location.bodyOpen + 1, location.bodyClose);
+            if (content.trim() && !content.includes("\n")) {
+                return { document: location.document, start: location.bodyOpen + 1, end: location.bodyClose,
+                    text: "\n" + inner + content.trim() + "\n" + block + "\n" + indent };
+            }
+            // Steps before the successions of a process ("first a then b;"), so that the order reads from top to bottom.
+            if (beforeSuccessions) {
+                const body = text.slice(location.bodyOpen, location.bodyClose);
+                const match = new RegExp(`\\n${inner}first\\s`).exec(body);
+                if (match) {
+                    const at = location.bodyOpen + match.index + 1;
+                    return { document: location.document, start: at, end: at, text: block + "\n" };
+                }
+            }
             const lineStart = text.lastIndexOf("\n", location.bodyClose - 1) + 1;
             const beforeClose = text.slice(lineStart, location.bodyClose);
             if (/^[ \t]*$/.test(beforeClose) && lineStart > location.bodyOpen) {

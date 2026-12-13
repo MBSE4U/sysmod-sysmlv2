@@ -174,7 +174,7 @@ export class ElementsView extends EventTarget {
                 <div class="el-list-head"><h2>${escapeHtml(this.spec.title)} <span class="fv-count">${entries.length}</span></h2>
                     <span class="fv-muted">${context}</span></div>
                 ${environment ? `<div class="el-list-actions">
-                    ${editable ? `<button type="button" data-command="${this.spec.command}" data-id="${escapeHtml(environment.id)}">+ ${escapeHtml(this.spec.singular === "process or method" ? "Method" : this.spec.singular[0].toUpperCase() + this.spec.singular.slice(1))}</button>` : ""}
+                    ${editable ? `<button type="button" data-command="${this.spec.command}" data-id="${escapeHtml(environment.id)}">+ ${escapeHtml(this.spec.singular === "process or method" ? "Method" : this.spec.singular[0].toUpperCase() + this.spec.singular.slice(1))}</button>${this.spec.command === "addMethod" ? `<button type="button" data-command="addProcess" data-id="${escapeHtml(environment.id)}">+ Process</button>` : ""}` : ""}
                     <button type="button" class="fv-link" data-table="${escapeHtml(environment.id)}" title="All ${escapeHtml(this.spec.title.toLowerCase())} of ${escapeHtml(environment.name)} in one table">All as table</button></div>` : ""}
                 <ul class="el-items">${list}${missing ? `<li class="selected el-extra"><button type="button" class="el-item" data-item="${escapeHtml(current.id)}">${escapeHtml(current.name)}</button></li>` : ""}</ul>
                 ${entries.length ? "" : `<p class="fv-muted el-none">No ${escapeHtml(this.spec.title.toLowerCase())} ${context}.</p>`}
@@ -295,6 +295,8 @@ export class ElementsView extends EventTarget {
                 <table class="fv-table el-table el-properties">
                     <tbody>
                         <tr><th scope="row">${escapeHtml(element.kindLabel)}</th><td><span class="el-namespace">${escapeHtml(namespace(element.id))}</span><strong>${escapeHtml(element.name)}</strong> <span class="fv-muted">· ${escapeHtml(element.document || "")}</span></td></tr>
+                        ${kindOf(element) === "role" ? `<tr><th scope="row">Type${docEditable && element.id.includes("::") ? ` <button type="button" class="el-edit" data-command="setRoleType" data-id="${escapeHtml(element.id)}" title="Choose the type of ${escapeHtml(element.name)}, e.g. a SYSMOD role" aria-label="Edit the type">✎</button>` : ""}</th>
+                            <td>${element.typeIds.length ? `<span class="el-namespace">${escapeHtml(namespace(element.typeIds[0]))}</span>${escapeHtml(element.typeIds[0].split("::").pop())}` : `<span class="el-namespace">MBSEMethodology::</span>Role`}</td></tr>` : ""}
                         <tr><th scope="row">Description</th><td>${description}</td></tr>
                     </tbody>
                 </table>

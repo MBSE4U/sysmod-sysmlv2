@@ -58,8 +58,12 @@ export class EnvironmentView extends EventTarget {
         }
         const environment = this.current(model, state.selectedId, state.environmentId);
         if (!environment) {
+            const document = state.activeDocument;
+            const own = document && state.documentEditable !== false && !state.activeLibrary;
             this.root.innerHTML = `<div class="fv-empty"><p>No MBSE environment yet.</p>
-                <p>Create one with <strong>File ▸ New MBSE environment</strong>, open a file, or try <strong>Examples</strong>.</p></div>`;
+                ${own ? `<p><button type="button" class="fv-primary" data-create-environment>+ MBSE environment in ${escapeHtml(document)}</button></p>` : ""}
+                <p>${own ? "Or create" : "Create"} one with <strong>File ▸ New MBSE environment</strong>, open a file, or try <strong>Examples</strong>.</p></div>`;
+            this.root.querySelector("[data-create-environment]")?.addEventListener("click", () => this.dispatchEvent(new CustomEvent("createEnvironment")));
             return;
         }
         this.environmentId = environment.id;
@@ -99,7 +103,7 @@ export class EnvironmentView extends EventTarget {
             <h3><button type="button" class="ev-card-open" data-collection="${COLLECTION_OF[command]}" data-id="${id}" title="Open the ${escapeHtml(title.toLowerCase())} editor">${escapeHtml(title)}</button> <span class="fv-count">${items.length}</span></h3>
             <p class="fv-muted ev-hint">${escapeHtml(hint)}</p>
             ${items.length ? `<ul class="ev-list">${items.join("")}</ul>` : '<p class="fv-muted">None.</p>'}
-            ${editable ? `<div class="fv-buttons"><button type="button" data-command="${command}" data-id="${id}">${escapeHtml(label)}</button></div>` : ""}
+            ${editable ? `<div class="fv-buttons"><button type="button" data-command="${command}" data-id="${id}">${escapeHtml(label)}</button>${command === "addMethod" ? `<button type="button" data-command="addProcess" data-id="${id}">+ Process</button>` : ""}</div>` : ""}
         </section>`;
 
         // Methodology: processes and methods as a tree, owned and inherited, with the roles that perform them as the

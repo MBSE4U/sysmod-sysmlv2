@@ -12,7 +12,7 @@ import { Workspace, SourceDocument } from "../workspace/Workspace.js";
 import { TextModelProvider } from "../workspace/TextModelProvider.js";
 import {
     TextModelEditor, ModelEditError, environmentElementLines, orgUnitLines, ORG_UNIT_KINDS, quoteName, analysisLines, methodLines, redefinitionLines, valueLines,
-    stepDefinitionLines, toolTransitionLines, measureLines, policyRuleLines, stringLiteral, listValue,
+    stepDefinitionLines, toolTransitionLines, measureLines, policyRuleLines, stringLiteral, listValue, successionLines,
 } from "../workspace/TextModelEditor.js";
 import { SysmlEngine } from "../engine/SysmlEngine.js";
 import { LocalFileRepository } from "../repository/LocalFileRepository.js";
@@ -23,8 +23,10 @@ import {
 } from "../dtfa/model.js";
 import { analyzeAll } from "../dtfa/DtfaAnalyzer.js";
 import { behaviorEdits } from "../dtfa/edits.js";
-import { SNIPPETS, emptyPackage, environmentDocument } from "../dtfa/templates.js";
-import { offsetOf, splitQualifiedName } from "../text/sysml-text.js";
+import { SNIPPETS, emptyPackage, emptyPackageCursor, environmentDocument, environmentLines } from "../dtfa/templates.js";
+import { environmentOf as environmentOfBehavior } from "../dtfa/overview.js";
+import { roleDefinitions, ROLE } from "../text/role-definitions.js";
+import { offsetOf, splitQualifiedName, buildOutline } from "../text/sysml-text.js";
 import { CodeEditor } from "../ui/CodeEditor.js";
 import { ModelOutlineView } from "../ui/ModelOutlineView.js";
 import { ProblemsView } from "../ui/ProblemsView.js";
@@ -421,7 +423,7 @@ export class App {
         const model = this.analysis ? this.analysis.result.model : null;
         return { model, analyses: this.analyses, selectedId: this.selectedId, collection: this.collection, document: this.documentView,
             activeDocument: this.activeName, environmentId: model ? this.currentEnvironmentId(model) : null, editable: true,
-            libraryEditing: this.libraryEditing, message };
+            libraryEditing: this.libraryEditing, activeLibrary: !!(this.active && this.active.library), documentEditable: !!(this.active && !this.active.readOnly), message };
     }
 
     /**
@@ -851,6 +853,70 @@ export class App {
         if (!values) return;
         const content = kind === "environment" ? environmentDocument(values.packageName) : emptyPackage(values.packageName);
         this.addDocument(new SourceDocument({ name: this.workspace.uniqueName(values.packageName), content, origin: "new" }));
+        // An empty file opens in the text, with the cursor in the body of its package; Insert and typing go there.
+        if (kind !== "environment") {
+            this.setView("text");
+            this.editor.reveal(emptyPackageCursor(values.packageName));
+        }
+    }
+
+    /**
+     * Inserts a snippet at the cursor. Outside of a package body (e.g. at the start of the file, before "package"), the
+     * snippet goes to the end of the body of the first package, so that it becomes an element of the package.
+     */
+    insertSnippet(text) {
+        const input = this.editor.input;
+        const value = input.value;
+        const at = input.selectionStart;
+        const outline = buildOutline(value);
+        if (outline.children.some(c => c.bodyOpen !== null && c.bodyOpen < at && at <= (c.bodyClose ?? value.length))) { this.editor.insertAtCursor(text); return; }
+        const target = outline.children.find(c => c.bodyOpen !== null && /^\s*(?:(?:public|private)\s+)?(?:library\s+|standard\s+library\s+)?package\b/.test(value.slice(c.start, c.bodyOpen)));
+        if (!target || target.bodyClose === null) { this.editor.insertAtCursor(text); return; }
+        const indent = /^[ \t]*/.exec(value.slice(value.lastIndexOf("\n", target.start - 1) + 1))[0] + "    ";
+        const lineStart = value.lastIndexOf("\n", target.bodyClose - 1) + 1;
+        const onOwnLine = /^[ \t]*$/.test(value.slice(lineStart, target.bodyClose)) && lineStart > target.bodyOpen;
+        // Reuse an empty line right before the closing brace (e.g. the empty body of a new file).
+        const prevStart = value.lastIndexOf("\n", lineStart - 2) + 1;
+        const emptyBefore = onOwnLine && prevStart > target.bodyOpen && /^[ \t]*$/.test(value.slice(prevStart, lineStart - 1));
+        const block = text.split("\n").map(l => (l ? indent + l : l)).join("\n");
+        if (emptyBefore) input.setSelectionRange(prevStart, lineStart - 1);
+        else input.setSelectionRange(onOwnLine ? lineStart : target.bodyClose, onOwnLine ? lineStart : target.bodyClose);
+        this.editor.replaceSelection(emptyBefore ? block : onOwnLine ? block + "\n" : "\n" + block + "\n");
+    }
+
+    /** Creates an MBSE environment in the active document: in its first package, or in a new package. */
+    async createEnvironment() {
+        const document = this.active;
+        if (!document || document.readOnly) { await this.newDocument("environment"); return; }
+        const text = document.content;
+        const outline = buildOutline(text);
+        const pkg = outline.children.find(c => c.bodyOpen !== null && /^\s*(?:(?:public|private)\s+)?package\b/.test(text.slice(c.start, c.bodyOpen)));
+        const packageName = pkg ? pkg.name : document.name.replace(/\.sysml$/, "").replace(/[^A-Za-z0-9_]/g, "") || "MyPackage";
+        const values = await formDialog({
+            title: `New MBSE environment in ${document.name}`,
+            submitLabel: "Create",
+            fields: [{ name: "name", label: "Name", value: `${packageName.replace(/^'(.*)'$/, "$1").replace(/[^A-Za-z0-9_]/g, "")}Environment`, required: true }],
+            validate: v => (/^[A-Za-z_][A-Za-z0-9_]*$/.test(v.name) ? (pkg && pkg.children.some(c => c.name === v.name) ? `${v.name} already exists.` : null) : "Use letters, digits and _ only, no leading digit."),
+        });
+        if (!values) return;
+        const lines = environmentLines(values.name);
+        let edit;
+        if (pkg) {
+            const indent = /^[ \t]*/.exec(text.slice(text.lastIndexOf("\n", pkg.start - 1) + 1))[0] + "    ";
+            const block = lines.map(l => indent + l).join("\n");
+            const lineStart = text.lastIndexOf("\n", pkg.bodyClose - 1) + 1;
+            const body = text.slice(pkg.bodyOpen + 1, pkg.bodyClose);
+            edit = body.trim() === "" ? { document: document.name, start: pkg.bodyOpen + 1, end: pkg.bodyClose, text: "\n" + block + "\n" + indent.slice(4) }
+                : /^[ \t]*$/.test(text.slice(lineStart, pkg.bodyClose)) ? { document: document.name, start: lineStart, end: lineStart, text: "\n" + block + "\n" }
+                : { document: document.name, start: pkg.bodyClose, end: pkg.bodyClose, text: "\n" + block + "\n" };
+        } else {
+            edit = { document: document.name, start: text.length, end: text.length,
+                text: `${text && !text.endsWith("\n") ? "\n" : ""}package ${packageName} {\n${lines.map(l => "    " + l).join("\n")}\n}\n` };
+        }
+        this.applyCommandEdits([edit], `add MBSE environment ${values.name}`);
+        this.selectedId = `${pkg ? pkg.name : packageName}::${values.name}`;
+        await this.check();
+        this.setView("environment");
     }
 
     async open() {
@@ -1109,6 +1175,7 @@ export class App {
             this.applyCommandEdits(edits, outcome.label || command);
             if (outcome.select !== undefined) this.selectedId = outcome.select;
             await this.check();
+            if (outcome.view && this.view !== outcome.view) this.setView(outcome.view);
             if (this.view === "text" && edits[0]) {
                 const edit = edits.find(e => e.document === this.activeName) || edits[0];
                 if (edit.document !== this.activeName) this.activate(edit.document);
@@ -1234,6 +1301,29 @@ export class App {
         return [quoteName(environment.methodologyName || "methodology"), ...names].join(".");
     }
 
+    /** The select of the type of a role: MBSEMethodology::Role and the role definitions of the documents and libraries. */
+    roleTypeField(value) {
+        const definitions = roleDefinitions(this.workspace.documents.map(d => ({ name: d.name, content: d.content })));
+        const options = definitions.map(d => ({ value: d.id, label: d.id === ROLE ? "Role (MBSEMethodology::Role, general)" : `${d.name} (${d.namespace})` }));
+        if (value && !options.some(o => o.value === value)) options.unshift({ value, label: value });
+        return { name: "type", label: "Type", type: "select", value: value || ROLE, options,
+            hint: "A role definition of a library (e.g. the SYSMOD roles) lets the role fill the slots that the methodology declares with that type." };
+    }
+
+    /** The reference to a step from its process: its simple name if the process owns or inherits it, else its qualified name. */
+    stepRef(process, stepId, model) {
+        const step = model.get(stepId);
+        if (!step) return stepId;
+        const steps = model.flowOf(process).steps;
+        return steps.includes(step) ? quoteName(step.name) : this.nameRef(stepId, model);
+    }
+
+    /** Processes of the libraries are read-only unless the libraries are edited. */
+    requireEditableBehavior(behavior, result) {
+        const document = this.workspace.get(behavior.document);
+        if (!document || document.readOnly) throw new ModelEditError(`${behavior.name} is in the read-only library ${behavior.document}. Switch on "Edit the libraries", or add a process to your environment.`);
+    }
+
     /** The MBSE environment that an element belongs to: an environment, its analysis' environment, or its own. */
     environmentOf(element, model) {
         if (element instanceof MBSEEnvironment) return element;
@@ -1346,31 +1436,35 @@ export class App {
         /** Adds a role, tool, method or product to an MBSE environment (or one of the environments it specializes). */
         const environmentAdd = (kind, title, base) => async function (element, result) {
             const { model } = result;
+            // Methods and processes belong to the methodology of the environment.
+            const inMethodology = kind === "method" || kind === "process";
             const environments = await this.chooseEnvironment(element, model);
             const values = await formDialog({
                 title, fields: [
                     { name: "environment", label: "MBSE environment", type: "select", value: environments[0].id,
                         options: environments.map((e, i) => ({ value: e.id, label: i ? `${e.name} (specialized by ${environments[0].name})` : e.name })) },
                     { name: "name", label: "Name", value: base, required: true },
+                    ...(kind === "role" ? [this.roleTypeField(ROLE)] : []),
                     { name: "doc", label: "Description (optional)", value: "" },
                 ],
                 validate: v => {
                     const environment = model.get(v.environment);
-                    const owner = kind === "method" && environment.methodologyId && environment.methodologyId.startsWith(environment.id + "::") ? environment.methodologyId : environment.id;
+                    const owner = inMethodology && environment.methodologyId && environment.methodologyId.startsWith(environment.id + "::") ? environment.methodologyId : environment.id;
                     return this.validateNewName(v.name, owner, result);
                 },
             });
             if (!values) return null;
             const environment = model.get(values.environment);
             const editor = this.createModelEditor(result);
-            const lines = environmentElementLines(kind, values.name, values.doc);
-            if (kind === "method" && !(environment.methodologyId && environment.methodologyId.startsWith(environment.id + "::"))) {
+            const lines = environmentElementLines(kind, values.name, values.doc, { type: kind === "role" ? values.type : "" });
+            if (inMethodology && !(environment.methodologyId && environment.methodologyId.startsWith(environment.id + "::"))) {
                 const wrap = environment.methodologyName || "methodology";
                 return { edits: editor.addElement(environment.id, redefinitionLines([wrap], lines, "part")),
-                    label: `add method ${values.name}`, select: `${environment.id}::${wrap}::${values.name}` };
+                    label: `add ${kind} ${values.name}`, select: `${environment.id}::${wrap}::${values.name}`, view: kind === "process" ? "process" : undefined };
             }
-            const owner = kind === "method" ? environment.methodologyId : environment.id;
-            return { edits: editor.addElement(owner, lines), label: `add ${kind} ${values.name}`, select: `${owner}::${values.name}` };
+            const owner = inMethodology ? environment.methodologyId : environment.id;
+            // A new process opens in the Processes view, where its steps and their order are added.
+            return { edits: editor.addElement(owner, lines), label: `add ${kind} ${values.name}`, select: `${owner}::${values.name}`, view: kind === "process" ? "process" : undefined };
         };
 
         return {
@@ -1378,6 +1472,94 @@ export class App {
             addArtifact: environmentAdd("product", "Add a product (data of the digital thread)", "newProduct"),
             addTool: environmentAdd("tool", "Add a tool (a column of the matrix)", "newTool"),
             addMethod: environmentAdd("method", "Add a method to the methodology", "newMethod"),
+            addProcess: environmentAdd("process", "Add a process to the methodology (its steps and their order follow in the Processes view)", "newProcess"),
+
+            /** Sets the type of a role: MBSEMethodology::Role or a more specific role definition, e.g. of SYSMOD. */
+            async setRoleType(element, result) {
+                if (!(element instanceof Role)) throw new ModelEditError(`${element.name} is not a role.`);
+                const current = element.typeIds[0] || ROLE;
+                const values = await formDialog({
+                    title: `Type of the role ${element.name}`,
+                    submitLabel: "Set type",
+                    fields: [this.roleTypeField(current)],
+                });
+                if (!values || values.type === current) return null;
+                return { edits: this.createModelEditor(result).setType(element.id, values.type), label: `type ${element.name} by ${values.type.split("::").pop()}`, select: element.id };
+            },
+
+            /**
+             * Adds a step to a process: a method of the process (":> submethods") with its responsible role and tool, and
+             * its place in the order of the steps: after a step (the successions are changed), at the end, or on demand.
+             */
+            async addProcessStep(element, result) {
+                const { model } = result;
+                const process = element;
+                if (!(process instanceof Process || process instanceof Method)) throw new ModelEditError(`${element.name} is not a process.`);
+                this.requireEditableBehavior(process, result);
+                const environment = this.environmentOf(process, model) || model.get(environmentOfBehavior(model, process));
+                const { steps, successions } = model.flowOf(process);
+                const option = e => ({ value: e.id, label: e.name });
+                const roles = environment ? model.inScope(model.roles, environment.id) : [];
+                const tools = environment ? model.inScope(model.tools, environment.id) : [];
+                const last = successions.find(x => x.targetId === "done");
+                const values = await formDialog({
+                    title: `Add a step to ${process.name}`,
+                    fields: [
+                        { name: "name", label: "Name", value: this.freeName("newStep", process.id, result), required: true },
+                        { name: "doc", label: "Description (optional)", value: "" },
+                        ...(roles.length ? [{ name: "role", label: "Responsible role", type: "select", value: "", options: [{ value: "", label: "(none)" }, ...roles.map(option)] }] : []),
+                        ...(tools.length ? [{ name: "tool", label: "Tool", type: "select", value: "", options: [{ value: "", label: "(none)" }, ...tools.map(option)] }] : []),
+                        { name: "after", label: "Order", type: "select", value: last ? last.sourceId : "start",
+                            options: [{ value: "start", label: "first step (after the start)" }, ...steps.map(st => ({ value: st.id, label: `after ${st.name}` })),
+                                { value: "", label: "on demand (without succession)" }],
+                            hint: "The new step is placed between the chosen step and its successor." },
+                    ],
+                    validate: v => this.validateNewName(v.name, process.id, result),
+                });
+                if (!values) return null;
+                const editor = this.createModelEditor(result);
+                const pairs = [["primaryPerformer", values.role ? this.nameRef(values.role, model) : null], ["facilitationTools", values.tool ? this.nameRef(values.tool, model) : null]];
+                const stepLines = environmentElementLines("step", values.name, values.doc, { pairs });
+                // Without successions of its own, the process gets the step and its successions in one block, in this order.
+                const ownSuccessions = successions.some(x => x.local);
+                const edits = ownSuccessions || values.after === "" ? [...editor.addElement(process.id, stepLines, { beforeSuccessions: true })] : [];
+                if (values.after !== "") {
+                    const ref = id => (id === "start" || id === "done" ? id : this.stepRef(process, id, model));
+                    const next = successions.filter(x => x.sourceId === values.after && x.local);
+                    const name = quoteName(values.name);
+                    const into = successionLines(ref(values.after), name);
+                    if (next.length) {
+                        // The successors of the chosen step now follow the new step: the successions change in place
+                        // (owned successions only; inherited ones stay).
+                        next.forEach((x, i) => edits.push(...editor.replaceSuccession(process.id, ref(x.sourceId), ref(x.targetId),
+                            [...(i === 0 ? into : []), ...successionLines(name, ref(x.targetId))])));
+                    } else {
+                        edits.push(...editor.addElement(process.id, ownSuccessions ? into : [...stepLines, ...into]));
+                    }
+                }
+                return { edits, label: `add step ${values.name} to ${process.name}`, select: `${process.id}::${values.name}` };
+            },
+
+            /** Adds a succession "first a then b;" to a process: b follows a (start and done for the start and the end). */
+            async addSuccession(element, result, { sourceId, targetId }) {
+                const { model } = result;
+                this.requireEditableBehavior(element, result);
+                if (!sourceId || !targetId || sourceId === targetId) return null;
+                if (model.flowOf(element).successions.some(x => x.sourceId === sourceId && x.targetId === targetId)) return null;
+                const ref = id => (id === "start" || id === "done" ? id : this.stepRef(element, id, model));
+                return { edits: this.createModelEditor(result).addElement(element.id, successionLines(ref(sourceId), ref(targetId))),
+                    label: `${model.nameOf(sourceId, sourceId)} then ${model.nameOf(targetId, targetId)}`, select: element.id };
+            },
+
+            /** Removes a succession of a process. */
+            async removeSuccession(element, result, { sourceId, targetId }) {
+                const { model } = result;
+                this.requireEditableBehavior(element, result);
+                const ref = id => (id === "start" || id === "done" ? id : this.stepRef(element, id, model));
+                const edits = this.createModelEditor(result).removeSuccession(element.id, ref(sourceId), ref(targetId));
+                if (!edits.length) throw new ModelEditError("This succession is inherited or not written as \"first a then b;\" in the process. Change it in the text.");
+                return { edits, label: `remove ${model.nameOf(sourceId, sourceId)} then ${model.nameOf(targetId, targetId)}`, select: element.id };
+            },
 
             async addEnvironment(element, result) {
                 const { model } = result;
@@ -1716,12 +1898,12 @@ export class App {
                 const edits = [];
                 for (const { id, feature, ids, newProduct } of changes) {
                     const references = ids.map(x => this.nameRef(x, model));
-                    // A new product: declared in the environment, referred to by its qualified name.
+                    // A new product: declared in the environment, referred to by its name like the other products.
                     if (newProduct) {
                         const problem = this.validateNewName(newProduct, environment.id, result);
                         if (problem) throw new ModelEditError(problem);
                         edits.push(...this.createModelEditor(result).addElement(environment.id, environmentElementLines("product", newProduct)));
-                        references.push(`${environment.id}::${quoteName(newProduct)}`);
+                        references.push(quoteName(newProduct));
                     }
                     const value = feature === "primaryPerformer" ? (references[0] || null) : listValue(references);
                     if (!byMethod.has(id)) byMethod.set(id, { id, pairs: [] });
@@ -1932,6 +2114,7 @@ export class App {
             view.addEventListener("command", e => this.runCommand(e.detail.command, e.detail.id, e.detail.args));
         }
         this.processView.addEventListener("view", e => this.setView(e.detail.view));
+        this.environmentView.addEventListener("createEnvironment", () => this.createEnvironment());
         this.formView.addEventListener("collection", e => this.openTable(e.detail.kind, e.detail.id));
         // Diagram | Table in a form: the element on the right side of its tab, as diagram or table.
         this.formView.addEventListener("elementMode", e => {
@@ -2021,7 +2204,7 @@ export class App {
             closeMenus();
             if (!this.active || this.active.readOnly) { this.status('The library is read-only. Insert into one of your documents, or switch on "Edit the libraries".', "error"); return; }
             this.setView("text");
-            this.editor.insertAtCursor(SNIPPETS[Number(item.dataset.snippet)].text);
+            this.insertSnippet(SNIPPETS[Number(item.dataset.snippet)].text);
         });
 
         document.addEventListener("keydown", e => {

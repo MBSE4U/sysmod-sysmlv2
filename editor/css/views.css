@@ -304,3 +304,14 @@
 .fv-clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
 .fv-inherited-text { font-style: italic; }
 .fv-collection-add { margin: 0 0 12px; }
+.fv-empty .fv-primary {
+    padding: 7px 14px;
+    border: 1px solid var(--accent);
+    border-radius: 6px;
+    background: var(--accent);
+    color: #fff;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+.fv-empty .fv-primary:hover { filter: brightness(1.08); }

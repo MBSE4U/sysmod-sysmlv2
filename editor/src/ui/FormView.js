@@ -729,7 +729,7 @@ export class FormView extends EventTarget {
                 <button type="button" class="fv-link" data-collection="${kind}" data-id="${escapeHtml(environment.id)}" title="The list of the ${escapeHtml(spec.title.toLowerCase())} with the diagram or table of the selected element">← Back to the list</button>
                 <span class="fv-source">${others}</span></header>
             <p class="fv-line fv-muted">${spec.hint} Including the ${spec.title.toLowerCase()} inherited from the environments that ${escapeHtml(environment.name)} specializes and from libraries (shaded).</p>
-            ${this.state.editable ? `<div class="fv-buttons fv-collection-add"><button type="button" data-command="${spec.command}" data-id="${escapeHtml(environment.id)}">${spec.add}</button></div>` : ""}
+            ${this.state.editable ? `<div class="fv-buttons fv-collection-add"><button type="button" data-command="${spec.command}" data-id="${escapeHtml(environment.id)}">${spec.add}</button>${spec.command === "addMethod" ? `<button type="button" data-command="addProcess" data-id="${escapeHtml(environment.id)}">+ Process</button>` : ""}</div>` : ""}
             <section class="fv-section"><h3>${spec.title} <span class="fv-count">${count}</span></h3>
                 ${rows.length ? `<div class="fv-matrix-wrap"><table class="fv-table fv-collection"><thead><tr>${head.map(h => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table></div>`
                     : `<p class="fv-muted">No ${spec.title.toLowerCase()} yet.</p>`}</section>`;

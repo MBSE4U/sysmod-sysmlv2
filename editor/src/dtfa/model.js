@@ -645,7 +645,9 @@ export class DtfaModel {
         const successions = [];
         for (const s of behavior.successions || []) {
             const sourceId = stepFor(s.sourceId), targetId = stepFor(s.targetId);
-            if (sourceId && targetId && !successions.some(x => x.sourceId === sourceId && x.targetId === targetId)) successions.push({ sourceId, targetId });
+            const existing = successions.find(x => x.sourceId === sourceId && x.targetId === targetId);
+            if (existing) existing.local = existing.local || !!s.local;
+            else if (sourceId && targetId) successions.push({ sourceId, targetId, local: !!s.local });
         }
         return { steps, successions };
     }

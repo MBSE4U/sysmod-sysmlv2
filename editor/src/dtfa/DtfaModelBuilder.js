@@ -437,9 +437,10 @@ export function buildDtfaModel(symbols, { documentOf = () => "", truncated = fal
     for (const element of model.elements.values()) {
         if (!(element instanceof Method || element instanceof Process)) continue;
         const symbol = get(element.id);
+        const own = new Set(symbol.childIds || []);
         element.successions = [...(symbol.childIds || []), ...(symbol.inheritedIds || [])].map(get)
             .filter(s => s && s.kind === "successionAsUsage")
-            .map(s => ({ sourceId: succEnd(endOf(s.id, 0)), targetId: succEnd(endOf(s.id, 1)) }))
+            .map(s => ({ sourceId: succEnd(endOf(s.id, 0)), targetId: succEnd(endOf(s.id, 1)), local: own.has(s.id) }))
             .filter(s => s.sourceId && s.targetId);
     }
 
@@ -454,6 +455,15 @@ export function buildDtfaModel(symbols, { documentOf = () => "", truncated = fal
         const firstWith = feature => ids.find(id => valueOf(id, feature) && refs(id, feature).length) || element.id;
         element.inputIds = artifactIds(refs(firstWith("inputs"), "inputs"));
         element.outputIds = artifactIds(refs(firstWith("outputs"), "outputs"));
+        // A redefinition of the parameter itself (":>> outputs = architectureModel;") is shown with the names of the
+        // products it is bound to, not as "outputs": one entry per bound product.
+        for (const [list, name, bound] of [["inputFeatures", "inputs", element.inputIds], ["outputFeatures", "outputs", element.outputIds]]) {
+            const plain = (element[list] || []).find(f => f.name === name);
+            if (!plain) continue;
+            const entries = bound.map(id => model.get(id)).filter(Boolean)
+                .map(product => ({ ...plain, name: product.name, typeIds: [product.id], bound: true }));
+            element[list] = (element[list] || []).flatMap(f => (f === plain ? entries : [f]));
+        }
         // The step definition: a metadata usage of DTFA::StepDefinition owned by the method or by a method it redefines.
         const definition = ids.map(id => (get(id) && get(id).childIds || []).map(get).find(c => c && c.kind === "metadataUsage"
             && ((c.types || []).includes("DTFA::StepDefinition") || (c.specializations || []).some(sp => sp.targetId === "DTFA::StepDefinition")))).find(Boolean);

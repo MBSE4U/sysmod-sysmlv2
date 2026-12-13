@@ -463,6 +463,18 @@
 .pd-arrowhead { fill: var(--muted); }
 .pd-start, .pd-done { fill: var(--text); }
 .pd-done-ring { fill: var(--surface); stroke: var(--text); stroke-width: 1.5; }
+/* Editing the flow: selectable successions, connecting steps, + Step */
+.pd-edge-hit { fill: none; stroke: transparent; stroke-width: 12; cursor: pointer; }
+.pd-succession.selected .pd-edge { stroke: var(--accent); stroke-width: 3; }
+.pd-succession:hover .pd-edge { stroke: var(--accent); }
+.pd-svg.connecting .ed-node, .pd-svg.connecting .pd-terminal { cursor: crosshair; }
+.pd-terminal { cursor: default; }
+.ed-node.connecting rect { stroke: var(--accent); stroke-width: 3; stroke-dasharray: 5 3; }
+.pd-terminal.connecting .pd-start { stroke: var(--accent); stroke-width: 4; }
+.pd-edit { display: inline-flex; align-items: center; gap: 4px; }
+.pd-edit button { padding: 3px 9px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--text); cursor: pointer; font: inherit; }
+.pd-edit button:hover { border-color: var(--accent); color: var(--accent); }
+.pd-edit button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
 .pd-free-line { stroke: var(--line); stroke-dasharray: 4 4; }
 .pd-free-label { font: 11px var(--sans); fill: var(--muted); }
 .pd-name { font: 600 13px var(--sans) !important; }
@@ -688,3 +700,4 @@
 .el-embed > #form { flex: 1; min-height: 0; }
 /* The switch Diagram | Table | Form | Text of a form: in the bar on top, as in the diagram, the table and the text. */
 .fv-modebar { position: sticky; top: 0; z-index: 2; border-bottom: 1px solid var(--line); }
+.pd-svg:focus { outline: none; }

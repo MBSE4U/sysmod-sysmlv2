@@ -19,10 +19,12 @@ import { analyzeFlow, analyzeAll } from "../src/dtfa/DtfaAnalyzer.js";
 import { behaviorEdits } from "../src/dtfa/edits.js";
 import {
     TextModelEditor, applyEditsToText, toolTransitionLines, measureLines, policyRuleLines, environmentElementLines, analysisLines, methodLines,
-    stringLiteral, listValue,
+    stringLiteral, listValue, successionLines,
 } from "../src/workspace/TextModelEditor.js";
-import { SNIPPETS, emptyPackage, environmentDocument } from "../src/dtfa/templates.js";
-import { buildOutline } from "../src/text/sysml-text.js";
+import { SNIPPETS, emptyPackage, environmentDocument, environmentLines } from "../src/dtfa/templates.js";
+import { roleDefinitions } from "../src/text/role-definitions.js";
+import { buildOutline, locate as locateInOutline } from "../src/text/sysml-text.js";
+const locateNode = (text, id) => locateInOutline(buildOutline(text), id);
 import { buildOverview, overviewCandidates, humanize, plainSummary } from "../src/dtfa/overview.js";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -331,7 +333,7 @@ check("diagnostic with file and line", () => {
     assert.equal(d.startLine, 3);
 });
 check("a parse error is reported, and the rest of the document still builds the model", () => {
-    const text = environmentDocument("Typing").replace("part systemArchitect : Role :> roles;", "part systemArchitect : Role :> roles\n        part broken = ;");
+    const text = environmentDocument("Typing").replace("part systemArchitect : MBSEMethodology::Role :> roles;", "part systemArchitect : MBSEMethodology::Role :> roles\n        part broken = ;");
     const result = load([{ name: "Typing.sysml", content: text }]);
     assert.ok(errorsOf(result).length > 0);
     assert.ok(result.model.analyses.length === 1 && result.model.analyses[0].steps.length === 2);
@@ -353,9 +355,68 @@ check("MBSE environment template is valid and complete", () => {
 check("empty package template is valid", () => {
     assert.deepEqual(errorsOf(load([{ name: "E.sysml", content: emptyPackage("E") }])), []);
 });
+check("templates refer to library elements by qualified names, without imports", () => {
+    for (const text of [environmentDocument("Q"), emptyPackage("Q"), ...SNIPPETS.map(x => x.text)]) {
+        assert.ok(!/\bimport\s+[A-Za-z_]\w*::/.test(text), "no import");
+        assert.ok(!/(?<![:>]):\s*(Role|Method|Process|Product|MBSEEnvironment|DigitalThreadFlowAnalysis|ToolTransition|ToolPolicyRule|Measure|StepDefinition)\b/.test(text), text.slice(0, 80));
+        assert.ok(!/=\s*(TransitionRating|PolicyStatus)::/.test(text), "qualified enumeration values");
+    }
+});
+check("MBSE environment template: a process with steps and successions; outputs are shown with their product names", () => {
+    const result = load([{ name: "P.sysml", content: environmentDocument("P") }]);
+    const process = result.model.processes.find(p => p.name === "engineeringProcess");
+    assert.ok(process, "engineeringProcess");
+    const { steps, successions } = result.model.flowOf(process);
+    assert.deepEqual(steps.map(x => x.name), ["textualRequirements", "architectureModeling"]);
+    assert.equal(successions.length, 3);
+    assert.ok(successions.every(x => x.local), "the successions are owned by the process");
+    const modeling = steps[1];
+    assert.deepEqual(modeling.outputFeatures.map(f => f.name), ["architectureModel"]);
+    assert.deepEqual(modeling.inputFeatures.map(f => f.name), ["requirementsSpecification"]);
+    assert.deepEqual(buildOverview(result.model, process).stages.map(x => x.outputs.map(o => o.name).join()), ["requirementsSpecification", "architectureModel"]);
+});
+check("a minimal environment, a process, a step and a succession, as the editor writes them, are valid", () => {
+    const text = `package M {\n${environmentLines("MEnvironment").map(l => "    " + l).join("\n")}\n}\n`;
+    const location = id => { const n = locateNode(text, id); return n ? { document: "M.sysml", ...n } : null; };
+    let current = text;
+    const editor = () => new TextModelEditor({ locate: id => { const n = locateNode(current, id); return n ? { document: "M.sysml", ...n } : null; }, documentText: () => current });
+    const apply = edits => { current = applyEditsToText(current, edits); };
+    apply(editor().addElement("M::MEnvironment", environmentElementLines("role", "architect", "Designs the architecture.", { type: "SYSMODMethodology::Roles::SystemArchitect" })));
+    apply(editor().addElement("M::MEnvironment", ["part teamMethodology :>> methodology {", "}"]));
+    apply(editor().addElement("M::MEnvironment::teamMethodology", environmentElementLines("process", "teamProcess", "The process of the team.")));
+    apply(editor().addElement("M::MEnvironment::teamMethodology::teamProcess", environmentElementLines("step", "design", "", { pairs: [["primaryPerformer", "architect"]] }), { beforeSuccessions: true }));
+    apply(editor().addElement("M::MEnvironment::teamMethodology::teamProcess", [...successionLines("start", "design"), ...successionLines("design", "done")]));
+    apply(editor().addElement("M::MEnvironment::teamMethodology::teamProcess", environmentElementLines("step", "review"), { beforeSuccessions: true }));
+    assert.ok(/action review : MBSEMethodology::Method :> submethods;\n\s*first start then design;/.test(current), current);
+    const result = load([{ name: "M.sysml", content: current }]);
+    assert.deepEqual(errorsOf(result), [], current);
+    const process = result.model.processes.find(p => p.name === "teamProcess");
+    const flow = result.model.flowOf(process);
+    assert.deepEqual(flow.steps.map(x => x.name).sort(), ["design", "review"]);
+    assert.equal(flow.successions.length, 2);
+    const role = result.model.roles.find(r => r.name === "architect");
+    assert.ok(role.typeIds.some(t => t.endsWith("SystemArchitect")), role.typeIds.join());
+    // remove a succession, change the type of the role
+    apply(editor().removeSuccession("M::MEnvironment::teamMethodology::teamProcess", "design", "done"));
+    assert.ok(!/first design then done/.test(current));
+    apply(editor().setType("M::MEnvironment::architect", "MBSEMethodology::Role"));
+    assert.ok(/part architect : MBSEMethodology::Role :> roles \{/.test(current), current);
+    assert.equal(location("M::MEnvironment") !== null, true);
+});
+check("a one-line body is expanded when a statement is added", () => {
+    let current = "package O {\n    part def E {\n        part r :> roles { doc /* A role. */ }\n    }\n}\n";
+    const editor = new TextModelEditor({ locate: id => { const n = locateNode(current, id); return n ? { document: "O.sysml", ...n } : null; }, documentText: () => current });
+    current = applyEditsToText(current, editor.setValues("O::E::r", [["x", "1"]]));
+    assert.equal(current, "package O {\n    part def E {\n        part r :> roles {\n            doc /* A role. */\n            :>> x = 1;\n        }\n    }\n}\n");
+});
+check("role definitions of the libraries: the choices for the type of a role", () => {
+    const ids = roleDefinitions(libraries).map(d => d.id);
+    for (const id of ["MBSEMethodology::Role", "SYSMODMethodology::Roles::SystemArchitect", "SYSMODMethodology::Roles::TestEngineer", "ISO15288Processes::Stakeholders::VerificationEngineer"]) assert.ok(ids.includes(id), id);
+    assert.ok(!ids.includes("MBSEMethodology::Tool"));
+});
 check("insert snippets parse", () => {
     for (const snippet of SNIPPETS) {
-        const text = `package S {\n    private import MBSEMethodology::*;\n    private import DTFA::*;\n${snippet.text.split("\n").map(l => "    " + l).join("\n")}\n}\n`;
+        const text = `package S {\n${snippet.text.split("\n").map(l => "    " + l).join("\n")}\n}\n`;
         const parseErrors = load([{ name: "S.sysml", content: text }]).diagnostics.filter(d => d.code === "parse");
         assert.deepEqual(parseErrors, [], snippet.label);
     }

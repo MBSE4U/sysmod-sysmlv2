@@ -38,7 +38,7 @@ library package SYSMOD {
             doc
             /* The scope of the project is a brief description of the boundaries and extent of the project. In particular, it describes what is not part of the project but could be consideres by stakeholders. */
         }
-        part projectOwner :> projectStakeholders :>> owner {
+        part projectOwner :> projectStakeholders :>> MBSEMethodology::Product::owner {
             doc
             /* The Project Owner is a special Stakeholder who is in charge of the Project. */
             attribute :>> risk default LevelKind::critical;

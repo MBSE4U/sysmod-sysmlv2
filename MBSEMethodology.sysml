@@ -388,9 +388,9 @@ library package MBSEMethodology {
     }
 
     // ------------------------------------------------------------
-    // Relationships to SPEM 2.0 and OMG OSM
+    // Concepts taken from SPEM 2.0 and OMG OSM
     // ------------------------------------------------------------
-    // Where the concepts correspond to the Software & Systems Process Engineering Metamodel (OMG SPEM 2.0) and the
+    // Which concepts are taken from the Software & Systems Process Engineering Metamodel (OMG SPEM 2.0) and the
     // Organization Structure Metamodel (OMG OSM, bmi/06-11-02). The general view mbseMethodologyView shows them as notes.
 
     comment spemMethodology about Methodology
@@ -415,10 +415,6 @@ library package MBSEMethodology {
     comment spemProduct about Product
         /* SPEM 2.0: corresponds to a work product definition (artifact, deliverable or outcome). The inputs and outputs
          * of a methodology behavior correspond to the task definition parameters with direction in and out.
-         */
-    comment spemCapability about Capability, MBSEEnvironment
-        /* SPEM 2.0: no counterpart; Capability is not a capability pattern of SPEM (a reusable process fragment). The
-         * MBSE environment with its analyses has no SPEM counterpart either.
          */
     comment osmOrgUnit about OrgUnit, OrgUnitKind
         /* OMG OSM, simplified: OrgUnit corresponds to an OSM OrgUnit, kind businessFunction to a BusinessFunction, kind

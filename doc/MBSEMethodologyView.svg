@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1640" height="1150" viewBox="0 0 1640 1150" font-family="Segoe UI, Helvetica, Arial, sans-serif">
   <!-- Rendering of MBSEMethodology::mbseMethodologyView : StandardViewDefinitions::GeneralView.
        Exposed: MBSEMethodology::*, filtered to definitions and comments.
-       Shown: the definitions and the comments about them (notes on SPEM 2.0 and OMG OSM) with their compartments, the composite and reference features between them as edges,
+       Shown: the definitions and the comments about them (notes on the concepts taken from SPEM 2.0 and OMG OSM) with their compartments, the composite and reference features between them as edges,
        the specializations, and the connection definitions as edges with their end names. Features shown as
        edges are not repeated in the compartments; the doc comments and the subsetted feature of the end features
        (crosses) are not shown. Drawn after MBSEMethodology.sysml; update it when the library changes. -->
@@ -279,17 +279,6 @@
 <text x="1423" y="988" font-size="10.5" fill="#333">correspond to the task definition</text>
 <text x="1423" y="1001" font-size="10.5" fill="#333">parameters with direction in and</text>
 <text x="1423" y="1014" font-size="10.5" fill="#333">out.</text>
-</g>
-<g id="spemCapability">
-<polyline points="540,1036 610,1036" fill="none" stroke="#b59f3b" stroke-width="1" stroke-dasharray="3 3"/>
-<path d="M290,968 H528 L540,980 V1067 H290 Z" fill="#fff8dc" stroke="#b59f3b" stroke-width="1"/>
-<path d="M528,968 V980 H540" fill="none" stroke="#b59f3b" stroke-width="1"/>
-<text x="298" y="984" font-size="10.5" font-weight="600" fill="#5c4d0f">spemCapability — SPEM 2.0</text>
-<text x="298" y="999" font-size="10.5" fill="#333">No counterpart; Capability is not a</text>
-<text x="298" y="1012" font-size="10.5" fill="#333">capability pattern of SPEM (a reusable</text>
-<text x="298" y="1025" font-size="10.5" fill="#333">process fragment). The MBSE environment</text>
-<text x="298" y="1038" font-size="10.5" fill="#333">with its analyses has no SPEM counterpart</text>
-<text x="298" y="1051" font-size="10.5" fill="#333">either.</text>
 </g>
 <g font-size="11" fill="#222">
 <rect x="20" y="64" width="215" height="176" fill="#f7f9fc" stroke="#bbb"/>

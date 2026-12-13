@@ -6,6 +6,8 @@ package MicroStory_Brownfield {
         port operatorPort;
         port payloadPort;
         port energyPort;
+        port landingZonePort;
+        port environmentPort;
     }
     part def DeliveryDrone {
         doc /* Existing drone: purely electric, no exceptions. */
@@ -30,6 +32,12 @@ package MicroStory_Brownfield {
         #user part customer :> actors {
             port packagePort :>> actorPorts;
         }
+        #externalSystem part landingZone :> actors {
+            port dronePort :>> actorPorts;
+        }
+        #environmentalEffect part environment :> actors {
+            port conditionsPort :>> actorPorts;
+        }
         #externalSystem part energySupply :> actors {
             port supplyPort :>> actorPorts;
         }
@@ -37,6 +45,10 @@ package MicroStory_Brownfield {
             connect operator.controlPort to deliveryDroneSystem.operatorPort;
         interface customerInterface :> asis
             connect customer.packagePort to deliveryDroneSystem.payloadPort;
+        interface landingZoneInterface :> asis
+            connect landingZone.dronePort to deliveryDroneSystem.landingZonePort;
+        interface environmentInterface :> asis
+            connect environment.conditionsPort to deliveryDroneSystem.environmentPort;
         interface energyInterface :> asis
             connect energySupply.supplyPort to deliveryDroneSystem.energyPort;
     }

@@ -45,10 +45,10 @@ package MicroStory_ISO15288Mapping {
 
         // The view for the System Architecture Definition process,
         // and the view of the system it builds on.
-        view productArchitectureView : SYSMODViews::ProductArchitectureView {
+        view productArchitectureView : SYSMODMethodology::ViewDefinitions::ProductArchitectureView {
             expose productContextImpl;
         }
-        view brownfieldArchitectureView : SYSMODViews::BrownfieldArchitectureView {
+        view brownfieldArchitectureView : SYSMODMethodology::ViewDefinitions::BrownfieldArchitectureView {
             expose brownfieldContextImpl;
         }
     }

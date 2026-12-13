@@ -2037,6 +2037,28 @@ library package SYSMODMethodology {
                     */
         }
 
+        view def ProblemStatementView :> StandardViewDefinitions::GeneralView {
+            doc /* Product "Problem Statement": the problemStatement of the Project with its projectOwner as stakeholder
+                    * and the brownfield system as subject.
+                    */
+            satisfy requirement psvp : ProblemSolutionViewpoint;
+            filter @SysML::ConcernUsage and (as SysML::ConcernUsage).name == "problemStatement";
+            render Views::asTreeDiagram;
+        }
+        view def ProblemStatementAIView :> ProblemStatementView {
+            doc /* Product "Problem Statement" as an AI-generated summary: a short markdown text with the problem statement, project owner, and brownfield system. */
+            render asMarkdown {
+                :>> title = "Problem Statement";
+            }
+        }
+
+        view def BrownfieldArchitectureView :> StandardViewDefinitions::GeneralView {
+            doc /* Product "Brownfield Architecture": the brownfield system with its parts, ports, interfaces, and connections. */
+            satisfy requirement psvp : ProblemSolutionViewpoint;
+            filter @SysML::PartUsage or @SysML::PortUsage or @SysML::InterfaceUsage or @SysML::ConnectionUsage;
+            render Views::asInterconnectionDiagram;
+        }
+        
         view def SingleStakeholderView :> StandardViewDefinitions::GeneralView {
             doc /* Shows the exposed stakeholder */
             filter @SysML::PartUsage and (istype SYSMOD::ExtendedStakeholder);
@@ -2056,23 +2078,6 @@ library package SYSMODMethodology {
             filter not (@KerML::Element::isLibraryElement);
             render Views::asInterconnectionDiagram;
         }
-
-
-        view def ProblemStatementView :> StandardViewDefinitions::GeneralView {
-            doc /* Product "Problem Statement": the problemStatement of the Project with its projectOwner as stakeholder
-                    * and the brownfield system as subject.
-                    */
-            satisfy requirement psvp : ProblemSolutionViewpoint;
-            filter @SysML::ConcernUsage and (as SysML::ConcernUsage).name == "problemStatement";
-            render Views::asTreeDiagram;
-        }
-        view def ProblemStatementAIView :> ProblemStatementView {
-            doc /* Product "Problem Statement" as an AI-generated summary: a short markdown text with the problem statement, project owner, and brownfield system. */
-            render asMarkdown {
-                :>> title = "Problem Statement";
-            }
-        }
-
         view def StakeholdersView :> StandardViewDefinitions::GridView {
             doc /* Product "Stakeholders": the projectStakeholders with their risk, effort, attention, and categories. */
             satisfy requirement rvp : RequirementsViewpoint;

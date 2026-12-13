@@ -271,7 +271,7 @@ library package MBSEMethodology {
 
         view views[*] {
             doc /* The views associated with the behavior. */
-            derived ref part stakeholders[*] = 
+            derived ref part stakeholders[*] = viewpointSatisfactions.concerns.stakeholders;
         }
 
         action subbehavior[0..*] : MethodologyBehavior :>> subactions {

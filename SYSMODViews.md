@@ -428,7 +428,7 @@ Viewpoints of the package `SYSMODMethodology::Viewpoints`. The stakeholders are 
 | [ProcessViewpoint](#viewpoint-processviewpoint) | [ProjectStatus](#concern-projectstatus) | [ProjectManager](#stakeholder-projectmanager), [PortfolioManager](#stakeholder-portfoliomanager) | — |
 | [RiskViewpoint](#viewpoint-riskviewpoint) | [RiskExposure](#concern-riskexposure) | [RiskManager](#stakeholder-riskmanager), [ProjectManager](#stakeholder-projectmanager) | — |
 | [ConfigurationViewpoint](#viewpoint-configurationviewpoint) | [ConfigurationBaseline](#concern-configurationbaseline) | [ConfigurationManager](#stakeholder-configurationmanager) | — |
-| [ProblemSolutionViewpoint](#viewpoint-problemsolutionviewpoint) | [ProblemSolutionPitch](#concern-problemsolutionpitch), [MissionGoalsAndMeasures](#concern-missiongoalsandmeasures) | [ProductManager](#stakeholder-productmanager), [Acquirer](#stakeholder-acquirer) | [ProblemStatementView](#view-problemstatementview), [ProblemStatementAIView](#view-problemstatementaiview), [SystemIdeaView](#view-systemideaview), [SystemObjectivesView](#view-systemobjectivesview) |
+| [ProblemSolutionViewpoint](#viewpoint-problemsolutionviewpoint) | [ProblemSolutionPitch](#concern-problemsolutionpitch), [MissionGoalsAndMeasures](#concern-missiongoalsandmeasures) | [ProductManager](#stakeholder-productmanager), [Acquirer](#stakeholder-acquirer) | [ProblemStatementView](#view-problemstatementview), [ProblemStatementAIView](#view-problemstatementaiview), [BrownfieldArchitectureView](#view-brownfieldarchitectureview), [SystemIdeaView](#view-systemideaview), [SystemObjectivesView](#view-systemobjectivesview) |
 | [RequirementsViewpoint](#viewpoint-requirementsviewpoint) | [StakeholderNeedsCoverage](#concern-stakeholderneedscoverage) | [RequirementsEngineer](#stakeholder-requirementsengineer), [ProductManager](#stakeholder-productmanager) | [StakeholdersView](#view-stakeholdersview), [StakeholderNeedsView](#view-stakeholderneedsview), [SystemRequirementsView](#view-systemrequirementsview) |
 | [ArchitectureViewpoint](#viewpoint-architectureviewpoint) | [ProblemSolutionIntegration](#concern-problemsolutionintegration), [DesignConsistency](#concern-designconsistency) | [SystemArchitect](#stakeholder-systemarchitect), [DesignEngineer](#stakeholder-designengineer) | [SolutionArchitectureView](#view-solutionarchitectureview), [FunctionalArchitectureView](#view-functionalarchitectureview), [LogicalArchitectureView](#view-logicalarchitectureview), [ProductArchitectureView](#view-productarchitectureview), [ArchitectureAllocationView](#view-architectureallocationview) |
 | [SpecificationTreeViewpoint](#viewpoint-specificationtreeviewpoint) | [ProblemSolutionIntegration](#concern-problemsolutionintegration), [ContractualAgreement](#concern-contractualagreement) | [SystemArchitect](#stakeholder-systemarchitect), [Acquirer](#stakeholder-acquirer), [Supplier](#stakeholder-supplier) | [SpecificationTreeView](#view-specificationtreeview) |
@@ -525,7 +525,7 @@ Shows the problemStatement with its projectOwner and the brownfieldContext, the 
 - **Frames concerns:** [ProblemSolutionPitch](#concern-problemsolutionpitch), [MissionGoalsAndMeasures](#concern-missiongoalsandmeasures)
 - **Stakeholders:** [ProductManager](#stakeholder-productmanager), [Acquirer](#stakeholder-acquirer)
 - **Allowed exposed elements:** `ExtendedConcern`, `ExtendedStakeholder`, `SystemContext`
-- **Views:** [ProblemStatementView](#view-problemstatementview), [ProblemStatementAIView](#view-problemstatementaiview), [SystemIdeaView](#view-systemideaview), [SystemObjectivesView](#view-systemobjectivesview)
+- **Views:** [ProblemStatementView](#view-problemstatementview), [ProblemStatementAIView](#view-problemstatementaiview), [BrownfieldArchitectureView](#view-brownfieldarchitectureview), [SystemIdeaView](#view-systemideaview), [SystemObjectivesView](#view-systemobjectivesview)
 
 <a id="viewpoint-requirementsviewpoint"></a>
 
@@ -635,11 +635,12 @@ View definitions of the SYSMODMethodology library with their backward traceabili
 | [ProjectView](#view-projectview) | `SetupProject` | [ProjectViewpoint](#viewpoint-projectviewpoint) | [ProjectStatus](#concern-projectstatus), [ProblemSolutionIntegration](#concern-problemsolutionintegration) | [ProjectManager](#stakeholder-projectmanager), [PortfolioManager](#stakeholder-portfoliomanager), [SystemArchitect](#stakeholder-systemarchitect) |
 | [ProjectAIView](#view-projectaiview) | `SetupProject` | [ProjectViewpoint](#viewpoint-projectviewpoint) | [ProjectStatus](#concern-projectstatus), [ProblemSolutionIntegration](#concern-problemsolutionintegration) | [ProjectManager](#stakeholder-projectmanager), [PortfolioManager](#stakeholder-portfoliomanager), [SystemArchitect](#stakeholder-systemarchitect) |
 | [SYSMODMapView](#view-sysmodmapview) | `SetupProject` | [ProjectViewpoint](#viewpoint-projectviewpoint) | [ProjectStatus](#concern-projectstatus), [ProblemSolutionIntegration](#concern-problemsolutionintegration) | [ProjectManager](#stakeholder-projectmanager), [PortfolioManager](#stakeholder-portfoliomanager), [SystemArchitect](#stakeholder-systemarchitect) |
+| [ProblemStatementView](#view-problemstatementview) | `DescribeProblemStatement` | [ProblemSolutionViewpoint](#viewpoint-problemsolutionviewpoint) | [ProblemSolutionPitch](#concern-problemsolutionpitch), [MissionGoalsAndMeasures](#concern-missiongoalsandmeasures) | [ProductManager](#stakeholder-productmanager), [Acquirer](#stakeholder-acquirer) |
+| [ProblemStatementAIView](#view-problemstatementaiview) | `DescribeProblemStatement` | [ProblemSolutionViewpoint](#viewpoint-problemsolutionviewpoint) | [ProblemSolutionPitch](#concern-problemsolutionpitch), [MissionGoalsAndMeasures](#concern-missiongoalsandmeasures) | [ProductManager](#stakeholder-productmanager), [Acquirer](#stakeholder-acquirer) |
+| [BrownfieldArchitectureView](#view-brownfieldarchitectureview) | — | [ProblemSolutionViewpoint](#viewpoint-problemsolutionviewpoint) | [ProblemSolutionPitch](#concern-problemsolutionpitch), [MissionGoalsAndMeasures](#concern-missiongoalsandmeasures) | [ProductManager](#stakeholder-productmanager), [Acquirer](#stakeholder-acquirer) |
 | [SingleStakeholderView](#view-singlestakeholderview) | — | — | — | — |
 | [StakeholderView](#view-stakeholderview) | — | — | — | — |
 | [SystemContextView](#view-systemcontextview) | — | — | — | — |
-| [ProblemStatementView](#view-problemstatementview) | `DescribeProblemStatement` | [ProblemSolutionViewpoint](#viewpoint-problemsolutionviewpoint) | [ProblemSolutionPitch](#concern-problemsolutionpitch), [MissionGoalsAndMeasures](#concern-missiongoalsandmeasures) | [ProductManager](#stakeholder-productmanager), [Acquirer](#stakeholder-acquirer) |
-| [ProblemStatementAIView](#view-problemstatementaiview) | `DescribeProblemStatement` | [ProblemSolutionViewpoint](#viewpoint-problemsolutionviewpoint) | [ProblemSolutionPitch](#concern-problemsolutionpitch), [MissionGoalsAndMeasures](#concern-missiongoalsandmeasures) | [ProductManager](#stakeholder-productmanager), [Acquirer](#stakeholder-acquirer) |
 | [StakeholdersView](#view-stakeholdersview) | — | [RequirementsViewpoint](#viewpoint-requirementsviewpoint) | [StakeholderNeedsCoverage](#concern-stakeholderneedscoverage) | [RequirementsEngineer](#stakeholder-requirementsengineer), [ProductManager](#stakeholder-productmanager) |
 | [StakeholderNeedsView](#view-stakeholderneedsview) | — | [RequirementsViewpoint](#viewpoint-requirementsviewpoint) | [StakeholderNeedsCoverage](#concern-stakeholderneedscoverage) | [RequirementsEngineer](#stakeholder-requirementsengineer), [ProductManager](#stakeholder-productmanager) |
 | [SystemIdeaView](#view-systemideaview) | — | [ProblemSolutionViewpoint](#viewpoint-problemsolutionviewpoint) | [ProblemSolutionPitch](#concern-problemsolutionpitch), [MissionGoalsAndMeasures](#concern-missiongoalsandmeasures) | [ProductManager](#stakeholder-productmanager), [Acquirer](#stakeholder-acquirer) |
@@ -830,6 +831,144 @@ rendering asSYSMODMap :> Views::renderings {
 
 _Illustrative example based on the Delivery Drone example model ([sysmodMapView.svg](examples/views/sysmodMapView.svg))._
 
+<a id="view-problemstatementview"></a>
+
+### ProblemStatementView
+
+Product "Problem Statement": the problemStatement of the Project with its projectOwner as stakeholder and the brownfield system as subject.
+
+- **Specializes:** `GeneralView`
+- **Specialized by:** [ProblemStatementAIView](#view-problemstatementaiview)
+
+**Backward traceability**
+
+- **SYSMOD steps:** `DescribeProblemStatement` (`'Delivery Drone Project'::problemStatementView`)
+- **Viewpoints:** [ProblemSolutionViewpoint](#viewpoint-problemsolutionviewpoint)
+- **Concerns:** [ProblemSolutionPitch](#concern-problemsolutionpitch), [MissionGoalsAndMeasures](#concern-missiongoalsandmeasures)
+- **Stakeholders:** [ProductManager](#stakeholder-productmanager), [Acquirer](#stakeholder-acquirer)
+- **ISO 15288 processes:** [Business or Mission Analysis](#process-businessormissionanalysis), [Acquisition](#process-acquisition)
+
+**Dependencies**
+
+- **Shows artifacts:** `problemStatement`
+- **Created by:** `DescribeProblemStatement`
+- **Builds on:** [ProjectView](#view-projectview) (`Project`)
+- **Information provided:** `problemStatementDescription`
+- **Traces to:** —
+- **Input for:** [StakeholdersView](#view-stakeholdersview), [StakeholderNeedsView](#view-stakeholderneedsview), [SystemIdeaView](#view-systemideaview), [SpecificationTreeView](#view-specificationtreeview)
+
+**Definition**
+
+```sysml
+view def ProblemStatementView :> StandardViewDefinitions::GeneralView {
+    doc /* Product "Problem Statement": the problemStatement of the Project with its projectOwner as stakeholder
+            * and the brownfield system as subject.
+            */
+    satisfy requirement psvp : ProblemSolutionViewpoint;
+    filter @SysML::ConcernUsage and (as SysML::ConcernUsage).name == "problemStatement";
+    render Views::asTreeDiagram;
+}
+```
+
+**Example**
+
+![ProblemStatementView example](examples/views/problemStatementView.svg)
+
+_Illustrative example based on the Delivery Drone example model ([problemStatementView.svg](examples/views/problemStatementView.svg))._
+
+<a id="view-problemstatementaiview"></a>
+
+### ProblemStatementAIView
+
+Product "Problem Statement" as an AI-generated summary: a short markdown text with the problem statement, project owner, and brownfield system.
+
+- **Specializes:** [ProblemStatementView](#view-problemstatementview)
+
+**Backward traceability**
+
+- **SYSMOD steps:** `DescribeProblemStatement` (`'Delivery Drone Project'::problemStatementAIView`)
+- **Viewpoints:** [ProblemSolutionViewpoint](#viewpoint-problemsolutionviewpoint) (inherited)
+- **Concerns:** [ProblemSolutionPitch](#concern-problemsolutionpitch), [MissionGoalsAndMeasures](#concern-missiongoalsandmeasures)
+- **Stakeholders:** [ProductManager](#stakeholder-productmanager), [Acquirer](#stakeholder-acquirer)
+- **ISO 15288 processes:** [Business or Mission Analysis](#process-businessormissionanalysis), [Acquisition](#process-acquisition)
+
+**Dependencies**
+
+- **Shows artifacts:** `problemStatement` (inherited)
+- **Created by:** `DescribeProblemStatement`
+- **Builds on:** [ProjectView](#view-projectview) (`Project`)
+- **Information provided:** `problemStatementDescription`
+- **Traces to:** —
+- **Input for:** —
+
+**Definition**
+
+```sysml
+view def ProblemStatementAIView :> ProblemStatementView {
+    doc /* Product "Problem Statement" as an AI-generated summary: a short markdown text with the problem statement, project owner, and brownfield system. */
+    render asMarkdown {
+        :>> title = "Problem Statement";
+    }
+}
+```
+
+Rendering `asMarkdown`: AI rendering that turns the exposed elements into markdown text with a headline. The create_prompt defines the structure: the title as headline and the exposed element as text below, e.g., the problem statement in ProblemStatementAIView.
+
+```sysml
+rendering asMarkdown : AIRendering :> Views::renderings {
+    doc /* AI rendering that turns the exposed elements into markdown text with a headline. The create_prompt defines the structure:
+            * the title as headline and the exposed element as text below, e.g., the problem statement in ProblemStatementAIView.
+            */
+    attribute title : ScalarValues::String {
+        doc /* The headline of the markdown text, set by the view, e.g., "Problem Statement". */
+    }
+    :>> create_prompt = "Create pure text in markdown with a headline <title>, and below the exposed element as text.";
+}
+```
+
+**Example**
+
+![ProblemStatementAIView example](examples/views/problemStatementAIView.svg)
+
+_Illustrative example based on the Delivery Drone example model ([problemStatementAIView.svg](examples/views/problemStatementAIView.svg))._
+
+<a id="view-brownfieldarchitectureview"></a>
+
+### BrownfieldArchitectureView
+
+Product "Brownfield Architecture": the brownfield system with its parts, ports, interfaces, and connections.
+
+- **Specializes:** `GeneralView`
+
+**Backward traceability**
+
+- **SYSMOD steps:** —
+- **Viewpoints:** [ProblemSolutionViewpoint](#viewpoint-problemsolutionviewpoint)
+- **Concerns:** [ProblemSolutionPitch](#concern-problemsolutionpitch), [MissionGoalsAndMeasures](#concern-missiongoalsandmeasures)
+- **Stakeholders:** [ProductManager](#stakeholder-productmanager), [Acquirer](#stakeholder-acquirer)
+- **ISO 15288 processes:** [Business or Mission Analysis](#process-businessormissionanalysis), [Acquisition](#process-acquisition)
+
+**Dependencies**
+
+_Not tied to Project artifacts; the view shows whatever a project exposes, e.g., a use case package._
+
+**Definition**
+
+```sysml
+view def BrownfieldArchitectureView :> StandardViewDefinitions::GeneralView {
+    doc /* Product "Brownfield Architecture": the brownfield system with its parts, ports, interfaces, and connections. */
+    satisfy requirement psvp : ProblemSolutionViewpoint;
+    filter @SysML::PartUsage or @SysML::PortUsage or @SysML::InterfaceUsage or @SysML::ConnectionUsage;
+    render Views::asInterconnectionDiagram;
+}
+```
+
+**Example**
+
+![BrownfieldArchitectureView example](examples/views/brownfieldArchitectureView.svg)
+
+_Illustrative example based on the Delivery Drone example model ([brownfieldArchitectureView.svg](examples/views/brownfieldArchitectureView.svg))._
+
 <a id="view-singlestakeholderview"></a>
 
 ### SingleStakeholderView
@@ -945,107 +1084,6 @@ view def SystemContextView :> StandardViewDefinitions::InterconnectionView {
 ![SystemContextView example](examples/views/systemContextView.svg)
 
 _Illustrative example based on the Delivery Drone example model ([systemContextView.svg](examples/views/systemContextView.svg))._
-
-<a id="view-problemstatementview"></a>
-
-### ProblemStatementView
-
-Product "Problem Statement": the problemStatement of the Project with its projectOwner as stakeholder and the brownfield system as subject.
-
-- **Specializes:** `GeneralView`
-- **Specialized by:** [ProblemStatementAIView](#view-problemstatementaiview)
-
-**Backward traceability**
-
-- **SYSMOD steps:** `DescribeProblemStatement` (`'Delivery Drone Project'::problemStatementView`)
-- **Viewpoints:** [ProblemSolutionViewpoint](#viewpoint-problemsolutionviewpoint)
-- **Concerns:** [ProblemSolutionPitch](#concern-problemsolutionpitch), [MissionGoalsAndMeasures](#concern-missiongoalsandmeasures)
-- **Stakeholders:** [ProductManager](#stakeholder-productmanager), [Acquirer](#stakeholder-acquirer)
-- **ISO 15288 processes:** [Business or Mission Analysis](#process-businessormissionanalysis), [Acquisition](#process-acquisition)
-
-**Dependencies**
-
-- **Shows artifacts:** `problemStatement`
-- **Created by:** `DescribeProblemStatement`
-- **Builds on:** [ProjectView](#view-projectview) (`Project`)
-- **Information provided:** `problemStatementDescription`
-- **Traces to:** —
-- **Input for:** [StakeholdersView](#view-stakeholdersview), [StakeholderNeedsView](#view-stakeholderneedsview), [SystemIdeaView](#view-systemideaview), [SpecificationTreeView](#view-specificationtreeview)
-
-**Definition**
-
-```sysml
-view def ProblemStatementView :> StandardViewDefinitions::GeneralView {
-    doc /* Product "Problem Statement": the problemStatement of the Project with its projectOwner as stakeholder
-            * and the brownfield system as subject.
-            */
-    satisfy requirement psvp : ProblemSolutionViewpoint;
-    filter @SysML::ConcernUsage and (as SysML::ConcernUsage).name == "problemStatement";
-    render Views::asTreeDiagram;
-}
-```
-
-**Example**
-
-![ProblemStatementView example](examples/views/problemStatementView.svg)
-
-_Illustrative example based on the Delivery Drone example model ([problemStatementView.svg](examples/views/problemStatementView.svg))._
-
-<a id="view-problemstatementaiview"></a>
-
-### ProblemStatementAIView
-
-Product "Problem Statement" as an AI-generated summary: a short markdown text with the problem statement, project owner, and brownfield system.
-
-- **Specializes:** [ProblemStatementView](#view-problemstatementview)
-
-**Backward traceability**
-
-- **SYSMOD steps:** `DescribeProblemStatement` (`'Delivery Drone Project'::problemStatementAIView`)
-- **Viewpoints:** [ProblemSolutionViewpoint](#viewpoint-problemsolutionviewpoint) (inherited)
-- **Concerns:** [ProblemSolutionPitch](#concern-problemsolutionpitch), [MissionGoalsAndMeasures](#concern-missiongoalsandmeasures)
-- **Stakeholders:** [ProductManager](#stakeholder-productmanager), [Acquirer](#stakeholder-acquirer)
-- **ISO 15288 processes:** [Business or Mission Analysis](#process-businessormissionanalysis), [Acquisition](#process-acquisition)
-
-**Dependencies**
-
-- **Shows artifacts:** `problemStatement` (inherited)
-- **Created by:** `DescribeProblemStatement`
-- **Builds on:** [ProjectView](#view-projectview) (`Project`)
-- **Information provided:** `problemStatementDescription`
-- **Traces to:** —
-- **Input for:** —
-
-**Definition**
-
-```sysml
-view def ProblemStatementAIView :> ProblemStatementView {
-    doc /* Product "Problem Statement" as an AI-generated summary: a short markdown text with the problem statement, project owner, and brownfield system. */
-    render asMarkdown {
-        :>> title = "Problem Statement";
-    }
-}
-```
-
-Rendering `asMarkdown`: AI rendering that turns the exposed elements into markdown text with a headline. The create_prompt defines the structure: the title as headline and the exposed element as text below, e.g., the problem statement in ProblemStatementAIView.
-
-```sysml
-rendering asMarkdown : AIRendering :> Views::renderings {
-    doc /* AI rendering that turns the exposed elements into markdown text with a headline. The create_prompt defines the structure:
-            * the title as headline and the exposed element as text below, e.g., the problem statement in ProblemStatementAIView.
-            */
-    attribute title : ScalarValues::String {
-        doc /* The headline of the markdown text, set by the view, e.g., "Problem Statement". */
-    }
-    :>> create_prompt = "Create pure text in markdown with a headline <title>, and below the exposed element as text.";
-}
-```
-
-**Example**
-
-![ProblemStatementAIView example](examples/views/problemStatementAIView.svg)
-
-_Illustrative example based on the Delivery Drone example model ([problemStatementAIView.svg](examples/views/problemStatementAIView.svg))._
 
 <a id="view-stakeholdersview"></a>
 
@@ -1990,4 +2028,4 @@ _Solid arrow: the target view builds on the source view. Dotted arrow: the sourc
 | [VerificationMatrixView](#view-verificationmatrixview) | `verificationContext.verificationCases` | `SpecifyVerificationContext` | [SpecificationSystemView](#view-specificationsystemview) | — | [SpecificationSystemView](#view-specificationsystemview) | — |
 | [TradeStudyView](#view-tradestudyview) | `tradeStudies`, `systemObjectives` | `SpecifyTradeStudy`, `DefineSystemObjectives` | [SpecificationSystemView](#view-specificationsystemview), [StakeholderNeedsView](#view-stakeholderneedsview), [SystemIdeaView](#view-systemideaview) | `decisionSituation`, `systemObjectivesDescription` | [StakeholderNeedsView](#view-stakeholderneedsview), [SystemIdeaView](#view-systemideaview) | [SpecificationSystemView](#view-specificationsystemview), [UseCasesView](#view-usecasesview), [UseCaseFlowView](#view-usecaseflowview), [SystemRequirementsView](#view-systemrequirementsview), [SpecificationTreeView](#view-specificationtreeview) |
 
-Not tied to Project artifacts: [SingleStakeholderView](#view-singlestakeholderview), [StakeholderView](#view-stakeholderview), [SystemContextView](#view-systemcontextview), [SolutionArchitectureView](#view-solutionarchitectureview), [AIUseCaseView](#view-aiusecaseview), [AIUseCase4ManagersView](#view-aiusecase4managersview). They are base views or show whatever a project exposes, e.g., a use case package. See the views for the artifacts behind each dependency.
+Not tied to Project artifacts: [BrownfieldArchitectureView](#view-brownfieldarchitectureview), [SingleStakeholderView](#view-singlestakeholderview), [StakeholderView](#view-stakeholderview), [SystemContextView](#view-systemcontextview), [SolutionArchitectureView](#view-solutionarchitectureview), [AIUseCaseView](#view-aiusecaseview), [AIUseCase4ManagersView](#view-aiusecase4managersview). They are base views or show whatever a project exposes, e.g., a use case package. See the views for the artifacts behind each dependency.

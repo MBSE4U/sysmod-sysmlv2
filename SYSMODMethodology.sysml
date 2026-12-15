@@ -281,7 +281,7 @@ library package SYSMODMethodology {
             * Verification is split into two parts: specifySystem specifies the verification cases against the black-box specification system
             * (nested step specifyVerificationCases) before any solution architecture is modeled and returns the verification context with them,
             * and specifyVerificationContext completes the verification context with the test systems and the system of interest, which can be
-            * any specialization of the specification system, e.g., the product system, a prototype, or a simulation model. Verification engineers thus take part from the specification on.
+            * any specialization of the specification system, e.g., a simulation model, a prototype, and finally the product system. Verification engineers thus take part from the specification on.
             * The project that performs the process is referenced by thisProject. The project manager is the primary performer,
             * and the other roles are additional performers. Each step has a responsible role (responsibleFor), supporting roles
             * (supports), and owners of its output products (productOwnership), derived from the ISO/IEC/IEEE 15288 processes
@@ -1075,7 +1075,7 @@ library package SYSMODMethodology {
             action specifyVerificationCases : MBSEMethodology::Method :> submethods {
                 @StepStatus;
                 doc
-                /* Specifies the verification cases of the system requirements against the black-box specification system, alongside specifySystemRequirements and before any solution architecture exists: a verification case definition per verification case with the objective (verify) and the verdict (e.g., VerificationCases::PassIf), and a verification case usage in the verification context of the project, typed by the definition and subsetting verificationCases. The step returns the updated verification context. The VerificationEngineer is a stakeholder of this step and specifies the verification cases together with the RequirementsEngineer (concern VerificationCoverage), so that both discuss the verification in SysML rather than in a separate test language. The test systems and the system of interest of the verification context follow in SpecifyVerificationContext. */
+                /* Specifies the verification cases of the system requirements against the black-box specification system, alongside specifySystemRequirements and before any solution architecture exists: a verification case definition per verification case with the objective (verify) and the verdict (e.g., VerificationCases::PassIf), and a verification case usage in the verification context of the project, typed by the definition and subsetting verificationCases. The step returns the updated verification context. The VerificationEngineer is a stakeholder of this step and specifies the verification cases together with the RequirementsEngineer (concern VerificationCoverage), so that both specify the verification in SysML, whether by analysis or test, rather than in a separate test language. The test systems and the system of interest of the verification context follow in SpecifyVerificationContext. */
                 in item verificationArchitectureDescription : Products::ArchitectureDescription :> inputs;
                 in item specificationSystem : Products::SpecificationSystem :> inputs;
                 in item systemRequirements : Products::SystemRequirements :> inputs;
@@ -1283,7 +1283,7 @@ library package SYSMODMethodology {
 
         action def SpecifyVerificationContext :> MBSEMethodology::Method {
             doc
-            /* Specifies the verification context returned by SpecifySystem: types it by a system context definition whose system of interest is the system under verification, which can be any specialization of the black-box specification system, e.g., the integrated product system, a prototype, or a simulation model, since the verification context specializes the specification context, and adds the test systems, e.g., test benches or a wind tunnel, as actors. The verification cases of the context, specified in SpecifySystem, are bound to the system under verification and not changed. Refines the ISO 15288 Verification and Validation processes. */
+            /* Specifies the verification context returned by SpecifySystem: types it by a system context definition whose system of interest is the system under verification, which can be any specialization of the black-box specification system, e.g., a simulation model, a prototype, or finally the integrated product system, since the verification context specializes the specification context, and adds the test systems, e.g., test benches or a wind tunnel, as actors. The verification cases of the context, specified in SpecifySystem, are bound to the system under verification and not changed. Refines the ISO 15288 Verification and Validation processes. */
             ref part :>> primaryPerformer : ISO15288Processes::Stakeholders::VerificationEngineer {
                 doc /* The verification engineer, who is responsible for the step. */
             }
@@ -1312,7 +1312,7 @@ library package SYSMODMethodology {
 
         action def PerformVerification :> MBSEMethodology::Method {
             doc
-            /* Performs the verification: executes the verification cases of the verification context on its system of interest, e.g., the product system, a prototype, or a simulation model, with the test systems of the context, and documents the results in verification reports (SYSMOD::VerificationReport, content aligned with ISO/IEC/IEEE 15289): the verdict of each verification case, the verified requirements, and the evidence. The verification reports become part of the verification context (Project::verificationContext::verificationReports). The step does not change the verification cases; failed verdicts are fed back to the steps that created the requirements or the system of interest. Outside the verb scale: it executes specified content. Refines the ISO 15288 Verification process. */
+            /* Performs the verification: executes the verification cases of the verification context on its system of interest, e.g., a simulation model, a prototype, or finally the product system, with the test systems of the context, and documents the results in verification reports (SYSMOD::VerificationReport, content aligned with ISO/IEC/IEEE 15289): the verdict of each verification case, the verified requirements, and the evidence. The verification reports become part of the verification context (Project::verificationContext::verificationReports). The step does not change the verification cases; failed verdicts are fed back to the steps that created the requirements or the system of interest. Outside the verb scale: it executes specified content. Refines the ISO 15288 Verification process. */
             ref part :>> primaryPerformer : Roles::TestEngineer {
                 doc /* The test engineer, who is responsible for the step. */
             }

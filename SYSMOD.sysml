@@ -245,14 +245,14 @@ library package SYSMOD {
         //
         part verificationContext :> specificationContext {
             doc
-            /* The context in which the verification takes place, including all relevant actors, e.g., the test systems, and the system of interest. It specializes the black-box specification context, so that its system of interest conforms to the black-box specification system, the subject of the verification case definitions. It is not bound to an architecture: it can, e.g., specialize the white box product, logical, or specification context, or have a prototype or a simulation model that specializes the specification system as system of interest. */
+            /* The context in which the verification takes place, including all relevant actors, e.g., the test systems, and the system of interest. It specializes the black-box specification context, so that its system of interest conforms to the black-box specification system, the subject of the verification case definitions. It is not bound to an architecture: early in the life cycle it can, e.g., have a simulation model or a prototype that specializes the specification system as system of interest, and finally specialize the white box specification, logical, or product context. */
 
             verification verificationCases[*] {
                 doc
                 /* The verification cases verify and validate the system requirements. They are specified while specifying the system,
                  * before any solution architecture exists (step specifySystem, nested step specifyVerificationCases): each verification case
                  * definition states its objective, i.e., the system requirements it verifies, and its verdict, e.g., with VerificationCases::PassIf,
-                 * against the black-box specification system, so that verification engineers and systems engineers discuss the verification in
+                 * against the black-box specification system, so that verification engineers and systems engineers specify the verification in
                  * SysML from the start instead of in a separate test language. */
             }
 

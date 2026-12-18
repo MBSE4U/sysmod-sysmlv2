@@ -129,13 +129,13 @@ library package SYSMODMethodology {
         connection :> roleConnection connect testEngineer to sysmod;
         connection :> roleConnection connect validationEngineer to sysmod;
 
-        view mbseEnvironmentView : ViewDefinitions::MBSEEnvironmentView {
+        view mbseEnvironmentView : ViewDefinitions::MBSEEnvironmentView :> views {
             doc /* The MBSE environment of the project: its tools, its roles, its organization units, and SYSMOD as its
                  * methodology, with the connections of the tools and roles to the methodology. A project environment that
                  * specializes SYSMODEnvironment inherits the view, which then also shows the tools and roles it adds. */
             expose SYSMODEnvironment::*;
         }
-        view mbseEnvironmentAIView : ViewDefinitions::MBSEEnvironmentAIView {
+        view mbseEnvironmentAIView : ViewDefinitions::MBSEEnvironmentAIView :> views{
             doc /* The MBSE environment of the project as an AI-generated one-page map for readers who do not read SysML. */
             expose SYSMODEnvironment::*;
         }

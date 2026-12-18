@@ -71,6 +71,11 @@ library package MBSEMethodology {
                  */
             end part :>> tool :> MBSEEnvironment::tools;
         }
+
+        view views[*] {
+            doc /* The views associated with the environment. */
+            derived ref part stakeholders[*] = viewpointSatisfactions.concerns.stakeholders;
+        }
     }
 
     // ------------------------------------------------------------

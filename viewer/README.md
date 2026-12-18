@@ -15,7 +15,7 @@ The model is read in the browser; nothing is sent anywhere. It comes from
 
 ## Use it
 
-**One file, no server:** download [`dist/sysmod-viewer.html`](dist/sysmod-viewer.html) and open it in a current Chrome, Edge, Firefox or Safari. It contains everything: the viewer, the SysML v2 engine and the Delivery Drone example as of its build (about 8 MB).
+**One file, no server:** download [`dist/sysmod-viewer.html`](dist/sysmod-viewer.html) (not `index.html`, which needs a web server) and open it in a current Chrome, Edge, Firefox or Safari. It contains everything: the viewer, the SysML v2 engine and the Delivery Drone example as of its build (about 8 MB).
 
 **From the repository**, with the current files of your checkout:
 

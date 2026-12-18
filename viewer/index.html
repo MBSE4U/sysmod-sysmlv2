@@ -95,6 +95,22 @@
     <div class="sv-out mt-10" data-out aria-live="polite"></div>
   </div>
 
+  <!-- file-note: only in index.html (tools/build.mjs leaves it out of the single file) -->
+  <div class="sv-file-note mc-result" role="alert" hidden>
+    <p class="ui font-semibold m-0 mb-2">This page needs a web server.</p>
+    <p class="m-0 mb-2">You opened <code>viewer/index.html</code> from disk: browsers do not load its scripts and the example files that way.</p>
+    <p class="m-0 mb-2"><strong>Without a server:</strong> open <a href="dist/sysmod-viewer.html"><code>viewer/dist/sysmod-viewer.html</code></a>, the viewer in one file with everything inside.</p>
+    <p class="m-0"><strong>With the current files of the repository:</strong> run <code>node tools/fetch-engine.mjs</code> in <code>viewer/</code> once, start a web server in the
+      main folder of the repository (e.g. <code>python -m http.server 8000</code>) and open <code>http://localhost:8000/viewer/</code>. See <code>viewer/README.md</code>.</p>
+  </div>
+  <script>
+    if (location.protocol === 'file:') {
+      document.querySelector('.sv-file-note').hidden = false;
+      document.querySelector('.sv-source')?.remove();
+    }
+  </script>
+  <!-- /file-note -->
+
   <footer class="page-foot ui text-muted">
     <p class="m-0">
       SYSMOD viewer of <a href="https://github.com/MBSE4U/sysmod-sysmlv2">MBSE4U/sysmod-sysmlv2</a> (Apache License 2.0), the same viewer as on

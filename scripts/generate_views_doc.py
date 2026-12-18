@@ -7,7 +7,7 @@ each time the library changes. Do not edit it by hand.
 Sources:
   SYSMODMethodology.sysml SYSMOD process steps refining the ISO 15288 processes, viewpoints, views (package
                       SYSMODMethodology), and the ISO 15288 processes with their stakeholders and concerns
-                      (package ISO15288Processes)
+                      (package ISO15288)
   SYSMOD.sysml        the SYSMOD Project with its features (artifacts)
   examples/*.sysml    view usages of the #project occurrence defs, linking the SYSMOD steps to the views
   examples/views/     example SVG renderings; the first 'SYSMODMethodology::ViewDefinitions::<ViewDef>' in a file names its view
@@ -352,7 +352,7 @@ def read_stakeholders(package, processes):
                 warn(f"stakeholder {name}: unresolved ISO 15288 process reference '{ref}'")
         if not refs:
             warn(f"stakeholder {name}: no ISO 15288 process reference in its doc")
-        # keep the order of the ISO15288Processes package
+        # keep the order of the ISO15288::Processes package
         order = list(processes)
         stakeholder.processes.sort(key=order.index)
         for pname in stakeholder.processes:
@@ -997,7 +997,7 @@ def render(version, processes, stakeholders, concerns, viewpoints, views, render
     # 1. Processes
     w("## 1. ISO 15288 Processes")
     w("")
-    w("The life cycle processes of ISO/IEC/IEEE 15288 as defined in the package `ISO15288Processes`, "
+    w("The life cycle processes of ISO/IEC/IEEE 15288 as defined in the package `ISO15288::Processes`, "
       "the stakeholders responsible for them, and the SYSMOD process steps that refine them.")
     w("")
     group = None
@@ -1022,7 +1022,7 @@ def render(version, processes, stakeholders, concerns, viewpoints, views, render
     # 2. Stakeholders
     w("## 2. Stakeholders")
     w("")
-    w("Stakeholders of the package `ISO15288Processes::Stakeholders`. Each one specializes `ExtendedStakeholder`.")
+    w("Stakeholders of the concerns: the roles of the package `ISO15288::Roles`. Each one specializes `MBSEMethodology::Role`.")
     w("")
     for s in stakeholders.values():
         w(f'<a id="{anchor("stakeholder", s.name)}"></a>')
@@ -1039,7 +1039,7 @@ def render(version, processes, stakeholders, concerns, viewpoints, views, render
     # 3. Concerns
     w("## 3. Concerns")
     w("")
-    w("Concerns of the package `ISO15288Processes::Concerns`. The subject of every concern is the SYSMOD `Project`.")
+    w("Concerns of the package `ISO15288::Concerns`. The subject of every concern is the SYSMOD `Project`, except `MBSEEnvironmentSetup`, whose subject is the MBSE environment (`MBSEMethodology::MBSEEnvironment`).")
     w("")
     w("| Concern | Stakeholders | Viewpoints |")
     w("|---|---|---|")
@@ -1285,10 +1285,10 @@ def generate():
     _, project_elements = parse(SYSMOD_FILE)
     sysmod_elements = views_elements + project_elements  # steps (SYSMODMethodology) and Project features (SYSMOD)
     library = find_package(views_elements, "SYSMODMethodology")
-    iso = find_package(views_elements, "ISO15288Processes")  # second library package of SYSMODMethodology.sysml
+    iso = find_package(views_elements, "ISO15288")  # second library package of SYSMODMethodology.sysml
 
-    processes = read_processes(iso, sysmod_elements)
-    stakeholders = read_stakeholders(find_package(iso.children, "Stakeholders"), processes)
+    processes = read_processes(find_package(iso.children, "Processes"), sysmod_elements)
+    stakeholders = read_stakeholders(find_package(iso.children, "Roles"), processes)
     concerns = read_concerns(find_package(iso.children, "Concerns"), stakeholders)
     viewpoints = read_viewpoints(find_package(library.children, "Viewpoints"), concerns)
     # view and rendering definitions may sit in nested packages, e.g., SYSMODMethodology::ViewDefinitions

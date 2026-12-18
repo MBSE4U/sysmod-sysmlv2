@@ -77,12 +77,9 @@
 <text x="615.0" y="591" text-anchor="middle" font-size="14" font-weight="600" fill="#111">Method</text>
 </g>
 <g id="Process">
-<rect x="760" y="556" width="160" height="89" fill="#ffffff" stroke="#333" stroke-width="1.4"/>
+<rect x="760" y="556" width="160" height="52" fill="#ffffff" stroke="#333" stroke-width="1.4"/>
 <text x="840.0" y="573" text-anchor="middle" font-size="11" fill="#555">«action def»</text>
 <text x="840.0" y="591" text-anchor="middle" font-size="14" font-weight="600" fill="#111">Process</text>
-<line x1="760" y1="604" x2="920" y2="604" stroke="#333" stroke-width="1"/>
-<text x="840.0" y="617" text-anchor="middle" font-size="10" font-style="italic" fill="#666">actions</text>
-<text x="768" y="633" font-size="11" fill="#222">abstract processBehavior[0..*]</text>
 </g>
 <g id="MethodologyBehavior">
 <rect x="560" y="700" width="330" height="216" fill="#ffffff" stroke="#333" stroke-width="1.4"/>
@@ -153,12 +150,12 @@
 <text x="834" y="548" text-anchor="end" font-size="10.5" fill="#333"><tspan paint-order="stroke" stroke="#fff" stroke-width="3">processes[*]</tspan></text>
 <polyline points="760,580 700,580" fill="none" stroke="#333" stroke-width="1.3" marker-start="url(#diamond)" marker-end="url(#open)"/>
 <text x="704" y="574" text-anchor="start" font-size="10.5" fill="#333"><tspan paint-order="stroke" stroke="#fff" stroke-width="3">submethods[0..*]</tspan></text>
-<polyline points="920,574 950,574 950,667 890,667 890,645" fill="none" stroke="#333" stroke-width="1.3" marker-start="url(#diamond)" marker-end="url(#open)"/>
-<text x="954" y="659" text-anchor="start" font-size="10.5" fill="#333"><tspan paint-order="stroke" stroke="#fff" stroke-width="3">subprocesses[0..*]</tspan></text>
+<polyline points="920,574 950,574 950,630 890,630 890,608" fill="none" stroke="#333" stroke-width="1.3" marker-start="url(#diamond)" marker-end="url(#open)"/>
+<text x="954" y="622" text-anchor="start" font-size="10.5" fill="#333"><tspan paint-order="stroke" stroke="#fff" stroke-width="3">subprocesses[0..*]</tspan></text>
 <polyline points="530,574 500,574 500,630 560,630 560,608" fill="none" stroke="#333" stroke-width="1.3" marker-start="url(#diamond)" marker-end="url(#open)"/>
 <text x="496" y="622" text-anchor="end" font-size="10.5" fill="#333"><tspan paint-order="stroke" stroke="#fff" stroke-width="3">submethods[0..*]</tspan></text>
 <polyline points="615.0,608 615.0,700" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#triangle)"/>
-<polyline points="840.0,645 840.0,700" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#triangle)"/>
+<polyline points="840.0,608 840.0,700" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#triangle)"/>
 <polyline points="890,858 1230,858 1230,985" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#open)"/>
 <text x="1224" y="977" text-anchor="end" font-size="10.5" fill="#333"><tspan paint-order="stroke" stroke="#fff" stroke-width="3">inputs[0..*]</tspan></text>
 <polyline points="890,888 1280,888 1280,985" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#open)"/>

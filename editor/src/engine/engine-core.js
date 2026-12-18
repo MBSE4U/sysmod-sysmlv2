@@ -233,7 +233,7 @@ function derivedOf(session, element, property) {
  * referencedId  the qualified name of the feature that the element references (connector ends)
  * docs          the doc comments of the element
  * generalIds    all its general types outside the standard library, transitively: its types (typing), the features it
- *               subsets or redefines, and their generals, e.g. ISO15288Processes::Stakeholders::SystemArchitect and
+ *               subsets or redefines, and their generals, e.g. ISO15288::Roles::SystemArchitect and
  *               MBSEMethodology::Role for "part systemArchitect : SystemArchitect"
  * inheritedIds  for elements of the given inheriting types (environments, methodologies, processes, methods): the
  *               features they inherit through their specializations, outside the standard library; these features are

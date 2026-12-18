@@ -1,5 +1,5 @@
 // The role definitions of a set of documents: the part definitions that specialize MBSEMethodology::Role, directly or
-// through other role definitions (e.g. SYSMODMethodology::Roles::SystemArchitect :> ISO15288Processes::Stakeholders::
+// through other role definitions (e.g. SYSMODMethodology::Roles::SystemArchitect :> ISO15288::Roles::
 // SystemArchitect :> MBSEMethodology::Role). They are the types a role of an MBSE environment can have.
 //
 // The engine reports only the library elements that the user's documents use, so the choices are read from the text

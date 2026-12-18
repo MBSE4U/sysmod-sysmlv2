@@ -589,15 +589,11 @@ library package SYSMOD {
     //
     // Verification
     //
-    item def VerificationReport :> ISO15288Processes::Products::VerificationReport {
+    item def VerificationReport {
         doc
         /* Verification Report — supports the Verification process of ISO/IEC/IEEE 15288; content aligned with ISO/IEC/IEEE 15289.
          * It documents the results of performing the verification cases of the verification context on its system of interest:
          * the verdict of each verification case, the verified requirements, and the evidence. */
-    }
-    dependency verificationReportSupportsVerification from VerificationReport to ISO15288Processes::Verification {
-        doc
-        /* The Verification Report supports the Verification process of ISO/IEC/IEEE 15288; its content is aligned with ISO/IEC/IEEE 15289. */
     }
 
     //

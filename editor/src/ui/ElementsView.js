@@ -1,6 +1,6 @@
 // The tabs Roles, Tools, Methodology and Products: a list of the elements of the current MBSE environment (own and
 // inherited, the methodology as a tree) and the graph of the selected element with its connected artifacts
-// (ElementGraph). Without an environment in the current document (e.g. the library ISO15288Processes), the list
+// (ElementGraph). Without an environment in the current document (e.g. the library ISO15288), the list
 // shows the elements of the document.
 //
 // Events: "select" { id } (list), "open" { id } (graph node: the graph of that element in its tab),

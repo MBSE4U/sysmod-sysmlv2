@@ -52,7 +52,7 @@ export class ModelOutlineView extends EventTarget {
 
     /**
      * The methodology elements of a document that are not part of an MBSE environment, e.g. the processes, roles and
-     * products of ISO15288Processes; empty if the document has none.
+     * products of ISO15288; empty if the document has none.
      */
     documentHtml(name) {
         const { model } = this;

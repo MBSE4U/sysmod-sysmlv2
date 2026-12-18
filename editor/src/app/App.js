@@ -429,7 +429,7 @@ export class App {
     /**
      * The MBSE environment the views show: a selected environment; otherwise the one of the active document (a file
      * typically declares one); none for a document with methodology elements but no environment (e.g. the library
-     * ISO15288Processes: the views show its elements); otherwise the last or the first environment of the model.
+     * ISO15288: the views show its elements); otherwise the last or the first environment of the model.
      */
     currentEnvironmentId(model) {
         const selected = model.get(this.selectedId);
@@ -732,7 +732,7 @@ export class App {
         if (!document) return;
         const browsedBefore = this.browsedLibraries().join();
         this.activeName = name;
-        // A library document lists its elements (e.g. the processes of ISO15288Processes): check again.
+        // A library document lists its elements (e.g. the processes of ISO15288): check again.
         if (this.browsedLibraries().join() !== browsedBefore && this.engineReady) this.check();
         this.editor.setValue(document.content, { readOnly: document.readOnly });
         this.showDiagnosticsOfActive();
@@ -1015,7 +1015,7 @@ export class App {
         }
         this.documentView = null;
         // A document with an MBSE environment opens the environment; otherwise the Processes view stays, or the tab of its
-        // methodology elements opens (e.g. the processes of ISO15288Processes).
+        // methodology elements opens (e.g. the processes of ISO15288).
         const model = this.analysis && this.analysis.result.model;
         const own = kind => model ? [...model.elements.values()].filter(e => e.document === name && kind(e)).length : 0;
         if (!model || model.environments.some(e => e.document === name)) this.setView("environment");

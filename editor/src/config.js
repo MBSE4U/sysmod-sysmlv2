@@ -31,7 +31,7 @@ export const config = {
     },
 
     // The libraries are parsed together with the user's documents: MBSEMethodology, the DTFA extension and SYSMOD
-    // (SYSMODMethodology.sysml also contains the library package ISO15288Processes).
+    // (SYSMODMethodology.sysml also contains the library package ISO15288).
     // Each library is loaded from the first URL that works: the copy in this repository (when the editor is served
     // from the repository root), then the GitHub copy.
     libraries: [

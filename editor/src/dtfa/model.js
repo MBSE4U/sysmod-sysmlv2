@@ -24,7 +24,7 @@ export class ModelElement {
         this.doc = doc;
         /** Declared in a library document (read-only). */
         this.library = false;
-        /** Its general types outside the languages, transitively, e.g. ISO15288Processes::Stakeholders::SystemArchitect. */
+        /** Its general types outside the languages, transitively, e.g. ISO15288::Roles::SystemArchitect. */
         this.typeIds = [];
         /** The doc of its first general type with a doc, if it has none: { text, fromId, fromName } or null. */
         this.inheritedDoc = null;

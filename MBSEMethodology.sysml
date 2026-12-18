@@ -9,7 +9,7 @@ library package MBSEMethodology {
      * perform them, the tools that facilitate them, the products they need and produce, and the capabilities
      * they provide and require. The terms methodology, process, method and tool follow J. Estefan, T. Weilkiens:
      * MBSE Methodologies. Handbook of Model-Based Systems Engineering. Springer.
-     * Other libraries build on it, e.g., ISO15288Processes (products and processes), SYSMOD (the SYSMOD steps
+     * Other libraries build on it, e.g., ISO15288 (products and processes), SYSMOD (the SYSMOD steps
      * are methods) and DTFA (the Digital Thread Flow Analysis of an MBSE environment).
      *
      * Licensed under the Apache License, Version 2.0 (the "License");
@@ -308,30 +308,27 @@ library package MBSEMethodology {
         doc /* A logical sequence of tasks performed to achieve a particular objective.
              * Source: J. Estefan, T. Weilkiens: MBSE Methodologies. Handbook of Model-Based Systems Engineering. Springer.
              */
-        abstract action processBehavior : MethodologyBehavior[0..*] :>> subbehavior {
-            doc /* The subprocesses and submethods of the process. */
-        }
-        action subprocesses : Process[0..*] :> processBehavior {
+        action subprocesses : Process[0..*] :> subbehavior {
             doc /* The processes the process is composed of. */
         }
-        action submethods : Method[0..*] :> processBehavior {
+        action submethods : Method[0..*] :> subbehavior {
             doc /* The methods that perform the tasks of the process. */
         }
 
         connection responsibleFor[*] : ResponsibleForConnection
-            connect primaryPerformer to processBehavior {
+            connect primaryPerformer to subbehavior {
             doc /* The primary performer of the process is responsible for its subprocesses and submethods. */
         }
         connection supports[*] : SupportsConnection
-            connect additionalPerformers to processBehavior {
+            connect additionalPerformers to subbehavior {
             doc /* The additional performers of the process support its subprocesses and submethods. */
         }
         connection productOwnership[*] : ProductOwnershipConnection
-            connect primaryPerformer to processBehavior.allOutputs {
+            connect primaryPerformer to subbehavior.allOutputs {
             doc /* The primary performer of the process owns the outputs of its subprocesses and submethods. */
         }
         connection facilitates[*] : FacilitatesConnection
-            connect facilitationTools to processBehavior {
+            connect facilitationTools to subbehavior {
             doc /* The facilitation tools of the process facilitate its subprocesses and submethods. */
         }
     }

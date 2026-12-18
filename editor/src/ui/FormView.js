@@ -573,7 +573,7 @@ export class FormView extends EventTarget {
 
     /**
      * The editor of a document: its MBSE environments, flow analyses and methodology elements (processes, methods,
-     * roles, tools, products, also as definitions, e.g. the processes of ISO15288Processes), grouped by kind.
+     * roles, tools, products, also as definitions, e.g. the processes of ISO15288), grouped by kind.
      */
     documentForm(name) {
         const { model } = this.state;

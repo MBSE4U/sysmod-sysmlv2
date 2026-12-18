@@ -1,15 +1,15 @@
 package MicroStory_ISO15288Mapping {
     private import SYSMOD::*;
-    private import ISO15288Processes::Stakeholders::*;
+    private import ISO15288::Roles::*;
 
     // The thread, defined in the SYSMOD library:
-    //   process     ISO15288Processes::SystemArchitectureDefinition
+    //   process     ISO15288::Processes::SystemArchitectureDefinition
     //   stakeholder SystemArchitect
-    //   concern     ISO15288Processes::Concerns::ProblemSolutionIntegration
+    //   concern     ISO15288::Concerns::ProblemSolutionIntegration
     //   viewpoint   SYSMODViews::Viewpoints::ArchitectureViewpoint (frames the concern)
     //   view        SYSMODViews::ProductArchitectureView (satisfies the viewpoint)
     //   step        CreateProductArchitecture creates the viewed productContextImpl
-    //               and refines ISO15288Processes::SystemArchitectureDefinition. The loop is closed.
+    //               and refines ISO15288::Processes::SystemArchitectureDefinition. The loop is closed.
 
     // The brownfield: what the Logistic Company already runs.
     part def DeliveryDroneSystemImpl {

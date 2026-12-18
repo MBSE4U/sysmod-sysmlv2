@@ -411,7 +411,7 @@ check("a one-line body is expanded when a statement is added", () => {
 });
 check("role definitions of the libraries: the choices for the type of a role", () => {
     const ids = roleDefinitions(libraries).map(d => d.id);
-    for (const id of ["MBSEMethodology::Role", "SYSMODMethodology::Roles::SystemArchitect", "SYSMODMethodology::Roles::TestEngineer", "ISO15288Processes::Stakeholders::VerificationEngineer"]) assert.ok(ids.includes(id), id);
+    for (const id of ["MBSEMethodology::Role", "SYSMODMethodology::Roles::SystemArchitect", "SYSMODMethodology::Roles::TestEngineer", "ISO15288::Roles::VerificationEngineer"]) assert.ok(ids.includes(id), id);
     assert.ok(!ids.includes("MBSEMethodology::Tool"));
 });
 check("insert snippets parse", () => {
@@ -434,7 +434,7 @@ check("SYSMOD Delivery Drone example: its MBSE environment and the SYSMOD steps 
     assert.ok(drone.model.inScope(drone.model.processes, environment.id).length >= 1);
     assert.ok(drone.locate(environment.id), "an environment with an unrestricted name is found in the text");
 
-    // Specializations: the role systemArchitect is typed by ISO15288Processes::Stakeholders::SystemArchitect
+    // Specializations: the role systemArchitect is typed by ISO15288::Roles::SystemArchitect
     const architect = drone.model.inScope(drone.model.roles, environment.id).find(r => r.name === "systemArchitect");
     assert.ok(architect, "systemArchitect role");
     assert.ok(architect.typeIds.some(t => t.endsWith("SystemArchitect")), `types of systemArchitect: ${architect.typeIds}`);
@@ -549,7 +549,7 @@ check("editing the libraries: a model edit of a library element changes the libr
     const text = name => docs.find(d => d.name === name).content;
     const analyzed = () => buildFromAnalysis(analyzeWith(engine, docs, { libraryNames, browseLibraries: ["SYSMODMethodology.sysml"], ...ANALYSIS_OPTIONS }), docs, { libraryNames });
     const before = analyzed();
-    const id = "ISO15288Processes::Stakeholders::SystemArchitect";
+    const id = "ISO15288::Roles::SystemArchitect";
     assert.ok(before.model.get(id) && before.model.get(id).library, "a library element");
     const edits = new TextModelEditor({ locate: before.locate, documentText: text }).setDoc(id, "Improved in the editor.");
     assert.deepEqual([...new Set(edits.map(e => e.document))], ["SYSMODMethodology.sysml"]);

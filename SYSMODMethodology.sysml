@@ -7,15 +7,16 @@ library package SYSMODMethodology {
      *
      * SYSMOD as an MBSE methodology based on the concepts of the library package MBSEMethodology (MBSEMethodology.sysml):
      * - SYSMOD is the methodology (MBSEMethodology::Methodology) with the process defaultProcess and its roles: the
-     *   stakeholders of ISO15288Processes::Stakeholders that are responsible for the ISO/IEC/IEEE 15288 processes refined
-     *   by the SYSMOD steps (project manager, product manager, requirements engineer, system architect, design engineer,
-     *   system analyst, integration engineer, verification engineer, validation engineer) and the sub role TestEngineer.
+     *   roles of ISO15288::Roles that are responsible for the ISO/IEC/IEEE 15288 processes refined by the
+     *   SYSMOD steps (design engineer, system analyst, integration engineer, validation engineer) and the SYSMOD roles
+     *   of package Roles that specialize them (project manager, product owner, requirements engineer, system architect,
+     *   verification engineer, test engineer).
      *   The project manager is responsible for the process; the other roles support it, are responsible for or support
      *   its steps, and own the products of the steps (see SYSMODDefaultProcess).
      * - SYSMODEnvironment is the MBSE environment (MBSEMethodology::MBSEEnvironment) of a project that uses SYSMOD as its
      *   methodology and connects the roles of the environment to it.
      * - The views of SYSMOD form an architecture description framework according to ISO/IEC/IEEE 42010: the viewpoints
-     *   (package Viewpoints) frame the concerns of the stakeholders of ISO15288Processes, and the view definitions (package
+     *   (package Viewpoints) frame the concerns of the stakeholders of ISO15288, and the view definitions (package
      *   ViewDefinitions) present the products of the SYSMOD steps. Each product (package Products) has view usages that
      *   expose its model elements (MBSEMethodology::Product::productViews), and each step (package Methods) has view usages
      *   for the products it produces (MBSEMethodology::MethodologyBehavior::views).
@@ -29,7 +30,7 @@ library package SYSMODMethodology {
      * ModelBrownfieldSystem in a greenfield project or the functional and logical architectures.
      * The metadata StepStatus records the status and progress of each step.
      *
-     * Each step refines one or more ISO/IEC/IEEE 15288 processes from the library package ISO15288Processes
+     * Each step refines one or more ISO/IEC/IEEE 15288 processes from the library package ISO15288
      * (second library package of this file; #refinement dependencies at the end of this package).
      * A project can tailor the process by redefining Project::defaultProcess with a specialization of SYSMODDefaultProcess.
      *
@@ -85,13 +86,13 @@ library package SYSMODMethodology {
         part systemArchitect : Roles::SystemArchitect :> roles {
             doc /* The system architect of the environment, who supports the SYSMOD process and is responsible for the architecture steps. */
         }
-        part designEngineer : ISO15288Processes::Stakeholders::DesignEngineer :> roles {
+        part designEngineer : ISO15288::Roles::DesignEngineer :> roles {
             doc /* The design engineer of the environment. */
         }
-        part systemAnalyst : ISO15288Processes::Stakeholders::SystemAnalyst :> roles {
+        part systemAnalyst : ISO15288::Roles::SystemAnalyst :> roles {
             doc /* The system analyst of the environment. */
         }
-        part integrationEngineer : ISO15288Processes::Stakeholders::IntegrationEngineer :> roles {
+        part integrationEngineer : ISO15288::Roles::IntegrationEngineer :> roles {
             doc /* The integration engineer of the environment. */
         }
         part verificationEngineer : Roles::VerificationEngineer :> roles {
@@ -100,7 +101,7 @@ library package SYSMODMethodology {
         part testEngineer : Roles::TestEngineer :> roles {
             doc /* The test engineer of the environment. */
         }
-        part validationEngineer : ISO15288Processes::Stakeholders::ValidationEngineer :> roles {
+        part validationEngineer : ISO15288::Roles::ValidationEngineer :> roles {
             doc /* The validation engineer of the environment. */
         }
         part sysmod : SYSMODMethodologyDef :>> methodology {
@@ -127,14 +128,25 @@ library package SYSMODMethodology {
         connection :> roleConnection connect verificationEngineer to sysmod;
         connection :> roleConnection connect testEngineer to sysmod;
         connection :> roleConnection connect validationEngineer to sysmod;
+
+        view mbseEnvironmentView : ViewDefinitions::MBSEEnvironmentView {
+            doc /* The MBSE environment of the project: its tools, its roles, its organization units, and SYSMOD as its
+                 * methodology, with the connections of the tools and roles to the methodology. A project environment that
+                 * specializes SYSMODEnvironment inherits the view, which then also shows the tools and roles it adds. */
+            expose SYSMODEnvironment::*;
+        }
+        view mbseEnvironmentAIView : ViewDefinitions::MBSEEnvironmentAIView {
+            doc /* The MBSE environment of the project as an AI-generated one-page map for readers who do not read SysML. */
+            expose SYSMODEnvironment::*;
+        }
     }
 
     part def SYSMODMethodologyDef :> MBSEMethodology::Methodology {
         doc
         /* SYSMOD as an MBSE methodology: the process defaultProcess (SYSMODDefaultProcess) with its steps (methods) and products,
-         * and its roles. The roles are the stakeholders of ISO15288Processes::Stakeholders, derived from the ISO/IEC/IEEE 15288
-         * processes that the SYSMOD steps refine, and the SYSMOD sub roles of package Roles (ProjectManager, ProductOwner, RequirementsEngineer,
-         * SystemArchitect, VerificationEngineer, TestEngineer). The project manager is responsible
+         * and its roles. The roles are the roles of ISO15288::Roles, derived from the ISO/IEC/IEEE 15288
+         * processes that the SYSMOD steps refine, and the SYSMOD roles of package Roles that specialize them (ProjectManager,
+         * ProductOwner, RequirementsEngineer, SystemArchitect, VerificationEngineer, TestEngineer). The project manager is responsible
          * for the process; the other roles support it and are responsible for steps (see SYSMODDefaultProcess). */
         part projectManager : Roles::ProjectManager :> roles {
             doc /* The role that is responsible for the SYSMOD process. */
@@ -148,13 +160,13 @@ library package SYSMODMethodology {
         part systemArchitect : Roles::SystemArchitect :> roles {
             doc /* The role that is responsible for the architecture steps. */
         }
-        part designEngineer : ISO15288Processes::Stakeholders::DesignEngineer :> roles {
+        part designEngineer : ISO15288::Roles::DesignEngineer :> roles {
             doc /* The role that supports the modeling of the product architecture. */
         }
-        part systemAnalyst : ISO15288Processes::Stakeholders::SystemAnalyst :> roles {
+        part systemAnalyst : ISO15288::Roles::SystemAnalyst :> roles {
             doc /* The role that supports the trade studies. */
         }
-        part integrationEngineer : ISO15288Processes::Stakeholders::IntegrationEngineer :> roles {
+        part integrationEngineer : ISO15288::Roles::IntegrationEngineer :> roles {
             doc /* The role that supports the integration of the sub-projects. */
         }
         part verificationEngineer : Roles::VerificationEngineer :> roles {
@@ -163,7 +175,7 @@ library package SYSMODMethodology {
         part testEngineer : Roles::TestEngineer :> roles {
             doc /* The role that performs the verification. */
         }
-        part validationEngineer : ISO15288Processes::Stakeholders::ValidationEngineer :> roles {
+        part validationEngineer : ISO15288::Roles::ValidationEngineer :> roles {
             doc /* The role that supports the system objectives and the verification context with the view of validation. */
         }
         connection :> responsibleFor connect projectManager to defaultProcess;
@@ -298,31 +310,31 @@ library package SYSMODMethodology {
         ref part projectManager : Roles::ProjectManager :>> primaryPerformer {
             doc /* The project manager, the primary performer of the process. */
         }
-        ref part productManager : ISO15288Processes::Stakeholders::ProductManager :> additionalPerformers {
+        ref part productManager : ISO15288::Roles::ProductManager :> additionalPerformers {
             doc /* The product manager, an additional performer of the process (Business or Mission Analysis). */
         }
-        ref part requirementsEngineer : ISO15288Processes::Stakeholders::RequirementsEngineer :> additionalPerformers {
+        ref part requirementsEngineer : ISO15288::Roles::RequirementsEngineer :> additionalPerformers {
             doc /* The requirements engineer, an additional performer of the process (Stakeholder Needs and Requirements Definition, System Requirements Definition). */
         }
-        ref part systemArchitect : ISO15288Processes::Stakeholders::SystemArchitect :> additionalPerformers {
+        ref part systemArchitect : ISO15288::Roles::SystemArchitect :> additionalPerformers {
             doc /* The system architect, an additional performer of the process (System Architecture Definition). */
         }
-        ref part designEngineer : ISO15288Processes::Stakeholders::DesignEngineer :> additionalPerformers {
+        ref part designEngineer : ISO15288::Roles::DesignEngineer :> additionalPerformers {
             doc /* The design engineer, an additional performer of the process (Design Definition). */
         }
-        ref part systemAnalyst : ISO15288Processes::Stakeholders::SystemAnalyst :> additionalPerformers {
+        ref part systemAnalyst : ISO15288::Roles::SystemAnalyst :> additionalPerformers {
             doc /* The system analyst, an additional performer of the process (System Analysis). */
         }
-        ref part integrationEngineer : ISO15288Processes::Stakeholders::IntegrationEngineer :> additionalPerformers {
+        ref part integrationEngineer : ISO15288::Roles::IntegrationEngineer :> additionalPerformers {
             doc /* The integration engineer, an additional performer of the process (Integration). */
         }
-        ref part verificationEngineer : ISO15288Processes::Stakeholders::VerificationEngineer :> additionalPerformers {
+        ref part verificationEngineer : ISO15288::Roles::VerificationEngineer :> additionalPerformers {
             doc /* The verification engineer, an additional performer of the process (Verification). */
         }
         ref part testEngineer : Roles::TestEngineer :> additionalPerformers {
             doc /* The test engineer, an additional performer of the process (Verification). */
         }
-        ref part validationEngineer : ISO15288Processes::Stakeholders::ValidationEngineer :> additionalPerformers {
+        ref part validationEngineer : ISO15288::Roles::ValidationEngineer :> additionalPerformers {
             doc /* The validation engineer, an additional performer of the process (Validation). */
         }
 
@@ -702,43 +714,51 @@ library package SYSMODMethodology {
     }
 
     package Roles {
-        doc /* The roles defined in the SYSMOD methodology. */
+        doc
+        /* The roles defined in the SYSMOD methodology. Each SYSMOD role specializes a role of ISO15288::Roles,
+         * which is derived from the ISO/IEC/IEEE 15288 processes, and adds the responsibilities in the SYSMOD steps. A SYSMOD
+         * role inherits the concerns of its ISO/IEC/IEEE 15288 role (ISO15288::Concerns). The ISO/IEC/IEEE 15288 roles
+         * without a SYSMOD specialization (e.g., DesignEngineer, SystemAnalyst) are used directly. */
 
-        part def ProjectManager :> ISO15288Processes::Stakeholders::ProjectManager {
+        part def ProjectMember {
+            doc /* A generic project member who participates in the SYSMOD project. The base role of all SYSMOD roles. */
+        }
+
+        part def ProjectManager :> ISO15288::Roles::ProjectManager, ProjectMember {
             doc
             /* The project manager who is responsible for the overall project planning, execution, and delivery. A sub role of the ProjectManager
             * defined in the ISO/IEC/IEEE 15288 standard. */
         }
 
-        part def ProductOwner :> ISO15288Processes::Stakeholders::ProductManager {
+        part def ProductOwner :> ISO15288::Roles::ProductManager, ProjectMember {
             doc
             /* The product owner who is responsible for the problem statement, the system idea, and the system objectives.
             * In a SYSMOD project, the project owner typically plays this role, since the project owner is the stakeholder
             * of the problem statement. A sub role of the ProductManager defined in the ISO/IEC/IEEE 15288 standard. */
         }
 
-        part def RequirementsEngineer :> ISO15288Processes::Stakeholders::RequirementsEngineer {
+        part def RequirementsEngineer :> ISO15288::Roles::RequirementsEngineer, ProjectMember {
             doc
             /* The requirements engineer who elicits the stakeholder needs and specifies the requirements of the system of interest,
             * e.g., the stakeholder requirements and the system requirements. A sub role of the RequirementsEngineer
             * defined in the ISO/IEC/IEEE 15288 standard. */
         }
 
-        part def SystemArchitect :> ISO15288Processes::Stakeholders::SystemArchitect {
+        part def SystemArchitect :> ISO15288::Roles::SystemArchitect, ProjectMember {
             doc
             /* The system architect who is responsible for the architecture steps of SYSMOD, e.g., the system context, the
             * logical and product architecture, and the architecture decisions and trade studies. A sub role of the SystemArchitect
             * defined in the ISO/IEC/IEEE 15288 standard. */
         }
 
-        part def VerificationEngineer :> ISO15288Processes::Stakeholders::VerificationEngineer {
+        part def VerificationEngineer :> ISO15288::Roles::VerificationEngineer, ProjectMember {
             doc
             /* The verification engineer who specifies the verification: the verification context and the verification cases
             * that provide objective evidence that the system of interest fulfills its requirements. The test engineer performs
             * the verification. A sub role of the VerificationEngineer defined in the ISO/IEC/IEEE 15288 standard. */
         }
 
-        part def TestEngineer :> ISO15288Processes::Stakeholders::VerificationEngineer {
+        part def TestEngineer :> ISO15288::Roles::VerificationEngineer, ProjectMember {
             doc
             /* A verification engineer who performs the verification: executes the verification cases on the system of interest,
             * e.g., on a test bench, and documents the results in the verification reports. A sub role of the VerificationEngineer
@@ -799,10 +819,10 @@ library package SYSMODMethodology {
         action def ModelBrownfieldSystem :> MBSEMethodology::Method {
             doc
             /* Models the existing (brownfield) system and its actors as black box context (brownfieldContext) and white box context (brownfieldContextImpl), based on a given description of the existing architecture. Optional for greenfield projects. Refines the ISO 15288 Business or Mission Analysis process. */
-            ref part :>> primaryPerformer : ISO15288Processes::Stakeholders::SystemArchitect {
+            ref part :>> primaryPerformer : ISO15288::Roles::SystemArchitect {
                 doc /* The system architect, who is responsible for the step. */
             }
-            ref part productManager : ISO15288Processes::Stakeholders::ProductManager :> additionalPerformers {
+            ref part productManager : ISO15288::Roles::ProductManager :> additionalPerformers {
                 doc /* The product manager, who knows the existing system and its use. */
             }
             in item brownfieldArchitectureDescription : Products::ArchitectureDescription :> inputs {
@@ -817,10 +837,10 @@ library package SYSMODMethodology {
         action def DescribeProblemStatement :> MBSEMethodology::Method {
             doc
             /* Describes the problem statement: a solution-free elevator pitch of the problem, with the brownfield system as subject and the project owner as stakeholder. Refines the ISO 15288 Business or Mission Analysis process. */
-            ref part :>> primaryPerformer : ISO15288Processes::Stakeholders::ProductManager {
+            ref part :>> primaryPerformer : ISO15288::Roles::ProductManager {
                 doc /* The product manager, who is responsible for the step. */
             }
-            ref part requirementsEngineer : ISO15288Processes::Stakeholders::RequirementsEngineer :> additionalPerformers {
+            ref part requirementsEngineer : ISO15288::Roles::RequirementsEngineer :> additionalPerformers {
                 doc /* The requirements engineer, who supports the description of the problem statement. */
             }
             in item problemStatementDescription : Products::ProblemStatementDescription :> inputs {
@@ -847,10 +867,10 @@ library package SYSMODMethodology {
         action def IdentifyStakeholders :> MBSEMethodology::Method {
             doc
             /* Identifies the stakeholders of the project based on the problem statement and assesses their risk, effort, and categories. Refines the ISO 15288 Business or Mission Analysis process (identification of the major stakeholders) and the Stakeholder Needs and Requirements Definition process. */
-            ref part :>> primaryPerformer : ISO15288Processes::Stakeholders::RequirementsEngineer {
+            ref part :>> primaryPerformer : ISO15288::Roles::RequirementsEngineer {
                 doc /* The requirements engineer, who is responsible for the step. */
             }
-            ref part productManager : ISO15288Processes::Stakeholders::ProductManager :> additionalPerformers {
+            ref part productManager : ISO15288::Roles::ProductManager :> additionalPerformers {
                 doc /* The product manager, who knows the stakeholders of the product. */
             }
 
@@ -871,10 +891,10 @@ library package SYSMODMethodology {
         action def IdentifyStakeholderNeeds :> MBSEMethodology::Method {
             doc
             /* Identifies the needs of the stakeholders at intent level, framed by the problem statement and traced to the stakeholders they come from. Refines the ISO 15288 Stakeholder Needs and Requirements Definition process. */
-            ref part :>> primaryPerformer : ISO15288Processes::Stakeholders::RequirementsEngineer {
+            ref part :>> primaryPerformer : ISO15288::Roles::RequirementsEngineer {
                 doc /* The requirements engineer, who is responsible for the step. */
             }
-            ref part productManager : ISO15288Processes::Stakeholders::ProductManager :> additionalPerformers {
+            ref part productManager : ISO15288::Roles::ProductManager :> additionalPerformers {
                 doc /* The product manager, who supports the identification of the stakeholder needs. */
             }
             in item stakeholderNeedsDescription : Products::StakeholderNeedsDescription :> inputs {
@@ -897,10 +917,10 @@ library package SYSMODMethodology {
         action def DescribeSystemIdea :> MBSEMethodology::Method {
             doc
             /* Describes the system idea: a conceptual, elevator-pitch-style outline of the new or changed system that answers the problem statement and the stakeholder needs, as black box (systemIdeaContext) and white box (systemIdeaContextImpl) context. Refines the ISO 15288 Business or Mission Analysis process. */
-            ref part :>> primaryPerformer : ISO15288Processes::Stakeholders::ProductManager {
+            ref part :>> primaryPerformer : ISO15288::Roles::ProductManager {
                 doc /* The product manager, who is responsible for the step. */
             }
-            ref part systemArchitect : ISO15288Processes::Stakeholders::SystemArchitect :> additionalPerformers {
+            ref part systemArchitect : ISO15288::Roles::SystemArchitect :> additionalPerformers {
                 doc /* The system architect, who supports the system idea with the view of the architecture. */
             }
             in item systemIdeaArchitectureDescription : Products::ArchitectureDescription :> inputs {
@@ -923,13 +943,13 @@ library package SYSMODMethodology {
         action def DefineSystemObjectives :> MBSEMethodology::Method {
             doc
             /* Defines the system objectives: the measurable goals of the system idea, agreed with the project owner. Each objective is a SystemObjective with the system idea as subject, its measures of effectiveness (MOE) and measures of performance (MOP), and their target values. The system objectives frame the stakeholder needs and direct the development: they are the basis for the system requirements, for validation, and for the criteria of trade studies. Refines the ISO 15288 Business or Mission Analysis process. */
-            ref part :>> primaryPerformer : ISO15288Processes::Stakeholders::ProductManager {
+            ref part :>> primaryPerformer : ISO15288::Roles::ProductManager {
                 doc /* The product manager, who is responsible for the step. */
             }
-            ref part systemArchitect : ISO15288Processes::Stakeholders::SystemArchitect :> additionalPerformers {
+            ref part systemArchitect : ISO15288::Roles::SystemArchitect :> additionalPerformers {
                 doc /* The system architect, who supports the system objectives with the view of the architecture. */
             }
-            ref part validationEngineer : ISO15288Processes::Stakeholders::ValidationEngineer :> additionalPerformers {
+            ref part validationEngineer : ISO15288::Roles::ValidationEngineer :> additionalPerformers {
                 doc /* The validation engineer, who supports the system objectives with the view of validation. */
             }
             in item systemObjectivesDescription : Products::SystemObjectivesDescription :> inputs {
@@ -952,10 +972,10 @@ library package SYSMODMethodology {
         action def SpecifySystem :> MBSEMethodology::Method {
             doc
             /* Specifies the system based on the system idea, the system objectives, and the stakeholder needs: the specification contexts, the system use cases, the system requirements, and the verification cases that verify them against the black-box specification system. Refines the ISO 15288 System Requirements Definition process and the preparation of the ISO 15288 Verification process. */
-            ref part :>> primaryPerformer : ISO15288Processes::Stakeholders::RequirementsEngineer {
+            ref part :>> primaryPerformer : ISO15288::Roles::RequirementsEngineer {
                 doc /* The requirements engineer, who is responsible for the step. */
             }
-            ref part systemArchitect : ISO15288Processes::Stakeholders::SystemArchitect :> additionalPerformers {
+            ref part systemArchitect : ISO15288::Roles::SystemArchitect :> additionalPerformers {
                 doc /* The system architect, who supports the specification contexts and the system requirements with the view of the architecture. */
             }
             in item specificationArchitectureDescription : Products::ArchitectureDescription :> inputs {
@@ -989,7 +1009,7 @@ library package SYSMODMethodology {
 
             // The primary performer of the step, by default the requirements engineer, is responsible for the nested steps
             // (MBSEMethodology::Method::responsibleFor), except for specifyVerificationCases.
-            ref part verificationEngineer : ISO15288Processes::Stakeholders::VerificationEngineer :> additionalPerformers {
+            ref part verificationEngineer : ISO15288::Roles::VerificationEngineer :> additionalPerformers {
                 doc /* The verification engineer, who is responsible for the verification cases and supports the system requirements. */
             }
             connection :> responsibleFor connect verificationEngineer to specifyVerificationCases;
@@ -1101,7 +1121,7 @@ library package SYSMODMethodology {
         action def ModelSolutionArchitecture :> MBSEMethodology::Method {
             doc
             /* Models the solution architecture based on the specification contexts and the system requirements, in the nested steps modelFunctionalArchitecture (optional), modelLogicalArchitecture (optional), and modelProductArchitecture (optional), in this order. Each nested step creates the black box and the white box context of its architecture; the logical and product steps also create the allocations from the preceding architecture. Refines the ISO 15288 System Architecture Definition process. */
-            ref part :>> primaryPerformer : ISO15288Processes::Stakeholders::SystemArchitect {
+            ref part :>> primaryPerformer : ISO15288::Roles::SystemArchitect {
                 doc /* The system architect, who is responsible for the step. */
             }
             in item functionalArchitectureDescription[0..1] : Products::ArchitectureDescription :> inputs {
@@ -1129,7 +1149,7 @@ library package SYSMODMethodology {
 
             // The primary performer of the step, by default the system architect, is responsible for the nested steps
             // (MBSEMethodology::Method::responsibleFor).
-            ref part designEngineer : ISO15288Processes::Stakeholders::DesignEngineer :> additionalPerformers {
+            ref part designEngineer : ISO15288::Roles::DesignEngineer :> additionalPerformers {
                 doc /* The design engineer, who supports the modeling of the product architecture. */
             }
             connection :> supports connect designEngineer to modelProductArchitecture;
@@ -1228,13 +1248,13 @@ library package SYSMODMethodology {
         action def ModelSubProject :> MBSEMethodology::Method {
             doc
             /* Models a sub-project for each building block of the white box product context that is developed separately, e.g., by another team or a supplier, and the sub-project contract: the sub-project usage subsets subProjects; a separate handover package carries the contract: the handover context (the building block as the system of interest, its external entities that are handed over as actors, and its connections and delegations as the actor/system interfaces), whose system of interest definition types the building block, whose other elements the parent white box specializes, and which the sub-project uses as its black box brownfield context, so that the sub-project, e.g., a supplier, needs no access to the parent project; the handover package also contains the stakeholders and the handover requirements of the sub-project, which the parent derives from its requirements that constrain the building block via its requirementFlowDowns; the sub-project derives its system requirements from the handover requirements. Optional; each sub-project then performs its own process. Refines the ISO 15288 System Architecture Definition process. */
-            ref part :>> primaryPerformer : ISO15288Processes::Stakeholders::SystemArchitect {
+            ref part :>> primaryPerformer : ISO15288::Roles::SystemArchitect {
                 doc /* The system architect, who is responsible for the step. */
             }
             ref part projectManager : Roles::ProjectManager :> additionalPerformers {
                 doc /* The project manager, who sets up the sub-projects and owns them. */
             }
-            ref part requirementsEngineer : ISO15288Processes::Stakeholders::RequirementsEngineer :> additionalPerformers {
+            ref part requirementsEngineer : ISO15288::Roles::RequirementsEngineer :> additionalPerformers {
                 doc /* The requirements engineer, who supports the derivation of the handover requirements. */
             }
             // A project is a product itself.
@@ -1264,10 +1284,10 @@ library package SYSMODMethodology {
         action def IntegrateSubProjects :> MBSEMethodology::Method {
             doc
             /* Integrates the products of the sub-projects into the architecture of the project: binds each building block of the white box product context that a sub-project develops to the product system of the sub-project, or keeps the black box of the handover context if the sub-project, e.g., a supplier, delivers no white box. Optional; performed when the product architectures of the sub-projects are available. Outside the verb scale: it combines the products of the sub-projects. Refines the ISO 15288 Integration process. */
-            ref part :>> primaryPerformer : ISO15288Processes::Stakeholders::SystemArchitect {
+            ref part :>> primaryPerformer : ISO15288::Roles::SystemArchitect {
                 doc /* The system architect, who is responsible for the step. */
             }
-            ref part integrationEngineer : ISO15288Processes::Stakeholders::IntegrationEngineer :> additionalPerformers {
+            ref part integrationEngineer : ISO15288::Roles::IntegrationEngineer :> additionalPerformers {
                 doc /* The integration engineer, who supports the integration of the product systems of the sub-projects. */
             }
             in occurrence subProjects[*] : SYSMOD::Project :> inputs {
@@ -1284,16 +1304,16 @@ library package SYSMODMethodology {
         action def SpecifyVerificationContext :> MBSEMethodology::Method {
             doc
             /* Specifies the verification context returned by SpecifySystem: types it by a system context definition whose system of interest is the system under verification, which can be any specialization of the black-box specification system, e.g., a simulation model, a prototype, or finally the integrated product system, since the verification context specializes the specification context, and adds the test systems, e.g., test benches or a wind tunnel, as actors. The verification cases of the context, specified in SpecifySystem, are bound to the system under verification and not changed. Refines the ISO 15288 Verification and Validation processes. */
-            ref part :>> primaryPerformer : ISO15288Processes::Stakeholders::VerificationEngineer {
+            ref part :>> primaryPerformer : ISO15288::Roles::VerificationEngineer {
                 doc /* The verification engineer, who is responsible for the step. */
             }
-            ref part systemArchitect : ISO15288Processes::Stakeholders::SystemArchitect :> additionalPerformers {
+            ref part systemArchitect : ISO15288::Roles::SystemArchitect :> additionalPerformers {
                 doc /* The system architect, who supports the verification context with the view of the architecture. */
             }
             ref part testEngineer : Roles::TestEngineer :> additionalPerformers {
                 doc /* The test engineer, who supports the verification context with the view of the test systems. */
             }
-            ref part validationEngineer : ISO15288Processes::Stakeholders::ValidationEngineer :> additionalPerformers {
+            ref part validationEngineer : ISO15288::Roles::ValidationEngineer :> additionalPerformers {
                 doc /* The validation engineer, who supports the verification context with the view of validation. */
             }
             in item systemSpecification : Products::SystemSpecification :> inputs {
@@ -1316,7 +1336,7 @@ library package SYSMODMethodology {
             ref part :>> primaryPerformer : Roles::TestEngineer {
                 doc /* The test engineer, who is responsible for the step. */
             }
-            ref part verificationEngineer : ISO15288Processes::Stakeholders::VerificationEngineer :> additionalPerformers {
+            ref part verificationEngineer : ISO15288::Roles::VerificationEngineer :> additionalPerformers {
                 doc /* The verification engineer, who supports the verification and assesses its results. */
             }
             in item verificationSpecification : Products::VerificationSpecification :> inputs {
@@ -1333,10 +1353,10 @@ library package SYSMODMethodology {
         action def SpecifyTradeStudy :> MBSEMethodology::Method {
             doc
             /* Specifies a SYSMOD trade study for an architecture decision, e.g., between candidate system ideas or candidate product architectures: models the alternatives as variants of the respective context of the project, which becomes a variation usage (e.g., productContextImpl), assesses each alternative against the system objectives (criteria weighted by their priority), selects the alternative with the maximum evaluation, binds the variation to the selected variant, and records the decision on the variation with Rationale metadata whose explanation is the trade study. It takes the open context as decisionSituation and returns the decided variation as decidedContext and, with the trade studies, as tradeStudyReport. Mandatory system requirements, if already defined, exclude ineligible alternatives. Optional and without succession: performed whenever a step faces an architecture decision with alternatives. Refines the ISO 15288 Decision Management and System Analysis processes. */
-            ref part :>> primaryPerformer : ISO15288Processes::Stakeholders::SystemArchitect {
+            ref part :>> primaryPerformer : ISO15288::Roles::SystemArchitect {
                 doc /* The system architect, who is responsible for the step. */
             }
-            ref part systemAnalyst : ISO15288Processes::Stakeholders::SystemAnalyst :> additionalPerformers {
+            ref part systemAnalyst : ISO15288::Roles::SystemAnalyst :> additionalPerformers {
                 doc /* The system analyst, who supports the assessment of the alternatives. */
             }
             in item systemObjectives : Products::SystemObjectives :> inputs {
@@ -1377,7 +1397,7 @@ library package SYSMODMethodology {
          * Project::problemStatement. The step binds these references to its parameters, so the products show which model
          * elements a step reads and creates; the output of one step is the input of others, e.g., the SystemSpecification of
          * SpecifySystem is an input of ModelSolutionArchitecture.
-         * A product specializes the product of ISO15288Processes::Products if it is a kind of it, e.g., SystemSpecification
+         * A product specializes the product of ISO15288::Products if it is a kind of it, e.g., SystemSpecification
          * is a kind of SystemRequirements; this corresponds to the #refinement of the ISO 15288 processes by the SYSMOD steps.
          * Further products of SYSMOD are the informal input artifacts above (e.g., ProjectDescription), the Project itself
          * (e.g., the subProject of ModelSubProject), and the VerificationReport.
@@ -1456,7 +1476,7 @@ library package SYSMODMethodology {
             doc
             /* A brief description of the problem the system of interest is intended to solve. Can be a text, sketch, or document, for example. */
         }
-        item def ProblemStatement :> ISO15288Processes::Products::ProblemOrOpportunityStatement {
+        item def ProblemStatement :> ISO15288::Products::ProblemOrOpportunityStatement {
             doc /* The problem statement: a solution-free elevator pitch of the problem. Output of DescribeProblemStatement. */
             ref concern problemStatement : SYSMOD::ExtendedConcern :> modelElements;
             view problemStatementView : ViewDefinitions::ProblemStatementView :> productViews {
@@ -1472,7 +1492,7 @@ library package SYSMODMethodology {
         item def StakeholdersDescription :> MBSEMethodology::Product {
             doc /* An informal description of the stakeholders, given by a human or an AI assistant as input to a process step, for example, a text, sketch, or document of the existing stakeholders. */
         }
-        item def StakeholderList :> ISO15288Processes::Products::MajorStakeholderIdentification {
+        item def StakeholderList :> ISO15288::Products::MajorStakeholderIdentification {
             doc /* The stakeholders of the project with their risk, effort, and categories. Output of IdentifyStakeholders. */
             ref part projectStakeholders[1..*] : SYSMOD::ExtendedStakeholder :> modelElements {
                 doc /* The stakeholders of the project (Project::projectStakeholders). */
@@ -1486,7 +1506,7 @@ library package SYSMODMethodology {
         item def StakeholderNeedsDescription :> MBSEMethodology::Product {
             doc /* An informal description of the stakeholder needs, given by a human or an AI assistant as input to a process step, for example, a text, sketch, or document of the existing stakeholder needs. */
         }
-        item def StakeholderNeeds :> ISO15288Processes::Products::StakeholderNeeds {
+        item def StakeholderNeeds :> ISO15288::Products::StakeholderNeeds {
             doc /* The needs of the stakeholders, traced to the stakeholders they come from. Output of IdentifyStakeholderNeeds. */
             ref concern stakeholderNeeds : SYSMOD::ExtendedConcern :> modelElements {
                 doc /* The stakeholder needs (Project::stakeholderNeeds). */
@@ -1526,7 +1546,7 @@ library package SYSMODMethodology {
             }
         }
 
-        item def SystemSpecification :> ISO15288Processes::Products::SystemRequirements {
+        item def SystemSpecification :> ISO15288::Products::SystemRequirements {
             doc /* The system specification: the specification contexts with the system use cases, and the system requirements. Output of SpecifySystem. */
             ref item specificationSystem : SpecificationSystem {
                 doc /* The specification contexts. */
@@ -1566,7 +1586,7 @@ library package SYSMODMethodology {
         item def SystemRequirementsDescription :> MBSEMethodology::Product {
             doc /* An informal description of the system requirements, given by a human or an AI assistant as input to SpecifySystem. */
         }
-        item def SystemRequirements :> ISO15288Processes::Products::SystemRequirements {
+        item def SystemRequirements :> ISO15288::Products::SystemRequirements {
             doc /* The system requirements. Output of SpecifySystem (specifySystemRequirements). */
 
             ref requirement systemRequirementSpecification : SYSMOD::ExtendedRequirement :> modelElements {
@@ -1598,7 +1618,7 @@ library package SYSMODMethodology {
         }
 
 
-        item def VerificationSpecification :> ISO15288Processes::Products::VerificationProcedures {
+        item def VerificationSpecification :> ISO15288::Products::VerificationProcedures {
             doc /* The verification context with the verification cases, the test systems, and the system of interest.
                  * Output of SpecifySystem, completed by SpecifyVerificationContext. */
             ref part verificationContext : SYSMOD::SystemContext :> modelElements {
@@ -1618,7 +1638,7 @@ library package SYSMODMethodology {
             doc /* The verification report with the results of the verification cases. Output of PerformVerification. */
         }
 
-        abstract item def SolutionArchitecture :> ISO15288Processes::Products::ArchitectureDescription {
+        abstract item def SolutionArchitecture :> ISO15288::Products::ArchitectureDescription {
             doc /* The solution architecture. Output of ModelSolutionArchitecture (modelSolutionArchitecture). */
         }
 
@@ -1687,7 +1707,7 @@ library package SYSMODMethodology {
                 expose logicalImpl2productImpl;
             }
         }
-        item def RequirementFlowDown :> ISO15288Processes::Products::SystemElementRequirements {
+        item def RequirementFlowDown :> ISO15288::Products::SystemElementRequirements {
             doc /* The derivations of the handover requirements of the sub-projects from the requirements of the project. Output of ModelSubProject. */
             abstract ref connection requirementFlowDowns[*] : DerivationConnections::Derivation :> modelElements {
                 doc /* The requirement flow-downs (Project::requirementFlowDowns). */
@@ -1697,7 +1717,7 @@ library package SYSMODMethodology {
                 expose requirementFlowDowns;
             }
         }
-        item def DecisionSituation :> ISO15288Processes::Products::DecisionSituation {
+        item def DecisionSituation :> ISO15288::Products::DecisionSituation {
             doc /* An open architecture decision with alternatives: the project context of the decision before the trade study. Input of SpecifyTradeStudy. */
             ref part decisionContext : SYSMOD::SystemContext :> modelElements {
                 doc /* The project context of the open decision, e.g., Project::productContextImpl. */
@@ -1707,7 +1727,7 @@ library package SYSMODMethodology {
                 expose decisionContext;
             }
         }
-        item def TradeStudyReport :> ISO15288Processes::Products::DecisionReport {
+        item def TradeStudyReport :> ISO15288::Products::DecisionReport {
             doc /* The decision: the trade studies and the decided project context. Output of SpecifyTradeStudy. */
             ref analysis tradeStudies[*] : SYSMOD::SYSMODTradeStudy :> modelElements {
                 doc /* The trade studies of the decision (Project::tradeStudies). */
@@ -1723,6 +1743,18 @@ library package SYSMODMethodology {
     }
 
     //
+    // Concerns
+    //
+    package Concerns {
+        doc /* The concerns of SYSMOD: specializations of the concerns of ISO15288::Concerns that add SYSMOD roles
+             * (package Roles) as stakeholders. The viewpoints (package Viewpoints) frame them in place of the concerns they specialize. */
+
+        concern def ProjectStatus :> ISO15288::Concerns::ProjectStatus {
+            subject;
+            stakeholder projectMember : Roles::ProjectMember;
+        }
+    }    
+    //
     // Views
     //
     package Viewpoints {
@@ -1730,9 +1762,10 @@ library package SYSMODMethodology {
              * stakeholder concerns and establishes the conventions for views that address them.
              * The conventions are based on the artifacts of the SYSMOD Project and formalized, where possible,
              * as required constraints on the SYSMOD concepts of the elements exposed by a conforming view.
-             * The stakeholders and their concerns are defined in the library package ISO15288Processes (in this file).
+             * The stakeholders and their concerns are defined in the library package ISO15288 (in this file);
+             * package Concerns specializes some of them for SYSMOD, e.g., ProjectStatus with the stakeholder ProjectMember.
              */
-        private import ISO15288Processes::Concerns::*;
+        private import ISO15288::Concerns::*;
         private import SYSMOD::*;
         private import ControlFunctions::forAll;
 
@@ -1743,11 +1776,11 @@ library package SYSMODMethodology {
                 in e; e istype Project
             }
         }
-        constraint def OnlyProcessStepElements {
-            doc /* All given elements are the SYSMOD process or its steps. */
+        constraint def OnlyProjectOrProcessStepElements {
+            doc /* All given elements are SYSMOD projects, the SYSMOD process, or its steps. */
             in elements : Base::Anything;
             elements->forAll {
-                in e; e istype SYSMODDefaultProcess or e istype Methods::SetupProject or e istype Methods::ModelBrownfieldSystem
+                in e; e istype Project or e istype SYSMODDefaultProcess or e istype Methods::SetupProject or e istype Methods::ModelBrownfieldSystem
                     or e istype Methods::DescribeProblemStatement or e istype Methods::IdentifyStakeholders or e istype Methods::IdentifyStakeholderNeeds
                     or e istype Methods::DescribeSystemIdea or e istype Methods::DefineSystemObjectives or e istype Methods::SpecifySystem or e istype Methods::ModelSolutionArchitecture
                     or e istype Methods::ModelSubProject or e istype Methods::IntegrateSubProjects or e istype Methods::SpecifyVerificationContext
@@ -1770,13 +1803,27 @@ library package SYSMODMethodology {
         }
 
         // Organizational project-enabling processes
+        viewpoint def MBSEEnvironmentViewpoint {
+            doc /* Shows the MBSE environment (MBSEMethodology::MBSEEnvironment) in which a project performs MBSE: its tools, its
+                 * roles, its organization units, and its methodology, e.g., SYSMOD, with the connections of the tools and roles to
+                 * the methodology, as a basis to set up, assess, and improve the environment.
+                 */
+            subject theView;
+            frame concern cmes : MBSEEnvironmentSetup;
+            require constraint onlyEnvironmentElements {
+                (theView as SysML::ViewUsage).exposedElement->forAll {
+                    in e; e istype MBSEMethodology::Tool or e istype MBSEMethodology::Role or e istype MBSEMethodology::Methodology
+                        or e istype MBSEMethodology::OrgUnit or e istype SysML::ConnectionUsage
+                }
+            }
+        }
         viewpoint def PortfolioViewpoint {
             doc /* Shows the SYSMOD Projects with their purpose, projectOwner, and subProjects
                  * as a basis for portfolio decisions.
                  */
             subject theView;
             frame concern cpa : PortfolioAlignment;
-            frame concern cps : ProjectStatus;
+            frame concern cps : Concerns::ProjectStatus;
             require constraint onlyProjectElements : OnlyProjectElements {
                 in elements = (theView as SysML::ViewUsage).exposedElement;
             }
@@ -1798,20 +1845,13 @@ library package SYSMODMethodology {
         viewpoint def ProjectViewpoint {
             doc /* Provides an overview of the SYSMOD Project and the integration of its problem artifacts
                  * (problemStatement, stakeholderNeeds, systemObjectives, systemRequirementSpecification) and solution artifacts
-                 * (the system contexts from the brownfieldContext to the productContext).
+                 * (the system contexts from the brownfieldContext to the productContext), and shows the steps of the
+                 * SYSMOD process (Project::defaultProcess) together with their StepStatus.
                  */
             subject theView;
-            frame concern cps : ProjectStatus;
+            frame concern cps : Concerns::ProjectStatus;
             frame concern cpsi : ProblemSolutionIntegration;
-            require constraint onlyProjectElements {
-                OnlyProjectElements((theView as SysML::ViewUsage).exposedElement)
-            }
-        }
-        viewpoint def ProcessViewpoint {
-            doc /* Shows the steps of the SYSMOD process (Project::defaultProcess) together with their StepStatus. */
-            subject theView;
-            frame concern cps : ProjectStatus;
-            require constraint onlyProcessStepElements : OnlyProcessStepElements {
+            require constraint onlyProjectOrProcessStepElements : OnlyProjectOrProcessStepElements {
                 in elements = (theView as SysML::ViewUsage).exposedElement;
             }
         }
@@ -1986,23 +2026,20 @@ library package SYSMODMethodology {
         private import Viewpoints::*;
 
         view def ProjectView :> StandardViewDefinitions::GeneralView {
-            doc /* Product "The Project": the SYSMOD Project with its purpose, projectOwner, and subProjects. */
+            doc /* Product "The Project": the SYSMOD Project with its purpose, scope, project owner, and subProjects. */
             satisfy requirement pvp : ProjectViewpoint;
             filter @ProjectMetadata;
             render Views::asTreeDiagram;
         }
         view def ProjectAIView :> ProjectView {
-            doc /* Product "The Project" as an AI-generated management summary: a short markdown text with the project name,
-                    * project owner, documentation, and purpose. It specializes ProjectView and replaces the tree diagram
-                    * by the AI rendering asProjectFacts.
-                    */
+            doc /* Product "The Project" as an AI-generated management summary: a short markdown text with the project name, purpose, scope, and project owner. It specializes ProjectView and replaces the tree diagram with the AI rendering asProjectFacts. */
             render asProjectFacts;
         }
         rendering asProjectFacts : AIRendering :> Views::renderings {
             doc /* AI rendering that turns the exposed Project into markdown text. The create_prompt defines the structure:
-                    * headline with the project name, the project owner, the documentation, and the purpose.
+                    * headline with the project name, the project owner, the scope, and the purpose.
                     */
-            :>> create_prompt = "Create pure text in markdown with a headline #Project <project name> and below 'Project owner: <project owner name>', and below ##Documentation, new line: <project doc>, and finally ##Purpose, new line <project purpose>.";
+            :>> create_prompt = "Create pure text in markdown with a headline #Project <project name> and below 'Project owner: <project owner name>', and below ##Scope, new line: <project scope>, and finally ##Purpose, new line <project purpose>.";
         }
         view def SYSMODMapView :> ProjectView {
             doc /* Product "The Project" as SYSMOD Map: the features of the exposed Project on one sheet with grid references,
@@ -2059,6 +2096,32 @@ library package SYSMODMethodology {
             render Views::asInterconnectionDiagram;
         }
         
+        view def MBSEEnvironmentView :> StandardViewDefinitions::InterconnectionView {
+            doc /* The MBSE environment of a project (MBSEMethodology::MBSEEnvironment, e.g., SYSMODEnvironment): its tools, its roles,
+                    * its organization units, and its methodology as parts, and the connections of the tools and roles to the
+                    * methodology, as an interconnection diagram. Unlike the other view definitions, it shows no product of the
+                    * SYSMOD Project but the environment in which the project is performed.
+                    */
+            satisfy requirement mevp : MBSEEnvironmentViewpoint;
+            filter @SysML::PartUsage or @SysML::ConnectionUsage;
+            render Views::asInterconnectionDiagram;
+        }
+        view def MBSEEnvironmentAIView :> MBSEEnvironmentView {
+            doc /* The MBSE environment of a project as an AI-generated picture for readers who do not read SysML, e.g., managers,
+                    * new team members, or IT: who works with which tools on which part of the methodology. It specializes
+                    * MBSEEnvironmentView and replaces the interconnection diagram by the AI rendering asEnvironmentMap.
+                    */
+            render asEnvironmentMap;
+        }
+        rendering asEnvironmentMap : AIRendering :> Views::renderings {
+            doc /* AI rendering that turns the exposed MBSE environment into a one-page map in everyday language. The create_prompt
+                    * defines the structure: the methodology in the center, the roles as people icons on one side, the tools as
+                    * application icons on the other, the organization units as groups around the roles, and plain-language lines
+                    * for "works in" and "supports".
+                    */
+            :>> create_prompt = "Create a one-page picture of the exposed MBSE environment for readers who do not know SysML. Put the methodology in the center as a rounded box with its name and its processes as short phrases. Show each role as a person icon with its name in everyday words (e.g., 'System Architect') on the left, grouped in boxes for the organization units they belong to. Show each tool as an application icon with its name on the right. Draw a line from each role to the methodology labeled 'works in', and from each tool to the methodology labeled 'supports'. If a tool holds the master data of a product, write the product below the tool icon as 'keeps: <product>'. Use no SysML notation, no stereotypes, and no technical identifiers; add a one-sentence caption that explains what the picture shows.";
+        }
+
         view def SingleStakeholderView :> StandardViewDefinitions::GeneralView {
             doc /* Shows the exposed stakeholder */
             filter @SysML::PartUsage and (istype SYSMOD::ExtendedStakeholder);
@@ -2292,24 +2355,24 @@ library package SYSMODMethodology {
     // Refinement of the ISO 15288 processes by the SYSMOD processes
     //
     private import ModelingMetadata::refinement;
-    #refinement dependency Methods::SetupProject to ISO15288Processes::ProjectPlanning;
-    #refinement dependency Methods::ModelBrownfieldSystem to ISO15288Processes::BusinessOrMissionAnalysis;
-    #refinement dependency Methods::DescribeProblemStatement to ISO15288Processes::BusinessOrMissionAnalysis;
-    #refinement dependency Methods::IdentifyStakeholders to ISO15288Processes::StakeholderNeedsAndRequirementsDefinition;
-    #refinement dependency Methods::IdentifyStakeholders to ISO15288Processes::BusinessOrMissionAnalysis;
-    #refinement dependency Methods::IdentifyStakeholderNeeds to ISO15288Processes::StakeholderNeedsAndRequirementsDefinition;
-    #refinement dependency Methods::DescribeSystemIdea to ISO15288Processes::BusinessOrMissionAnalysis;
-    #refinement dependency Methods::DefineSystemObjectives to ISO15288Processes::BusinessOrMissionAnalysis;
-    #refinement dependency Methods::SpecifySystem to ISO15288Processes::SystemRequirementsDefinition;
-    #refinement dependency Methods::SpecifySystem to ISO15288Processes::Verification;
-    #refinement dependency Methods::ModelSolutionArchitecture to ISO15288Processes::SystemArchitectureDefinition;
-    #refinement dependency Methods::ModelSubProject to ISO15288Processes::SystemArchitectureDefinition;
-    #refinement dependency Methods::IntegrateSubProjects to ISO15288Processes::Integration;
-    #refinement dependency Methods::SpecifyVerificationContext to ISO15288Processes::Verification;
-    #refinement dependency Methods::SpecifyVerificationContext to ISO15288Processes::Validation;
-    #refinement dependency Methods::PerformVerification to ISO15288Processes::Verification;
-    #refinement dependency Methods::SpecifyTradeStudy to ISO15288Processes::DecisionManagement;
-    #refinement dependency Methods::SpecifyTradeStudy to ISO15288Processes::SystemAnalysis;
+    #refinement dependency Methods::SetupProject to ISO15288::Processes::ProjectPlanning;
+    #refinement dependency Methods::ModelBrownfieldSystem to ISO15288::Processes::BusinessOrMissionAnalysis;
+    #refinement dependency Methods::DescribeProblemStatement to ISO15288::Processes::BusinessOrMissionAnalysis;
+    #refinement dependency Methods::IdentifyStakeholders to ISO15288::Processes::StakeholderNeedsAndRequirementsDefinition;
+    #refinement dependency Methods::IdentifyStakeholders to ISO15288::Processes::BusinessOrMissionAnalysis;
+    #refinement dependency Methods::IdentifyStakeholderNeeds to ISO15288::Processes::StakeholderNeedsAndRequirementsDefinition;
+    #refinement dependency Methods::DescribeSystemIdea to ISO15288::Processes::BusinessOrMissionAnalysis;
+    #refinement dependency Methods::DefineSystemObjectives to ISO15288::Processes::BusinessOrMissionAnalysis;
+    #refinement dependency Methods::SpecifySystem to ISO15288::Processes::SystemRequirementsDefinition;
+    #refinement dependency Methods::SpecifySystem to ISO15288::Processes::Verification;
+    #refinement dependency Methods::ModelSolutionArchitecture to ISO15288::Processes::SystemArchitectureDefinition;
+    #refinement dependency Methods::ModelSubProject to ISO15288::Processes::SystemArchitectureDefinition;
+    #refinement dependency Methods::IntegrateSubProjects to ISO15288::Processes::Integration;
+    #refinement dependency Methods::SpecifyVerificationContext to ISO15288::Processes::Verification;
+    #refinement dependency Methods::SpecifyVerificationContext to ISO15288::Processes::Validation;
+    #refinement dependency Methods::PerformVerification to ISO15288::Processes::Verification;
+    #refinement dependency Methods::SpecifyTradeStudy to ISO15288::Processes::DecisionManagement;
+    #refinement dependency Methods::SpecifyTradeStudy to ISO15288::Processes::SystemAnalysis;
 
     //
     // Additional Elements
@@ -2336,18 +2399,18 @@ library package SYSMODMethodology {
         :> annotatedElement : SysML::ActionUsage;
     }        
 }
-library package ISO15288Processes {
+library package ISO15288 {
         doc
     /* 
      * ISO/IEC/IEEE 15288 System Life Cycle Processes
      *
      * Version v5.1.8
      *
-     * Package containing the 30 system life cycle processes of ISO/IEC/IEEE 15288, grouped into agreement, 
-     * organizational project-enabling, technical management, and technical processes.
+     * Library package of ISO/IEC/IEEE 15288: the subpackage Processes contains the 30 system life cycle processes,
+     * grouped into agreement, organizational project-enabling, technical management, and technical processes.
      *
      * The subpackage Products contains the products that the processes need and produce (inputs and outputs),
-     * the subpackages Stakeholders and Concerns contain the stakeholders and their concerns.
+     * the subpackages Roles and Concerns contain the roles and their concerns, i.e., the stakeholders of the concerns.
      *
      * Licensed under the Apache License, Version 2.0 (the "License");
      * you may not use this file except in compliance with the License.
@@ -2365,352 +2428,359 @@ library package ISO15288Processes {
      */
 
 
-    private import Products::*;
+    package Processes {
+        doc
+        /* The 30 system life cycle processes of ISO/IEC/IEEE 15288 as action definitions with their inputs and outputs (the
+         * products of package Products), grouped into agreement, organizational project-enabling, technical management,
+         * and technical processes. */
 
-    //
-    // Agreement Processes
-    //
-    action def Acquisition :> MBSEMethodology::Process {
-        doc
-        /* The Acquisition process obtains a product or service in accordance with the acquirer's requirements. */
-        in item organizationStrategicPlan : OrganizationStrategicPlan :> inputs;
-        in item acquisitionNeed : AcquisitionNeed :> inputs;
-        in item supplierResponse : SupplierResponse :> inputs;
-        in item agreementStatusReport : AgreementStatusReport :> inputs;
-        in item deliveredSystem : DeliveredSystem :> inputs;
-        out item acquisitionStrategy : AcquisitionStrategy :> outputs;
-        out item requestForSupply : RequestForSupply :> outputs;
-        out item supplierSelectionReport : SupplierSelectionReport :> outputs;
-        out item agreement : Agreement :> outputs;
-        out item agreementChangeRequest : AgreementChangeRequest :> outputs;
-    }
-    action def Supply :> MBSEMethodology::Process {
-        doc
-        /* The Supply process provides an acquirer with a product or service that meets agreed requirements. */
-        in item organizationStrategicPlan : OrganizationStrategicPlan :> inputs;
-        in item requestForSupply : RequestForSupply :> inputs;
-        in item agreementChangeRequest : AgreementChangeRequest :> inputs;
-        in item validatedSystem : ValidatedSystem :> inputs;
-        out item supplyStrategy : SupplyStrategy :> outputs;
-        out item supplierResponse : SupplierResponse :> outputs;
-        out item agreement : Agreement :> outputs;
-        out item agreementStatusReport : AgreementStatusReport :> outputs;
-        out item deliveredSystem : DeliveredSystem :> outputs;
-    }
+        private import Products::*;
 
-    //
-    // Organizational Project-Enabling Processes
-    //
-    action def LifeCycleModelManagement :> MBSEMethodology::Process {
-        doc
-        /* The Life Cycle Model Management process defines, maintains, and assures availability of policies, life cycle processes, life cycle models, and procedures for use by the organization. */
-        in item organizationStrategicPlan : OrganizationStrategicPlan :> inputs;
-        in item qualityManagementReport : QualityManagementReport :> inputs;
-        in item lessonsLearned : LessonsLearned :> inputs;
-        out item organizationalPoliciesAndProcedures : OrganizationalPoliciesAndProcedures :> outputs;
-        out item lifeCycleModels : LifeCycleModels :> outputs;
-        out item processAssessmentReport : ProcessAssessmentReport :> outputs;
-    }
-    action def InfrastructureManagement :> MBSEMethodology::Process {
-        doc
-        /* The Infrastructure Management process provides the infrastructure and services to projects to support organization and project objectives throughout the life cycle. */
-        in item organizationStrategicPlan : OrganizationStrategicPlan :> inputs;
-        in item organizationalPoliciesAndProcedures : OrganizationalPoliciesAndProcedures :> inputs;
-        in item projectInfrastructureNeeds : ProjectInfrastructureNeeds :> inputs;
-        out item infrastructure : Infrastructure :> outputs;
-        out item infrastructureManagementReport : InfrastructureManagementReport :> outputs;
-    }
-    action def PortfolioManagement :> MBSEMethodology::Process {
-        doc
-        /* The Portfolio Management process initiates and sustains necessary, sufficient, and suitable projects in order to meet the strategic objectives of the organization. */
-        in item organizationStrategicPlan : OrganizationStrategicPlan :> inputs;
-        in item agreement : Agreement :> inputs;
-        in item projectStatusReport : ProjectStatusReport :> inputs;
-        out item projectPortfolio : ProjectPortfolio :> outputs;
-        out item projectDirection : ProjectDirection :> outputs;
-    }
-    action def HumanResourceManagement :> MBSEMethodology::Process {
-        doc
-        /* The Human Resource Management process provides the organization with necessary human resources and maintains their competencies consistent with business needs. */
-        in item organizationStrategicPlan : OrganizationStrategicPlan :> inputs;
-        in item projectPortfolio : ProjectPortfolio :> inputs;
-        in item projectHumanResourceNeeds : ProjectHumanResourceNeeds :> inputs;
-        out item qualifiedPersonnel : QualifiedPersonnel :> outputs;
-        out item skillsInventory : SkillsInventory :> outputs;
-    }
-    action def QualityManagement :> MBSEMethodology::Process {
-        doc
-        /* The Quality Management process assures that products, services, and implementations of the life cycle processes meet the organization's quality objectives and achieve customer satisfaction. */
-        in item organizationStrategicPlan : OrganizationStrategicPlan :> inputs;
-        in item qualityAssuranceReport : QualityAssuranceReport :> inputs;
-        out item qualityManagementPlan : QualityManagementPlan :> outputs;
-        out item qualityManagementReport : QualityManagementReport :> outputs;
-    }
-    action def KnowledgeManagement :> MBSEMethodology::Process {
-        doc
-        /* The Knowledge Management process creates the capability and assets that enable the organization to exploit opportunities to re-apply existing knowledge. */
-        in item organizationStrategicPlan : OrganizationStrategicPlan :> inputs;
-        in item lessonsLearned : LessonsLearned :> inputs;
-        out item knowledgeManagementStrategy : KnowledgeManagementStrategy :> outputs;
-        out item knowledgeAssets : KnowledgeAssets :> outputs;
-    }
+        //
+        // Agreement Processes
+        //
+        action def Acquisition :> MBSEMethodology::Process {
+            doc
+            /* The Acquisition process obtains a product or service in accordance with the acquirer's requirements. */
+            in item organizationStrategicPlan : OrganizationStrategicPlan :> inputs;
+            in item acquisitionNeed : AcquisitionNeed :> inputs;
+            in item supplierResponse : SupplierResponse :> inputs;
+            in item agreementStatusReport : AgreementStatusReport :> inputs;
+            in item deliveredSystem : DeliveredSystem :> inputs;
+            out item acquisitionStrategy : AcquisitionStrategy :> outputs;
+            out item requestForSupply : RequestForSupply :> outputs;
+            out item supplierSelectionReport : SupplierSelectionReport :> outputs;
+            out item agreement : Agreement :> outputs;
+            out item agreementChangeRequest : AgreementChangeRequest :> outputs;
+        }
+        action def Supply :> MBSEMethodology::Process {
+            doc
+            /* The Supply process provides an acquirer with a product or service that meets agreed requirements. */
+            in item organizationStrategicPlan : OrganizationStrategicPlan :> inputs;
+            in item requestForSupply : RequestForSupply :> inputs;
+            in item agreementChangeRequest : AgreementChangeRequest :> inputs;
+            in item validatedSystem : ValidatedSystem :> inputs;
+            out item supplyStrategy : SupplyStrategy :> outputs;
+            out item supplierResponse : SupplierResponse :> outputs;
+            out item agreement : Agreement :> outputs;
+            out item agreementStatusReport : AgreementStatusReport :> outputs;
+            out item deliveredSystem : DeliveredSystem :> outputs;
+        }
 
-    //
-    // Technical Management Processes
-    //
-    action def ProjectPlanning :> MBSEMethodology::Process {
-        doc
-        /* The Project Planning process produces and coordinates effective and workable plans. */
-        in item projectDirection : ProjectDirection :> inputs;
-        in item agreement : Agreement :> inputs;
-        in item organizationalPoliciesAndProcedures : OrganizationalPoliciesAndProcedures :> inputs;
-        in item lifeCycleModels : LifeCycleModels :> inputs;
-        in item lifeCycleConcepts : LifeCycleConcepts :> inputs;
-        out item projectPlan : ProjectPlan :> outputs;
-        out item systemsEngineeringManagementPlan : SystemsEngineeringManagementPlan :> outputs;
-        out item workBreakdownStructure : WorkBreakdownStructure :> outputs;
-        out item projectInfrastructureNeeds : ProjectInfrastructureNeeds :> outputs;
-        out item projectHumanResourceNeeds : ProjectHumanResourceNeeds :> outputs;
-    }
-    action def ProjectAssessmentAndControl :> MBSEMethodology::Process {
-        doc
-        /* The Project Assessment and Control process assesses if the plans are aligned and feasible, determines the status of the project, technical, and process performance, and directs execution to help ensure that the performance is according to plans and schedules, within projected budgets, and satisfies technical objectives. */
-        in item projectPlan : ProjectPlan :> inputs;
-        in item systemsEngineeringManagementPlan : SystemsEngineeringManagementPlan :> inputs;
-        in item measurementReport : MeasurementReport :> inputs;
-        in item riskReport : RiskReport :> inputs;
-        in item qualityAssuranceReport : QualityAssuranceReport :> inputs;
-        in item configurationStatusReport : ConfigurationStatusReport :> inputs;
-        out item projectStatusReport : ProjectStatusReport :> outputs;
-        out item changeRequest : ChangeRequest :> outputs;
-        out item lessonsLearned : LessonsLearned :> outputs;
-    }
-    action def DecisionManagement :> MBSEMethodology::Process {
-        doc
-        /* The Decision Management process provides a structured, analytical framework for objectively identifying, characterizing, and evaluating a set of alternatives for a decision at any point in the life cycle and selecting the most beneficial course of action. */
-        in item decisionSituation : DecisionSituation :> inputs;
-        in item projectPlan : ProjectPlan :> inputs;
-        in item systemAnalysisReport : SystemAnalysisReport :> inputs;
-        out item decisionManagementStrategy : DecisionManagementStrategy :> outputs;
-        out item decisionReport : DecisionReport :> outputs;
-    }
-    action def RiskManagement :> MBSEMethodology::Process {
-        doc
-        /* The Risk Management process continually identifies, analyzes, treats, and monitors risks. */
-        in item projectPlan : ProjectPlan :> inputs;
-        in item candidateRisksAndOpportunities : CandidateRisksAndOpportunities :> inputs;
-        in item measurementReport : MeasurementReport :> inputs;
-        out item riskManagementStrategy : RiskManagementStrategy :> outputs;
-        out item riskProfile : RiskProfile :> outputs;
-        out item riskReport : RiskReport :> outputs;
-    }
-    action def ConfigurationManagement :> MBSEMethodology::Process {
-        doc
-        /* The Configuration Management process manages and controls system elements and configurations over the life cycle. */
-        in item projectPlan : ProjectPlan :> inputs;
-        in item candidateConfigurationItems : CandidateConfigurationItems :> inputs;
-        in item changeRequest : ChangeRequest :> inputs;
-        out item configurationManagementStrategy : ConfigurationManagementStrategy :> outputs;
-        out item configurationBaselines : ConfigurationBaselines :> outputs;
-        out item configurationStatusReport : ConfigurationStatusReport :> outputs;
-    }
-    action def InformationManagement :> MBSEMethodology::Process {
-        doc
-        /* The Information Management process generates, obtains, confirms, transforms, retains, retrieves, disseminates, and disposes of information to designated stakeholders. */
-        in item projectPlan : ProjectPlan :> inputs;
-        in item projectInformation : ProjectInformation :> inputs;
-        out item informationManagementStrategy : InformationManagementStrategy :> outputs;
-        out item informationRepository : InformationRepository :> outputs;
-        out item informationManagementReport : InformationManagementReport :> outputs;
-    }
-    action def Measurement :> MBSEMethodology::Process {
-        doc
-        /* The Measurement process collects, analyzes, and reports objective data and information to support effective management and demonstrate the quality of the products, services, and processes. */
-        in item projectPlan : ProjectPlan :> inputs;
-        in item measurementNeeds : MeasurementNeeds :> inputs;
-        in item measuresOfEffectiveness : MeasuresOfEffectiveness :> inputs;
-        in item measuresOfPerformance : MeasuresOfPerformance :> inputs;
-        in item technicalPerformanceMeasures : TechnicalPerformanceMeasures :> inputs;
-        out item measurementStrategy : MeasurementStrategy :> outputs;
-        out item measurementData : MeasurementData :> outputs;
-        out item measurementReport : MeasurementReport :> outputs;
-    }
-    action def QualityAssurance :> MBSEMethodology::Process {
-        doc
-        /* The Quality Assurance process helps ensure the effective application of the organization's Quality Management process to the project. */
-        in item qualityManagementPlan : QualityManagementPlan :> inputs;
-        in item organizationalPoliciesAndProcedures : OrganizationalPoliciesAndProcedures :> inputs;
-        in item projectPlan : ProjectPlan :> inputs;
-        out item qualityAssuranceStrategy : QualityAssuranceStrategy :> outputs;
-        out item qualityAssuranceReport : QualityAssuranceReport :> outputs;
-    }
+        //
+        // Organizational Project-Enabling Processes
+        //
+        action def LifeCycleModelManagement :> MBSEMethodology::Process {
+            doc
+            /* The Life Cycle Model Management process defines, maintains, and assures availability of policies, life cycle processes, life cycle models, and procedures for use by the organization. */
+            in item organizationStrategicPlan : OrganizationStrategicPlan :> inputs;
+            in item qualityManagementReport : QualityManagementReport :> inputs;
+            in item lessonsLearned : LessonsLearned :> inputs;
+            out item organizationalPoliciesAndProcedures : OrganizationalPoliciesAndProcedures :> outputs;
+            out item lifeCycleModels : LifeCycleModels :> outputs;
+            out item processAssessmentReport : ProcessAssessmentReport :> outputs;
+        }
+        action def InfrastructureManagement :> MBSEMethodology::Process {
+            doc
+            /* The Infrastructure Management process provides the infrastructure and services to projects to support organization and project objectives throughout the life cycle. */
+            in item organizationStrategicPlan : OrganizationStrategicPlan :> inputs;
+            in item organizationalPoliciesAndProcedures : OrganizationalPoliciesAndProcedures :> inputs;
+            in item projectInfrastructureNeeds : ProjectInfrastructureNeeds :> inputs;
+            out item infrastructure : Infrastructure :> outputs;
+            out item infrastructureManagementReport : InfrastructureManagementReport :> outputs;
+        }
+        action def PortfolioManagement :> MBSEMethodology::Process {
+            doc
+            /* The Portfolio Management process initiates and sustains necessary, sufficient, and suitable projects in order to meet the strategic objectives of the organization. */
+            in item organizationStrategicPlan : OrganizationStrategicPlan :> inputs;
+            in item agreement : Agreement :> inputs;
+            in item projectStatusReport : ProjectStatusReport :> inputs;
+            out item projectPortfolio : ProjectPortfolio :> outputs;
+            out item projectDirection : ProjectDirection :> outputs;
+        }
+        action def HumanResourceManagement :> MBSEMethodology::Process {
+            doc
+            /* The Human Resource Management process provides the organization with necessary human resources and maintains their competencies consistent with business needs. */
+            in item organizationStrategicPlan : OrganizationStrategicPlan :> inputs;
+            in item projectPortfolio : ProjectPortfolio :> inputs;
+            in item projectHumanResourceNeeds : ProjectHumanResourceNeeds :> inputs;
+            out item qualifiedPersonnel : QualifiedPersonnel :> outputs;
+            out item skillsInventory : SkillsInventory :> outputs;
+        }
+        action def QualityManagement :> MBSEMethodology::Process {
+            doc
+            /* The Quality Management process assures that products, services, and implementations of the life cycle processes meet the organization's quality objectives and achieve customer satisfaction. */
+            in item organizationStrategicPlan : OrganizationStrategicPlan :> inputs;
+            in item qualityAssuranceReport : QualityAssuranceReport :> inputs;
+            out item qualityManagementPlan : QualityManagementPlan :> outputs;
+            out item qualityManagementReport : QualityManagementReport :> outputs;
+        }
+        action def KnowledgeManagement :> MBSEMethodology::Process {
+            doc
+            /* The Knowledge Management process creates the capability and assets that enable the organization to exploit opportunities to re-apply existing knowledge. */
+            in item organizationStrategicPlan : OrganizationStrategicPlan :> inputs;
+            in item lessonsLearned : LessonsLearned :> inputs;
+            out item knowledgeManagementStrategy : KnowledgeManagementStrategy :> outputs;
+            out item knowledgeAssets : KnowledgeAssets :> outputs;
+        }
 
-    //
-    // Technical Processes
-    //
-    action def BusinessOrMissionAnalysis :> MBSEMethodology::Process {
-        doc
-        /* The Business or Mission Analysis process defines the business or mission problem or opportunity, characterizes the solution space, and determines potential solution class(es) that can address a problem or take advantage of an opportunity. */
-        in item organizationStrategicPlan : OrganizationStrategicPlan :> inputs;
-        in item projectPortfolio : ProjectPortfolio :> inputs;
-        in item acquisitionNeed : AcquisitionNeed :> inputs;
-        out item businessOrMissionAnalysisStrategy : BusinessOrMissionAnalysisStrategy :> outputs;
-        out item problemOrOpportunityStatement : ProblemOrOpportunityStatement :> outputs;
-        out item majorStakeholderIdentification : MajorStakeholderIdentification :> outputs;
-        out item preliminaryLifeCycleConcepts : PreliminaryLifeCycleConcepts :> outputs;
-        out item businessOrMissionRequirements : BusinessOrMissionRequirements :> outputs;
-        out item alternativeSolutionClasses : AlternativeSolutionClasses :> outputs;
-    }
-    action def StakeholderNeedsAndRequirementsDefinition :> MBSEMethodology::Process {
-        doc
-        /* The Stakeholder Needs and Requirements Definition process defines the stakeholder requirements for a system that can provide the capabilities needed by users and other stakeholders in a defined environment. */
-        in item problemOrOpportunityStatement : ProblemOrOpportunityStatement :> inputs;
-        in item majorStakeholderIdentification : MajorStakeholderIdentification :> inputs;
-        in item preliminaryLifeCycleConcepts : PreliminaryLifeCycleConcepts :> inputs;
-        in item businessOrMissionRequirements : BusinessOrMissionRequirements :> inputs;
-        in item alternativeSolutionClasses : AlternativeSolutionClasses :> inputs;
-        out item stakeholderNeedsAndRequirementsDefinitionStrategy : StakeholderNeedsAndRequirementsDefinitionStrategy :> outputs;
-        out item stakeholderNeeds : StakeholderNeeds :> outputs;
-        out item lifeCycleConcepts : LifeCycleConcepts :> outputs;
-        out item stakeholderRequirements : StakeholderRequirements :> outputs;
-        out item measuresOfEffectiveness : MeasuresOfEffectiveness :> outputs;
-        out item validationCriteria : ValidationCriteria :> outputs;
-        out item requirementsTraceability : RequirementsTraceability :> outputs;
-    }
-    action def SystemRequirementsDefinition :> MBSEMethodology::Process {
-        doc
-        /* The System Requirements Definition process transforms the stakeholder, user-oriented view of desired capabilities into a technical view of a solution that meets the operational needs of the user. */
-        in item lifeCycleConcepts : LifeCycleConcepts :> inputs;
-        in item stakeholderRequirements : StakeholderRequirements :> inputs;
-        in item measuresOfEffectiveness : MeasuresOfEffectiveness :> inputs;
-        inout item requirementsTraceability : RequirementsTraceability :> inputs, outputs;
-        out item systemRequirementsDefinitionStrategy : SystemRequirementsDefinitionStrategy :> outputs;
-        out item systemRequirements : SystemRequirements :> outputs;
-        out item systemFunctionDefinition : SystemFunctionDefinition :> outputs;
-        out item measuresOfPerformance : MeasuresOfPerformance :> outputs;
-        out item technicalPerformanceMeasures : TechnicalPerformanceMeasures :> outputs;
-        out item verificationCriteria : VerificationCriteria :> outputs;
-    }
-    action def SystemArchitectureDefinition :> MBSEMethodology::Process {
-        doc
-        /* The System Architecture Definition process generates system architecture alternatives, selects one or more alternatives that address stakeholder concerns and system requirements, and expresses this in consistent views and models. */
-        in item lifeCycleConcepts : LifeCycleConcepts :> inputs;
-        in item stakeholderRequirements : StakeholderRequirements :> inputs;
-        in item systemRequirements : SystemRequirements :> inputs;
-        in item systemFunctionDefinition : SystemFunctionDefinition :> inputs;
-        in item measuresOfPerformance : MeasuresOfPerformance :> inputs;
-        in item systemAnalysisReport : SystemAnalysisReport :> inputs;
-        in item decisionReport : DecisionReport :> inputs;
-        out item systemArchitectureDefinitionStrategy : SystemArchitectureDefinitionStrategy :> outputs;
-        out item candidateArchitectures : CandidateArchitectures :> outputs;
-        out item architectureDescription : ArchitectureDescription :> outputs;
-        out item systemElementRequirements : SystemElementRequirements :> outputs;
-        out item interfaceDefinition : InterfaceDefinition :> outputs;
-        out item requirementsTraceability : RequirementsTraceability :> outputs;
-    }
-    action def DesignDefinition :> MBSEMethodology::Process {
-        doc
-        /* The Design Definition process provides sufficient detailed data and information about the system and its elements to enable the implementation consistent with the architectural entities as defined in the models and views of the system architecture. */
-        in item architectureDescription : ArchitectureDescription :> inputs;
-        in item systemElementRequirements : SystemElementRequirements :> inputs;
-        inout item interfaceDefinition : InterfaceDefinition :> inputs, outputs;
-        in item systemAnalysisReport : SystemAnalysisReport :> inputs;
-        out item designDefinitionStrategy : DesignDefinitionStrategy :> outputs;
-        out item designDescription : DesignDescription :> outputs;
-        out item requirementsTraceability : RequirementsTraceability :> outputs;
-    }
-    action def SystemAnalysis :> MBSEMethodology::Process {
-        doc
-        /* The System Analysis process provides a rigorous basis of data and information for technical understanding to aid decision-making across the life cycle. */
-        in item systemAnalysisSituation : SystemAnalysisSituation :> inputs;
-        in item systemRequirements : SystemRequirements :> inputs;
-        in item candidateArchitectures : CandidateArchitectures :> inputs;
-        in item designDescription : DesignDescription :> inputs;
-        out item systemAnalysisStrategy : SystemAnalysisStrategy :> outputs;
-        out item systemAnalysisReport : SystemAnalysisReport :> outputs;
-    }
-    action def Implementation :> MBSEMethodology::Process {
-        doc
-        /* The Implementation process realizes a specified system element. */
-        in item designDescription : DesignDescription :> inputs;
-        in item systemElementRequirements : SystemElementRequirements :> inputs;
-        in item interfaceDefinition : InterfaceDefinition :> inputs;
-        out item implementationStrategy : ImplementationStrategy :> outputs;
-        out item implementedSystemElements : ImplementedSystemElements :> outputs;
-        out item implementationReport : ImplementationReport :> outputs;
-    }
-    action def Integration :> MBSEMethodology::Process {
-        doc
-        /* The Integration process synthesizes a set of system elements into a realized system that satisfies the system requirements, architecture, and design. */
-        in item architectureDescription : ArchitectureDescription :> inputs;
-        in item interfaceDefinition : InterfaceDefinition :> inputs;
-        in item implementedSystemElements : ImplementedSystemElements :> inputs;
-        out item integrationStrategy : IntegrationStrategy :> outputs;
-        out item integratedSystem : IntegratedSystem :> outputs;
-        out item integrationReport : IntegrationReport :> outputs;
-    }
-    action def Verification :> MBSEMethodology::Process {
-        doc
-        /* The Verification process provides objective evidence that a system or system element fulfills its specified requirements and characteristics. */
-        in item systemRequirements : SystemRequirements :> inputs;
-        in item systemElementRequirements : SystemElementRequirements :> inputs;
-        in item verificationCriteria : VerificationCriteria :> inputs;
-        in item implementedSystemElements : ImplementedSystemElements :> inputs;
-        in item integratedSystem : IntegratedSystem :> inputs;
-        out item verificationStrategy : VerificationStrategy :> outputs;
-        out item verificationProcedures : VerificationProcedures :> outputs;
-        out item verificationReport : VerificationReport :> outputs;
-        out item verifiedSystem : VerifiedSystem :> outputs;
-    }
-    action def Transition :> MBSEMethodology::Process {
-        doc
-        /* The Transition process establishes a capability for a system to provide services specified by stakeholder requirements in the operational environment. */
-        in item agreement : Agreement :> inputs;
-        in item lifeCycleConcepts : LifeCycleConcepts :> inputs;
-        in item verifiedSystem : VerifiedSystem :> inputs;
-        out item transitionStrategy : TransitionStrategy :> outputs;
-        out item installedSystem : InstalledSystem :> outputs;
-        out item transitionReport : TransitionReport :> outputs;
-    }
-    action def Validation :> MBSEMethodology::Process {
-        doc
-        /* The Validation process provides objective evidence that the system, when in use, fulfills its business or mission objectives and stakeholder requirements, achieving its intended use in its intended operational environment. */
-        in item stakeholderRequirements : StakeholderRequirements :> inputs;
-        in item lifeCycleConcepts : LifeCycleConcepts :> inputs;
-        in item validationCriteria : ValidationCriteria :> inputs;
-        in item installedSystem : InstalledSystem :> inputs;
-        out item validationStrategy : ValidationStrategy :> outputs;
-        out item validationProcedures : ValidationProcedures :> outputs;
-        out item validationReport : ValidationReport :> outputs;
-        out item validatedSystem : ValidatedSystem :> outputs;
-    }
-    action def Operation :> MBSEMethodology::Process {
-        doc
-        /* The Operation process uses the system to deliver its services. */
-        in item lifeCycleConcepts : LifeCycleConcepts :> inputs;
-        in item qualifiedPersonnel : QualifiedPersonnel :> inputs;
-        in item validatedSystem : ValidatedSystem :> inputs;
-        out item operationStrategy : OperationStrategy :> outputs;
-        out item operationReport : OperationReport :> outputs;
-    }
-    action def Maintenance :> MBSEMethodology::Process {
-        doc
-        /* The Maintenance process sustains the capability of the system to provide a service. */
-        in item lifeCycleConcepts : LifeCycleConcepts :> inputs;
-        in item validatedSystem : ValidatedSystem :> inputs;
-        in item operationReport : OperationReport :> inputs;
-        out item maintenanceStrategy : MaintenanceStrategy :> outputs;
-        out item maintenanceReport : MaintenanceReport :> outputs;
-        out item changeRequest : ChangeRequest :> outputs;
-    }
-    action def Disposal :> MBSEMethodology::Process {
-        doc
-        /* The Disposal process ends the existence of a system element or system for a specified intended use, appropriately handling replaced or retired elements. */
-        in item lifeCycleConcepts : LifeCycleConcepts :> inputs;
-        in item validatedSystem : ValidatedSystem :> inputs;
-        in item maintenanceReport : MaintenanceReport :> inputs;
-        out item disposalStrategy : DisposalStrategy :> outputs;
-        out item disposalReport : DisposalReport :> outputs;
+        //
+        // Technical Management Processes
+        //
+        action def ProjectPlanning :> MBSEMethodology::Process {
+            doc
+            /* The Project Planning process produces and coordinates effective and workable plans. */
+            in item projectDirection : ProjectDirection :> inputs;
+            in item agreement : Agreement :> inputs;
+            in item organizationalPoliciesAndProcedures : OrganizationalPoliciesAndProcedures :> inputs;
+            in item lifeCycleModels : LifeCycleModels :> inputs;
+            in item lifeCycleConcepts : LifeCycleConcepts :> inputs;
+            out item projectPlan : ProjectPlan :> outputs;
+            out item systemsEngineeringManagementPlan : SystemsEngineeringManagementPlan :> outputs;
+            out item workBreakdownStructure : WorkBreakdownStructure :> outputs;
+            out item projectInfrastructureNeeds : ProjectInfrastructureNeeds :> outputs;
+            out item projectHumanResourceNeeds : ProjectHumanResourceNeeds :> outputs;
+        }
+        action def ProjectAssessmentAndControl :> MBSEMethodology::Process {
+            doc
+            /* The Project Assessment and Control process assesses if the plans are aligned and feasible, determines the status of the project, technical, and process performance, and directs execution to help ensure that the performance is according to plans and schedules, within projected budgets, and satisfies technical objectives. */
+            in item projectPlan : ProjectPlan :> inputs;
+            in item systemsEngineeringManagementPlan : SystemsEngineeringManagementPlan :> inputs;
+            in item measurementReport : MeasurementReport :> inputs;
+            in item riskReport : RiskReport :> inputs;
+            in item qualityAssuranceReport : QualityAssuranceReport :> inputs;
+            in item configurationStatusReport : ConfigurationStatusReport :> inputs;
+            out item projectStatusReport : ProjectStatusReport :> outputs;
+            out item changeRequest : ChangeRequest :> outputs;
+            out item lessonsLearned : LessonsLearned :> outputs;
+        }
+        action def DecisionManagement :> MBSEMethodology::Process {
+            doc
+            /* The Decision Management process provides a structured, analytical framework for objectively identifying, characterizing, and evaluating a set of alternatives for a decision at any point in the life cycle and selecting the most beneficial course of action. */
+            in item decisionSituation : DecisionSituation :> inputs;
+            in item projectPlan : ProjectPlan :> inputs;
+            in item systemAnalysisReport : SystemAnalysisReport :> inputs;
+            out item decisionManagementStrategy : DecisionManagementStrategy :> outputs;
+            out item decisionReport : DecisionReport :> outputs;
+        }
+        action def RiskManagement :> MBSEMethodology::Process {
+            doc
+            /* The Risk Management process continually identifies, analyzes, treats, and monitors risks. */
+            in item projectPlan : ProjectPlan :> inputs;
+            in item candidateRisksAndOpportunities : CandidateRisksAndOpportunities :> inputs;
+            in item measurementReport : MeasurementReport :> inputs;
+            out item riskManagementStrategy : RiskManagementStrategy :> outputs;
+            out item riskProfile : RiskProfile :> outputs;
+            out item riskReport : RiskReport :> outputs;
+        }
+        action def ConfigurationManagement :> MBSEMethodology::Process {
+            doc
+            /* The Configuration Management process manages and controls system elements and configurations over the life cycle. */
+            in item projectPlan : ProjectPlan :> inputs;
+            in item candidateConfigurationItems : CandidateConfigurationItems :> inputs;
+            in item changeRequest : ChangeRequest :> inputs;
+            out item configurationManagementStrategy : ConfigurationManagementStrategy :> outputs;
+            out item configurationBaselines : ConfigurationBaselines :> outputs;
+            out item configurationStatusReport : ConfigurationStatusReport :> outputs;
+        }
+        action def InformationManagement :> MBSEMethodology::Process {
+            doc
+            /* The Information Management process generates, obtains, confirms, transforms, retains, retrieves, disseminates, and disposes of information to designated stakeholders. */
+            in item projectPlan : ProjectPlan :> inputs;
+            in item projectInformation : ProjectInformation :> inputs;
+            out item informationManagementStrategy : InformationManagementStrategy :> outputs;
+            out item informationRepository : InformationRepository :> outputs;
+            out item informationManagementReport : InformationManagementReport :> outputs;
+        }
+        action def Measurement :> MBSEMethodology::Process {
+            doc
+            /* The Measurement process collects, analyzes, and reports objective data and information to support effective management and demonstrate the quality of the products, services, and processes. */
+            in item projectPlan : ProjectPlan :> inputs;
+            in item measurementNeeds : MeasurementNeeds :> inputs;
+            in item measuresOfEffectiveness : MeasuresOfEffectiveness :> inputs;
+            in item measuresOfPerformance : MeasuresOfPerformance :> inputs;
+            in item technicalPerformanceMeasures : TechnicalPerformanceMeasures :> inputs;
+            out item measurementStrategy : MeasurementStrategy :> outputs;
+            out item measurementData : MeasurementData :> outputs;
+            out item measurementReport : MeasurementReport :> outputs;
+        }
+        action def QualityAssurance :> MBSEMethodology::Process {
+            doc
+            /* The Quality Assurance process helps ensure the effective application of the organization's Quality Management process to the project. */
+            in item qualityManagementPlan : QualityManagementPlan :> inputs;
+            in item organizationalPoliciesAndProcedures : OrganizationalPoliciesAndProcedures :> inputs;
+            in item projectPlan : ProjectPlan :> inputs;
+            out item qualityAssuranceStrategy : QualityAssuranceStrategy :> outputs;
+            out item qualityAssuranceReport : QualityAssuranceReport :> outputs;
+        }
+
+        //
+        // Technical Processes
+        //
+        action def BusinessOrMissionAnalysis :> MBSEMethodology::Process {
+            doc
+            /* The Business or Mission Analysis process defines the business or mission problem or opportunity, characterizes the solution space, and determines potential solution class(es) that can address a problem or take advantage of an opportunity. */
+            in item organizationStrategicPlan : OrganizationStrategicPlan :> inputs;
+            in item projectPortfolio : ProjectPortfolio :> inputs;
+            in item acquisitionNeed : AcquisitionNeed :> inputs;
+            out item businessOrMissionAnalysisStrategy : BusinessOrMissionAnalysisStrategy :> outputs;
+            out item problemOrOpportunityStatement : ProblemOrOpportunityStatement :> outputs;
+            out item majorStakeholderIdentification : MajorStakeholderIdentification :> outputs;
+            out item preliminaryLifeCycleConcepts : PreliminaryLifeCycleConcepts :> outputs;
+            out item businessOrMissionRequirements : BusinessOrMissionRequirements :> outputs;
+            out item alternativeSolutionClasses : AlternativeSolutionClasses :> outputs;
+        }
+        action def StakeholderNeedsAndRequirementsDefinition :> MBSEMethodology::Process {
+            doc
+            /* The Stakeholder Needs and Requirements Definition process defines the stakeholder requirements for a system that can provide the capabilities needed by users and other stakeholders in a defined environment. */
+            in item problemOrOpportunityStatement : ProblemOrOpportunityStatement :> inputs;
+            in item majorStakeholderIdentification : MajorStakeholderIdentification :> inputs;
+            in item preliminaryLifeCycleConcepts : PreliminaryLifeCycleConcepts :> inputs;
+            in item businessOrMissionRequirements : BusinessOrMissionRequirements :> inputs;
+            in item alternativeSolutionClasses : AlternativeSolutionClasses :> inputs;
+            out item stakeholderNeedsAndRequirementsDefinitionStrategy : StakeholderNeedsAndRequirementsDefinitionStrategy :> outputs;
+            out item stakeholderNeeds : StakeholderNeeds :> outputs;
+            out item lifeCycleConcepts : LifeCycleConcepts :> outputs;
+            out item stakeholderRequirements : StakeholderRequirements :> outputs;
+            out item measuresOfEffectiveness : MeasuresOfEffectiveness :> outputs;
+            out item validationCriteria : ValidationCriteria :> outputs;
+            out item requirementsTraceability : RequirementsTraceability :> outputs;
+        }
+        action def SystemRequirementsDefinition :> MBSEMethodology::Process {
+            doc
+            /* The System Requirements Definition process transforms the stakeholder, user-oriented view of desired capabilities into a technical view of a solution that meets the operational needs of the user. */
+            in item lifeCycleConcepts : LifeCycleConcepts :> inputs;
+            in item stakeholderRequirements : StakeholderRequirements :> inputs;
+            in item measuresOfEffectiveness : MeasuresOfEffectiveness :> inputs;
+            inout item requirementsTraceability : RequirementsTraceability :> inputs, outputs;
+            out item systemRequirementsDefinitionStrategy : SystemRequirementsDefinitionStrategy :> outputs;
+            out item systemRequirements : SystemRequirements :> outputs;
+            out item systemFunctionDefinition : SystemFunctionDefinition :> outputs;
+            out item measuresOfPerformance : MeasuresOfPerformance :> outputs;
+            out item technicalPerformanceMeasures : TechnicalPerformanceMeasures :> outputs;
+            out item verificationCriteria : VerificationCriteria :> outputs;
+        }
+        action def SystemArchitectureDefinition :> MBSEMethodology::Process {
+            doc
+            /* The System Architecture Definition process generates system architecture alternatives, selects one or more alternatives that address stakeholder concerns and system requirements, and expresses this in consistent views and models. */
+            in item lifeCycleConcepts : LifeCycleConcepts :> inputs;
+            in item stakeholderRequirements : StakeholderRequirements :> inputs;
+            in item systemRequirements : SystemRequirements :> inputs;
+            in item systemFunctionDefinition : SystemFunctionDefinition :> inputs;
+            in item measuresOfPerformance : MeasuresOfPerformance :> inputs;
+            in item systemAnalysisReport : SystemAnalysisReport :> inputs;
+            in item decisionReport : DecisionReport :> inputs;
+            out item systemArchitectureDefinitionStrategy : SystemArchitectureDefinitionStrategy :> outputs;
+            out item candidateArchitectures : CandidateArchitectures :> outputs;
+            out item architectureDescription : ArchitectureDescription :> outputs;
+            out item systemElementRequirements : SystemElementRequirements :> outputs;
+            out item interfaceDefinition : InterfaceDefinition :> outputs;
+            out item requirementsTraceability : RequirementsTraceability :> outputs;
+        }
+        action def DesignDefinition :> MBSEMethodology::Process {
+            doc
+            /* The Design Definition process provides sufficient detailed data and information about the system and its elements to enable the implementation consistent with the architectural entities as defined in the models and views of the system architecture. */
+            in item architectureDescription : ArchitectureDescription :> inputs;
+            in item systemElementRequirements : SystemElementRequirements :> inputs;
+            inout item interfaceDefinition : InterfaceDefinition :> inputs, outputs;
+            in item systemAnalysisReport : SystemAnalysisReport :> inputs;
+            out item designDefinitionStrategy : DesignDefinitionStrategy :> outputs;
+            out item designDescription : DesignDescription :> outputs;
+            out item requirementsTraceability : RequirementsTraceability :> outputs;
+        }
+        action def SystemAnalysis :> MBSEMethodology::Process {
+            doc
+            /* The System Analysis process provides a rigorous basis of data and information for technical understanding to aid decision-making across the life cycle. */
+            in item systemAnalysisSituation : SystemAnalysisSituation :> inputs;
+            in item systemRequirements : SystemRequirements :> inputs;
+            in item candidateArchitectures : CandidateArchitectures :> inputs;
+            in item designDescription : DesignDescription :> inputs;
+            out item systemAnalysisStrategy : SystemAnalysisStrategy :> outputs;
+            out item systemAnalysisReport : SystemAnalysisReport :> outputs;
+        }
+        action def Implementation :> MBSEMethodology::Process {
+            doc
+            /* The Implementation process realizes a specified system element. */
+            in item designDescription : DesignDescription :> inputs;
+            in item systemElementRequirements : SystemElementRequirements :> inputs;
+            in item interfaceDefinition : InterfaceDefinition :> inputs;
+            out item implementationStrategy : ImplementationStrategy :> outputs;
+            out item implementedSystemElements : ImplementedSystemElements :> outputs;
+            out item implementationReport : ImplementationReport :> outputs;
+        }
+        action def Integration :> MBSEMethodology::Process {
+            doc
+            /* The Integration process synthesizes a set of system elements into a realized system that satisfies the system requirements, architecture, and design. */
+            in item architectureDescription : ArchitectureDescription :> inputs;
+            in item interfaceDefinition : InterfaceDefinition :> inputs;
+            in item implementedSystemElements : ImplementedSystemElements :> inputs;
+            out item integrationStrategy : IntegrationStrategy :> outputs;
+            out item integratedSystem : IntegratedSystem :> outputs;
+            out item integrationReport : IntegrationReport :> outputs;
+        }
+        action def Verification :> MBSEMethodology::Process {
+            doc
+            /* The Verification process provides objective evidence that a system or system element fulfills its specified requirements and characteristics. */
+            in item systemRequirements : SystemRequirements :> inputs;
+            in item systemElementRequirements : SystemElementRequirements :> inputs;
+            in item verificationCriteria : VerificationCriteria :> inputs;
+            in item implementedSystemElements : ImplementedSystemElements :> inputs;
+            in item integratedSystem : IntegratedSystem :> inputs;
+            out item verificationStrategy : VerificationStrategy :> outputs;
+            out item verificationProcedures : VerificationProcedures :> outputs;
+            out item verificationReport : VerificationReport :> outputs;
+            out item verifiedSystem : VerifiedSystem :> outputs;
+        }
+        action def Transition :> MBSEMethodology::Process {
+            doc
+            /* The Transition process establishes a capability for a system to provide services specified by stakeholder requirements in the operational environment. */
+            in item agreement : Agreement :> inputs;
+            in item lifeCycleConcepts : LifeCycleConcepts :> inputs;
+            in item verifiedSystem : VerifiedSystem :> inputs;
+            out item transitionStrategy : TransitionStrategy :> outputs;
+            out item installedSystem : InstalledSystem :> outputs;
+            out item transitionReport : TransitionReport :> outputs;
+        }
+        action def Validation :> MBSEMethodology::Process {
+            doc
+            /* The Validation process provides objective evidence that the system, when in use, fulfills its business or mission objectives and stakeholder requirements, achieving its intended use in its intended operational environment. */
+            in item stakeholderRequirements : StakeholderRequirements :> inputs;
+            in item lifeCycleConcepts : LifeCycleConcepts :> inputs;
+            in item validationCriteria : ValidationCriteria :> inputs;
+            in item installedSystem : InstalledSystem :> inputs;
+            out item validationStrategy : ValidationStrategy :> outputs;
+            out item validationProcedures : ValidationProcedures :> outputs;
+            out item validationReport : ValidationReport :> outputs;
+            out item validatedSystem : ValidatedSystem :> outputs;
+        }
+        action def Operation :> MBSEMethodology::Process {
+            doc
+            /* The Operation process uses the system to deliver its services. */
+            in item lifeCycleConcepts : LifeCycleConcepts :> inputs;
+            in item qualifiedPersonnel : QualifiedPersonnel :> inputs;
+            in item validatedSystem : ValidatedSystem :> inputs;
+            out item operationStrategy : OperationStrategy :> outputs;
+            out item operationReport : OperationReport :> outputs;
+        }
+        action def Maintenance :> MBSEMethodology::Process {
+            doc
+            /* The Maintenance process sustains the capability of the system to provide a service. */
+            in item lifeCycleConcepts : LifeCycleConcepts :> inputs;
+            in item validatedSystem : ValidatedSystem :> inputs;
+            in item operationReport : OperationReport :> inputs;
+            out item maintenanceStrategy : MaintenanceStrategy :> outputs;
+            out item maintenanceReport : MaintenanceReport :> outputs;
+            out item changeRequest : ChangeRequest :> outputs;
+        }
+        action def Disposal :> MBSEMethodology::Process {
+            doc
+            /* The Disposal process ends the existence of a system element or system for a specified intended use, appropriately handling replaced or retired elements. */
+            in item lifeCycleConcepts : LifeCycleConcepts :> inputs;
+            in item validatedSystem : ValidatedSystem :> inputs;
+            in item maintenanceReport : MaintenanceReport :> inputs;
+            out item disposalStrategy : DisposalStrategy :> outputs;
+            out item disposalReport : DisposalReport :> outputs;
+        }
     }
 
     package Products {
@@ -3046,12 +3116,12 @@ library package ISO15288Processes {
         }
     }
 
-    package Stakeholders {
-        doc /* Typical stakeholders of a systems engineering project that have concerns framed by the SYSMOD viewpoints.
-             * ISO/IEC/IEEE 15288 defines processes, not roles. The stakeholders are derived from the roles
+    package Roles {
+        doc /* Typical roles of a systems engineering project, the stakeholders of the concerns in package Concerns.
+             * ISO/IEC/IEEE 15288 defines processes, not roles. The roles are derived from the roles
              * that are responsible for the respective life cycle processes.
-             * Each role specializes SYSMOD::ExtendedStakeholder, so that a project stakeholder can play one or more roles by
-             * multiple typing, e.g., part johnFinch : ProductManager :>> projectOwner, or
+             * Each role specializes MBSEMethodology::Role. A project stakeholder (SYSMOD::ExtendedStakeholder) plays one
+             * or more roles by multiple typing, e.g., part johnFinch : SYSMODMethodology::Roles::ProductOwner :>> projectOwner, or
              * part logisticCompany : LogisticCompany, Acquirer :> projectStakeholders.
              */
 
@@ -3069,6 +3139,12 @@ library package ISO15288Processes {
         }
         part def QualityManager :> MBSEMethodology::Role {
             doc /* Responsible for ensuring that products, services, and processes meet the organization's quality objectives (ISO/IEC/IEEE 15288 Quality Management process). */
+        }
+        part def ProcessEngineer :> MBSEMethodology::Role {
+            doc /* Responsible for defining, maintaining, and improving the life cycle models, processes, and methods that the organization applies, e.g., its MBSE methodology (ISO/IEC/IEEE 15288 Life Cycle Model Management process). */
+        }
+        part def InfrastructureManager :> MBSEMethodology::Role {
+            doc /* Responsible for providing the infrastructure and services to the projects, e.g., the tools of the MBSE environment and their integration (ISO/IEC/IEEE 15288 Infrastructure Management process). */
         }
 
         // Technical management processes
@@ -3116,7 +3192,6 @@ library package ISO15288Processes {
         }
     }
     package Concerns {
-        private import Stakeholders::*;
         doc /* Concerns of the SYSMOD stakeholders, i.e., their interests in the system and the project.
              * The concerns are derived from the outcomes of the ISO/IEC/IEEE 15288 life cycle processes.
              *
@@ -3124,6 +3199,8 @@ library package ISO15288Processes {
              * ISO/IEC/IEEE 42010, the Project is the entity of interest of the SYSMOD architecture description framework.
              * The system of interest is reached through the system contexts of the Project, e.g., the problemStatement
              * has the brownfield system (brownfieldContextImpl.soiImpl) as its own subject.
+             * The exception is MBSEEnvironmentSetup, whose subject is the MBSE environment (MBSEMethodology::MBSEEnvironment)
+             * in which the project is performed.
              */
 
         // Agreement processes
@@ -3132,8 +3209,8 @@ library package ISO15288Processes {
                  * and what are the acceptance criteria? (ISO/IEC/IEEE 15288 Acquisition and Supply processes)
                  */
             subject projectOfInterest : SYSMOD::Project;
-            stakeholder acquirer : Acquirer;
-            stakeholder supplier : Supplier;
+            stakeholder acquirer : Roles::Acquirer;
+            stakeholder supplier : Roles::Supplier;
         }
 
         // Organizational project-enabling processes
@@ -3142,14 +3219,26 @@ library package ISO15288Processes {
                  * initiated, continued, redirected, or terminated? (ISO/IEC/IEEE 15288 Portfolio Management process)
                  */
             subject projectOfInterest : SYSMOD::Project;
-            stakeholder portfolioManager : PortfolioManager;
+            stakeholder portfolioManager : Roles::PortfolioManager;
         }
         concern def QualityCompliance {
             doc /* Do the system, the work products, and the applied processes meet the quality objectives
                  * and the applicable standards? (ISO/IEC/IEEE 15288 Quality Management and Quality Assurance processes)
                  */
             subject projectOfInterest : SYSMOD::Project;
-            stakeholder qualityManager : QualityManager;
+            stakeholder qualityManager : Roles::QualityManager;
+        }
+        concern def MBSEEnvironmentSetup {
+            doc /* Which methodology with its processes and methods is applied, which roles perform them in which organization units,
+                 * and which tools facilitate them and hold the authoritative data of the products? Is the environment fit for the
+                 * projects performed in it? (ISO/IEC/IEEE 15288 Life Cycle Model Management, Infrastructure Management, and Project
+                 * Planning processes)
+                 * Unlike the other concerns, its subject is the MBSE environment in which the project is performed.
+                 */
+            subject environmentOfInterest : MBSEMethodology::MBSEEnvironment;
+            stakeholder processEngineer : Roles::ProcessEngineer;
+            stakeholder infrastructureManager : Roles::InfrastructureManager;
+            stakeholder projectManager : Roles::ProjectManager;
         }
 
         // Technical management processes
@@ -3158,23 +3247,23 @@ library package ISO15288Processes {
                  * and process steps, compared to the plan? (ISO/IEC/IEEE 15288 Project Planning and Project Assessment and Control processes)
                  */
             subject projectOfInterest : SYSMOD::Project;
-            stakeholder projectManager : ProjectManager;
-            stakeholder portfolioManager : PortfolioManager;
+            stakeholder projectManager : Roles::ProjectManager;
+            stakeholder portfolioManager : Roles::PortfolioManager;
         }
         concern def RiskExposure {
             doc /* Which risks threaten the system and the project, how likely and severe are they,
                  * and how are they treated? (ISO/IEC/IEEE 15288 Risk Management process)
                  */
             subject projectOfInterest : SYSMOD::Project;
-            stakeholder riskManager : RiskManager;
-            stakeholder projectManager : ProjectManager;
+            stakeholder riskManager : Roles::RiskManager;
+            stakeholder projectManager : Roles::ProjectManager;
         }
         concern def ConfigurationBaseline {
             doc /* Which configuration items and baselines exist, what is their version and status,
                  * and which changes are pending? (ISO/IEC/IEEE 15288 Configuration Management process)
                  */
             subject projectOfInterest : SYSMOD::Project;
-            stakeholder configurationManager : ConfigurationManager;
+            stakeholder configurationManager : Roles::ConfigurationManager;
         }
 
         // Technical processes
@@ -3183,8 +3272,8 @@ library package ISO15288Processes {
                  * to decision makers. (ISO/IEC/IEEE 15288 Business or Mission Analysis process)
                  */
             subject projectOfInterest : SYSMOD::Project;
-            stakeholder productManager : ProductManager;
-            stakeholder acquirer : Acquirer;
+            stakeholder productManager : Roles::ProductManager;
+            stakeholder acquirer : Roles::Acquirer;
         }
         concern def MissionGoalsAndMeasures {
             doc /* Which mission, goals, and objectives does the project pursue, and by which measures of success
@@ -3193,8 +3282,8 @@ library package ISO15288Processes {
                  * systemRequirementSpecification, e.g., with the SYSMODRequirementsBoilerplates.
                  */
             subject projectOfInterest : SYSMOD::Project;
-            stakeholder productManager : ProductManager;
-            stakeholder acquirer : Acquirer;
+            stakeholder productManager : Roles::ProductManager;
+            stakeholder acquirer : Roles::Acquirer;
         }
         concern def StakeholderNeedsCoverage {
             doc /* Are all relevant stakeholders identified, and are their needs captured and transformed
@@ -3202,70 +3291,70 @@ library package ISO15288Processes {
                  * and System Requirements Definition processes)
                  */
             subject projectOfInterest : SYSMOD::Project;
-            stakeholder requirementsEngineer : RequirementsEngineer;
-            stakeholder productManager : ProductManager;
+            stakeholder requirementsEngineer : Roles::RequirementsEngineer;
+            stakeholder productManager : Roles::ProductManager;
         }
         concern def ProblemSolutionIntegration {
             doc /* How are the problem artifacts, e.g., requirements and use cases, integrated with the solution artifacts,
                  * e.g., the architecture, across several levels of the system hierarchy? (ISO/IEC/IEEE 15288 System Architecture Definition process)
                  */
             subject projectOfInterest : SYSMOD::Project;
-            stakeholder systemArchitect : SystemArchitect;
+            stakeholder systemArchitect : Roles::SystemArchitect;
         }
         concern def DesignConsistency {
             doc /* Do the designs of the system elements conform to the architecture, and are they
                  * sufficiently detailed to be implemented? (ISO/IEC/IEEE 15288 Design Definition and Implementation processes)
                  */
             subject projectOfInterest : SYSMOD::Project;
-            stakeholder designEngineer : DesignEngineer;
-            stakeholder systemArchitect : SystemArchitect;
+            stakeholder designEngineer : Roles::DesignEngineer;
+            stakeholder systemArchitect : Roles::SystemArchitect;
         }
         concern def TradeOffDecision {
             doc /* Which solution alternatives exist, how do they perform with respect to the relevant criteria,
                  * and which one is preferred? (ISO/IEC/IEEE 15288 System Analysis and Decision Management processes)
                  */
             subject projectOfInterest : SYSMOD::Project;
-            stakeholder systemAnalyst : SystemAnalyst;
-            stakeholder systemArchitect : SystemArchitect;
+            stakeholder systemAnalyst : Roles::SystemAnalyst;
+            stakeholder systemArchitect : Roles::SystemArchitect;
         }
         concern def InterfaceIntegration {
             doc /* Which interfaces exist between the system elements and to the system context,
                  * and in which order are the system elements integrated? (ISO/IEC/IEEE 15288 Integration process)
                  */
             subject projectOfInterest : SYSMOD::Project;
-            stakeholder integrationEngineer : IntegrationEngineer;
-            stakeholder designEngineer : DesignEngineer;
+            stakeholder integrationEngineer : Roles::IntegrationEngineer;
+            stakeholder designEngineer : Roles::DesignEngineer;
         }
         concern def VerificationCoverage {
             doc /* Is each requirement verified by an appropriate verification case,
                  * and what are the verification results? (ISO/IEC/IEEE 15288 Verification process)
                  */
             subject projectOfInterest : SYSMOD::Project;
-            stakeholder verificationEngineer : VerificationEngineer;
-            stakeholder requirementsEngineer : RequirementsEngineer;
+            stakeholder verificationEngineer : Roles::VerificationEngineer;
+            stakeholder requirementsEngineer : Roles::RequirementsEngineer;
         }
         concern def OperationalSuitability {
             doc /* Does the system fulfill its intended use and the stakeholder needs in its intended
                  * operational environment? (ISO/IEC/IEEE 15288 Validation process)
                  */
             subject projectOfInterest : SYSMOD::Project;
-            stakeholder validationEngineer : ValidationEngineer;
-            stakeholder operator : Operator;
-            stakeholder acquirer : Acquirer;
+            stakeholder validationEngineer : Roles::ValidationEngineer;
+            stakeholder operator : Roles::Operator;
+            stakeholder acquirer : Roles::Acquirer;
         }
         concern def SystemOperation {
             doc /* How is the system used to deliver its services, i.e., which use cases, operational modes,
                  * and interactions with users and external systems exist? (ISO/IEC/IEEE 15288 Operation process)
                  */
             subject projectOfInterest : SYSMOD::Project;
-            stakeholder operator : Operator;
+            stakeholder operator : Roles::Operator;
         }
         concern def MaintainabilityAndDisposal {
             doc /* How is the system maintained, repaired, and supported during operation,
                  * and how is it retired and disposed of at the end of its life? (ISO/IEC/IEEE 15288 Maintenance and Disposal processes)
                  */
             subject projectOfInterest : SYSMOD::Project;
-            stakeholder maintainer : Maintainer;
+            stakeholder maintainer : Roles::Maintainer;
         }
     }    
 }

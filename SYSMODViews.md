@@ -29,7 +29,7 @@ flowchart LR
 
 ## 1. ISO 15288 Processes
 
-The life cycle processes of ISO/IEC/IEEE 15288 as defined in the package `ISO15288Processes`, the stakeholders responsible for them, and the SYSMOD process steps that refine them.
+The life cycle processes of ISO/IEC/IEEE 15288 as defined in the package `ISO15288::Processes`, the stakeholders responsible for them, and the SYSMOD process steps that refine them.
 
 ### Agreement Processes
 
@@ -42,8 +42,8 @@ The life cycle processes of ISO/IEC/IEEE 15288 as defined in the package `ISO152
 
 | Process | Stakeholders | SYSMOD steps | Description |
 |---|---|---|---|
-| <a id="process-lifecyclemodelmanagement"></a>**Life Cycle Model Management** | — | — | The Life Cycle Model Management process defines, maintains, and assures availability of policies, life cycle processes, life cycle models, and procedures for use by the organization. |
-| <a id="process-infrastructuremanagement"></a>**Infrastructure Management** | — | — | The Infrastructure Management process provides the infrastructure and services to projects to support organization and project objectives throughout the life cycle. |
+| <a id="process-lifecyclemodelmanagement"></a>**Life Cycle Model Management** | [ProcessEngineer](#stakeholder-processengineer) | — | The Life Cycle Model Management process defines, maintains, and assures availability of policies, life cycle processes, life cycle models, and procedures for use by the organization. |
+| <a id="process-infrastructuremanagement"></a>**Infrastructure Management** | [InfrastructureManager](#stakeholder-infrastructuremanager) | — | The Infrastructure Management process provides the infrastructure and services to projects to support organization and project objectives throughout the life cycle. |
 | <a id="process-portfoliomanagement"></a>**Portfolio Management** | [PortfolioManager](#stakeholder-portfoliomanager) | — | The Portfolio Management process initiates and sustains necessary, sufficient, and suitable projects in order to meet the strategic objectives of the organization. |
 | <a id="process-humanresourcemanagement"></a>**Human Resource Management** | — | — | The Human Resource Management process provides the organization with necessary human resources and maintains their competencies consistent with business needs. |
 | <a id="process-qualitymanagement"></a>**Quality Management** | [QualityManager](#stakeholder-qualitymanager) | — | The Quality Management process assures that products, services, and implementations of the life cycle processes meet the organization's quality objectives and achieve customer satisfaction. |
@@ -83,7 +83,7 @@ The life cycle processes of ISO/IEC/IEEE 15288 as defined in the package `ISO152
 
 ## 2. Stakeholders
 
-Stakeholders of the package `ISO15288Processes::Stakeholders`. Each one specializes `ExtendedStakeholder`.
+Stakeholders of the concerns: the roles of the package `ISO15288::Roles`. Each one specializes `MBSEMethodology::Role`.
 
 <a id="stakeholder-acquirer"></a>
 
@@ -121,6 +121,24 @@ Responsible for ensuring that products, services, and processes meet the organiz
 - **ISO 15288 processes:** [Quality Management](#process-qualitymanagement)
 - **Concerns:** [QualityCompliance](#concern-qualitycompliance)
 
+<a id="stakeholder-processengineer"></a>
+
+### ProcessEngineer
+
+Responsible for defining, maintaining, and improving the life cycle models, processes, and methods that the organization applies, e.g., its MBSE methodology (ISO/IEC/IEEE 15288 Life Cycle Model Management process).
+
+- **ISO 15288 processes:** [Life Cycle Model Management](#process-lifecyclemodelmanagement)
+- **Concerns:** [MBSEEnvironmentSetup](#concern-mbseenvironmentsetup)
+
+<a id="stakeholder-infrastructuremanager"></a>
+
+### InfrastructureManager
+
+Responsible for providing the infrastructure and services to the projects, e.g., the tools of the MBSE environment and their integration (ISO/IEC/IEEE 15288 Infrastructure Management process).
+
+- **ISO 15288 processes:** [Infrastructure Management](#process-infrastructuremanagement)
+- **Concerns:** [MBSEEnvironmentSetup](#concern-mbseenvironmentsetup)
+
 <a id="stakeholder-projectmanager"></a>
 
 ### ProjectManager
@@ -128,7 +146,7 @@ Responsible for ensuring that products, services, and processes meet the organiz
 Responsible for planning, assessing, and controlling the project, e.g., schedule, cost, resources, and progress (ISO/IEC/IEEE 15288 Project Planning and Project Assessment and Control processes).
 
 - **ISO 15288 processes:** [Project Planning](#process-projectplanning), [Project Assessment and Control](#process-projectassessmentandcontrol)
-- **Concerns:** [ProjectStatus](#concern-projectstatus), [RiskExposure](#concern-riskexposure)
+- **Concerns:** [MBSEEnvironmentSetup](#concern-mbseenvironmentsetup), [ProjectStatus](#concern-projectstatus), [RiskExposure](#concern-riskexposure)
 
 <a id="stakeholder-riskmanager"></a>
 
@@ -240,14 +258,15 @@ Sustains the capability of the system to provide its services (ISO/IEC/IEEE 1528
 
 ## 3. Concerns
 
-Concerns of the package `ISO15288Processes::Concerns`. The subject of every concern is the SYSMOD `Project`.
+Concerns of the package `ISO15288::Concerns`. The subject of every concern is the SYSMOD `Project`, except `MBSEEnvironmentSetup`, whose subject is the MBSE environment (`MBSEMethodology::MBSEEnvironment`).
 
 | Concern | Stakeholders | Viewpoints |
 |---|---|---|
 | [ContractualAgreement](#concern-contractualagreement) | [Acquirer](#stakeholder-acquirer), [Supplier](#stakeholder-supplier) | [AgreementViewpoint](#viewpoint-agreementviewpoint), [SpecificationTreeViewpoint](#viewpoint-specificationtreeviewpoint) |
 | [PortfolioAlignment](#concern-portfolioalignment) | [PortfolioManager](#stakeholder-portfoliomanager) | [PortfolioViewpoint](#viewpoint-portfolioviewpoint) |
 | [QualityCompliance](#concern-qualitycompliance) | [QualityManager](#stakeholder-qualitymanager) | [QualityViewpoint](#viewpoint-qualityviewpoint) |
-| [ProjectStatus](#concern-projectstatus) | [ProjectManager](#stakeholder-projectmanager), [PortfolioManager](#stakeholder-portfoliomanager) | [PortfolioViewpoint](#viewpoint-portfolioviewpoint), [ProjectViewpoint](#viewpoint-projectviewpoint), [ProcessViewpoint](#viewpoint-processviewpoint) |
+| [MBSEEnvironmentSetup](#concern-mbseenvironmentsetup) | [ProcessEngineer](#stakeholder-processengineer), [InfrastructureManager](#stakeholder-infrastructuremanager), [ProjectManager](#stakeholder-projectmanager) | [MBSEEnvironmentViewpoint](#viewpoint-mbseenvironmentviewpoint) |
+| [ProjectStatus](#concern-projectstatus) | [ProjectManager](#stakeholder-projectmanager), [PortfolioManager](#stakeholder-portfoliomanager) | [PortfolioViewpoint](#viewpoint-portfolioviewpoint), [ProjectViewpoint](#viewpoint-projectviewpoint) |
 | [RiskExposure](#concern-riskexposure) | [RiskManager](#stakeholder-riskmanager), [ProjectManager](#stakeholder-projectmanager) | [RiskViewpoint](#viewpoint-riskviewpoint) |
 | [ConfigurationBaseline](#concern-configurationbaseline) | [ConfigurationManager](#stakeholder-configurationmanager) | [ConfigurationViewpoint](#viewpoint-configurationviewpoint) |
 | [ProblemSolutionPitch](#concern-problemsolutionpitch) | [ProductManager](#stakeholder-productmanager), [Acquirer](#stakeholder-acquirer) | [ProblemSolutionViewpoint](#viewpoint-problemsolutionviewpoint) |
@@ -289,6 +308,15 @@ Do the system, the work products, and the applied processes meet the quality obj
 - **Stakeholders:** [QualityManager](#stakeholder-qualitymanager)
 - **Framed by viewpoints:** [QualityViewpoint](#viewpoint-qualityviewpoint)
 
+<a id="concern-mbseenvironmentsetup"></a>
+
+### MBSEEnvironmentSetup
+
+Which methodology with its processes and methods is applied, which roles perform them in which organization units, and which tools facilitate them and hold the authoritative data of the products? Is the environment fit for the projects performed in it? (ISO/IEC/IEEE 15288 Life Cycle Model Management, Infrastructure Management, and Project Planning processes) Unlike the other concerns, its subject is the MBSE environment in which the project is performed.
+
+- **Stakeholders:** [ProcessEngineer](#stakeholder-processengineer), [InfrastructureManager](#stakeholder-infrastructuremanager), [ProjectManager](#stakeholder-projectmanager)
+- **Framed by viewpoints:** [MBSEEnvironmentViewpoint](#viewpoint-mbseenvironmentviewpoint)
+
 <a id="concern-projectstatus"></a>
 
 ### ProjectStatus
@@ -296,7 +324,7 @@ Do the system, the work products, and the applied processes meet the quality obj
 What is the current status and progress of the project, e.g., the state of the work products and process steps, compared to the plan? (ISO/IEC/IEEE 15288 Project Planning and Project Assessment and Control processes)
 
 - **Stakeholders:** [ProjectManager](#stakeholder-projectmanager), [PortfolioManager](#stakeholder-portfoliomanager)
-- **Framed by viewpoints:** [PortfolioViewpoint](#viewpoint-portfolioviewpoint), [ProjectViewpoint](#viewpoint-projectviewpoint), [ProcessViewpoint](#viewpoint-processviewpoint)
+- **Framed by viewpoints:** [PortfolioViewpoint](#viewpoint-portfolioviewpoint), [ProjectViewpoint](#viewpoint-projectviewpoint)
 
 <a id="concern-riskexposure"></a>
 
@@ -422,10 +450,10 @@ Viewpoints of the package `SYSMODMethodology::Viewpoints`. The stakeholders are 
 | Viewpoint | Concerns | Stakeholders | Views |
 |---|---|---|---|
 | [AgreementViewpoint](#viewpoint-agreementviewpoint) | [ContractualAgreement](#concern-contractualagreement) | [Acquirer](#stakeholder-acquirer), [Supplier](#stakeholder-supplier) | — |
+| [MBSEEnvironmentViewpoint](#viewpoint-mbseenvironmentviewpoint) | [MBSEEnvironmentSetup](#concern-mbseenvironmentsetup) | [ProcessEngineer](#stakeholder-processengineer), [InfrastructureManager](#stakeholder-infrastructuremanager), [ProjectManager](#stakeholder-projectmanager) | [MBSEEnvironmentView](#view-mbseenvironmentview), [MBSEEnvironmentAIView](#view-mbseenvironmentaiview) |
 | [PortfolioViewpoint](#viewpoint-portfolioviewpoint) | [PortfolioAlignment](#concern-portfolioalignment), [ProjectStatus](#concern-projectstatus) | [PortfolioManager](#stakeholder-portfoliomanager), [ProjectManager](#stakeholder-projectmanager) | — |
 | [QualityViewpoint](#viewpoint-qualityviewpoint) | [QualityCompliance](#concern-qualitycompliance) | [QualityManager](#stakeholder-qualitymanager) | — |
 | [ProjectViewpoint](#viewpoint-projectviewpoint) | [ProjectStatus](#concern-projectstatus), [ProblemSolutionIntegration](#concern-problemsolutionintegration) | [ProjectManager](#stakeholder-projectmanager), [PortfolioManager](#stakeholder-portfoliomanager), [SystemArchitect](#stakeholder-systemarchitect) | [ProjectView](#view-projectview), [ProjectAIView](#view-projectaiview), [SYSMODMapView](#view-sysmodmapview) |
-| [ProcessViewpoint](#viewpoint-processviewpoint) | [ProjectStatus](#concern-projectstatus) | [ProjectManager](#stakeholder-projectmanager), [PortfolioManager](#stakeholder-portfoliomanager) | — |
 | [RiskViewpoint](#viewpoint-riskviewpoint) | [RiskExposure](#concern-riskexposure) | [RiskManager](#stakeholder-riskmanager), [ProjectManager](#stakeholder-projectmanager) | — |
 | [ConfigurationViewpoint](#viewpoint-configurationviewpoint) | [ConfigurationBaseline](#concern-configurationbaseline) | [ConfigurationManager](#stakeholder-configurationmanager) | — |
 | [ProblemSolutionViewpoint](#viewpoint-problemsolutionviewpoint) | [ProblemSolutionPitch](#concern-problemsolutionpitch), [MissionGoalsAndMeasures](#concern-missiongoalsandmeasures) | [ProductManager](#stakeholder-productmanager), [Acquirer](#stakeholder-acquirer) | [ProblemStatementView](#view-problemstatementview), [ProblemStatementAIView](#view-problemstatementaiview), [BrownfieldArchitectureView](#view-brownfieldarchitectureview), [SystemIdeaView](#view-systemideaview), [SystemObjectivesView](#view-systemobjectivesview) |
@@ -449,6 +477,17 @@ Shows the SYSMOD artifacts that define the agreed scope and the acceptance crite
 - **Stakeholders:** [Acquirer](#stakeholder-acquirer), [Supplier](#stakeholder-supplier)
 - **Allowed exposed elements:** `ExtendedConcern`, `VerificationCase`
 - **Views:** —
+
+<a id="viewpoint-mbseenvironmentviewpoint"></a>
+
+### MBSEEnvironmentViewpoint
+
+Shows the MBSE environment (MBSEMethodology::MBSEEnvironment) in which a project performs MBSE: its tools, its roles, its organization units, and its methodology, e.g., SYSMOD, with the connections of the tools and roles to the methodology, as a basis to set up, assess, and improve the environment.
+
+- **Frames concerns:** [MBSEEnvironmentSetup](#concern-mbseenvironmentsetup)
+- **Stakeholders:** [ProcessEngineer](#stakeholder-processengineer), [InfrastructureManager](#stakeholder-infrastructuremanager), [ProjectManager](#stakeholder-projectmanager)
+- **Allowed exposed elements:** `Tool`, `Role`, `Methodology`, `OrgUnit`, `ConnectionUsage`
+- **Views:** [MBSEEnvironmentView](#view-mbseenvironmentview), [MBSEEnvironmentAIView](#view-mbseenvironmentaiview)
 
 <a id="viewpoint-portfolioviewpoint"></a>
 
@@ -476,23 +515,12 @@ Shows the systemRequirementSpecification and the verificationCases of the verifi
 
 ### ProjectViewpoint
 
-Provides an overview of the SYSMOD Project and the integration of its problem artifacts (problemStatement, stakeholderNeeds, systemObjectives, systemRequirementSpecification) and solution artifacts (the system contexts from the brownfieldContext to the productContext).
+Provides an overview of the SYSMOD Project and the integration of its problem artifacts (problemStatement, stakeholderNeeds, systemObjectives, systemRequirementSpecification) and solution artifacts (the system contexts from the brownfieldContext to the productContext), and shows the steps of the SYSMOD process (Project::defaultProcess) together with their StepStatus.
 
 - **Frames concerns:** [ProjectStatus](#concern-projectstatus), [ProblemSolutionIntegration](#concern-problemsolutionintegration)
 - **Stakeholders:** [ProjectManager](#stakeholder-projectmanager), [PortfolioManager](#stakeholder-portfoliomanager), [SystemArchitect](#stakeholder-systemarchitect)
-- **Allowed exposed elements:** `Project`
+- **Allowed exposed elements:** `Project`, `SYSMODDefaultProcess`, `SetupProject`, `ModelBrownfieldSystem`, `DescribeProblemStatement`, `IdentifyStakeholders`, `IdentifyStakeholderNeeds`, `DescribeSystemIdea`, `DefineSystemObjectives`, `SpecifySystem`, `ModelSolutionArchitecture`, `ModelSubProject`, `IntegrateSubProjects`, `SpecifyVerificationContext`, `PerformVerification`, `SpecifyTradeStudy`
 - **Views:** [ProjectView](#view-projectview), [ProjectAIView](#view-projectaiview), [SYSMODMapView](#view-sysmodmapview)
-
-<a id="viewpoint-processviewpoint"></a>
-
-### ProcessViewpoint
-
-Shows the steps of the SYSMOD process (Project::defaultProcess) together with their StepStatus.
-
-- **Frames concerns:** [ProjectStatus](#concern-projectstatus)
-- **Stakeholders:** [ProjectManager](#stakeholder-projectmanager), [PortfolioManager](#stakeholder-portfoliomanager)
-- **Allowed exposed elements:** `SYSMODDefaultProcess`, `SetupProject`, `ModelBrownfieldSystem`, `DescribeProblemStatement`, `IdentifyStakeholders`, `IdentifyStakeholderNeeds`, `DescribeSystemIdea`, `DefineSystemObjectives`, `SpecifySystem`, `ModelSolutionArchitecture`, `ModelSubProject`, `IntegrateSubProjects`, `SpecifyVerificationContext`, `PerformVerification`, `SpecifyTradeStudy`
-- **Views:** —
 
 <a id="viewpoint-riskviewpoint"></a>
 
@@ -638,6 +666,8 @@ View definitions of the SYSMODMethodology library with their backward traceabili
 | [ProblemStatementView](#view-problemstatementview) | `DescribeProblemStatement` | [ProblemSolutionViewpoint](#viewpoint-problemsolutionviewpoint) | [ProblemSolutionPitch](#concern-problemsolutionpitch), [MissionGoalsAndMeasures](#concern-missiongoalsandmeasures) | [ProductManager](#stakeholder-productmanager), [Acquirer](#stakeholder-acquirer) |
 | [ProblemStatementAIView](#view-problemstatementaiview) | `DescribeProblemStatement` | [ProblemSolutionViewpoint](#viewpoint-problemsolutionviewpoint) | [ProblemSolutionPitch](#concern-problemsolutionpitch), [MissionGoalsAndMeasures](#concern-missiongoalsandmeasures) | [ProductManager](#stakeholder-productmanager), [Acquirer](#stakeholder-acquirer) |
 | [BrownfieldArchitectureView](#view-brownfieldarchitectureview) | — | [ProblemSolutionViewpoint](#viewpoint-problemsolutionviewpoint) | [ProblemSolutionPitch](#concern-problemsolutionpitch), [MissionGoalsAndMeasures](#concern-missiongoalsandmeasures) | [ProductManager](#stakeholder-productmanager), [Acquirer](#stakeholder-acquirer) |
+| [MBSEEnvironmentView](#view-mbseenvironmentview) | — | [MBSEEnvironmentViewpoint](#viewpoint-mbseenvironmentviewpoint) | [MBSEEnvironmentSetup](#concern-mbseenvironmentsetup) | [ProcessEngineer](#stakeholder-processengineer), [InfrastructureManager](#stakeholder-infrastructuremanager), [ProjectManager](#stakeholder-projectmanager) |
+| [MBSEEnvironmentAIView](#view-mbseenvironmentaiview) | — | [MBSEEnvironmentViewpoint](#viewpoint-mbseenvironmentviewpoint) | [MBSEEnvironmentSetup](#concern-mbseenvironmentsetup) | [ProcessEngineer](#stakeholder-processengineer), [InfrastructureManager](#stakeholder-infrastructuremanager), [ProjectManager](#stakeholder-projectmanager) |
 | [SingleStakeholderView](#view-singlestakeholderview) | — | — | — | — |
 | [StakeholderView](#view-stakeholderview) | — | — | — | — |
 | [SystemContextView](#view-systemcontextview) | — | — | — | — |
@@ -665,7 +695,7 @@ View definitions of the SYSMODMethodology library with their backward traceabili
 
 ### ProjectView
 
-Product "The Project": the SYSMOD Project with its purpose, projectOwner, and subProjects.
+Product "The Project": the SYSMOD Project with its purpose, scope, project owner, and subProjects.
 
 - **Specializes:** `GeneralView`
 - **Specialized by:** [ProjectAIView](#view-projectaiview), [SYSMODMapView](#view-sysmodmapview)
@@ -691,7 +721,7 @@ Product "The Project": the SYSMOD Project with its purpose, projectOwner, and su
 
 ```sysml
 view def ProjectView :> StandardViewDefinitions::GeneralView {
-    doc /* Product "The Project": the SYSMOD Project with its purpose, projectOwner, and subProjects. */
+    doc /* Product "The Project": the SYSMOD Project with its purpose, scope, project owner, and subProjects. */
     satisfy requirement pvp : ProjectViewpoint;
     filter @ProjectMetadata;
     render Views::asTreeDiagram;
@@ -708,7 +738,7 @@ _Illustrative example based on the Delivery Drone example model ([projectView.sv
 
 ### ProjectAIView
 
-Product "The Project" as an AI-generated management summary: a short markdown text with the project name, project owner, documentation, and purpose. It specializes ProjectView and replaces the tree diagram by the AI rendering asProjectFacts.
+Product "The Project" as an AI-generated management summary: a short markdown text with the project name, purpose, scope, and project owner. It specializes ProjectView and replaces the tree diagram with the AI rendering asProjectFacts.
 
 - **Specializes:** [ProjectView](#view-projectview)
 
@@ -733,22 +763,19 @@ Product "The Project" as an AI-generated management summary: a short markdown te
 
 ```sysml
 view def ProjectAIView :> ProjectView {
-    doc /* Product "The Project" as an AI-generated management summary: a short markdown text with the project name,
-            * project owner, documentation, and purpose. It specializes ProjectView and replaces the tree diagram
-            * by the AI rendering asProjectFacts.
-            */
+    doc /* Product "The Project" as an AI-generated management summary: a short markdown text with the project name, purpose, scope, and project owner. It specializes ProjectView and replaces the tree diagram with the AI rendering asProjectFacts. */
     render asProjectFacts;
 }
 ```
 
-Rendering `asProjectFacts`: AI rendering that turns the exposed Project into markdown text. The create_prompt defines the structure: headline with the project name, the project owner, the documentation, and the purpose.
+Rendering `asProjectFacts`: AI rendering that turns the exposed Project into markdown text. The create_prompt defines the structure: headline with the project name, the project owner, the scope, and the purpose.
 
 ```sysml
 rendering asProjectFacts : AIRendering :> Views::renderings {
     doc /* AI rendering that turns the exposed Project into markdown text. The create_prompt defines the structure:
-            * headline with the project name, the project owner, the documentation, and the purpose.
+            * headline with the project name, the project owner, the scope, and the purpose.
             */
-    :>> create_prompt = "Create pure text in markdown with a headline #Project <project name> and below 'Project owner: <project owner name>', and below ##Documentation, new line: <project doc>, and finally ##Purpose, new line <project purpose>.";
+    :>> create_prompt = "Create pure text in markdown with a headline #Project <project name> and below 'Project owner: <project owner name>', and below ##Scope, new line: <project scope>, and finally ##Purpose, new line <project purpose>.";
 }
 ```
 
@@ -968,6 +995,95 @@ view def BrownfieldArchitectureView :> StandardViewDefinitions::GeneralView {
 ![BrownfieldArchitectureView example](examples/views/brownfieldArchitectureView.svg)
 
 _Illustrative example based on the Delivery Drone example model ([brownfieldArchitectureView.svg](examples/views/brownfieldArchitectureView.svg))._
+
+<a id="view-mbseenvironmentview"></a>
+
+### MBSEEnvironmentView
+
+The MBSE environment of a project (MBSEMethodology::MBSEEnvironment, e.g., SYSMODEnvironment): its tools, its roles, its organization units, and its methodology as parts, and the connections of the tools and roles to the methodology, as an interconnection diagram. Unlike the other view definitions, it shows no product of the SYSMOD Project but the environment in which the project is performed.
+
+- **Specializes:** `InterconnectionView`
+- **Specialized by:** [MBSEEnvironmentAIView](#view-mbseenvironmentaiview)
+
+**Backward traceability**
+
+- **SYSMOD steps:** —
+- **Viewpoints:** [MBSEEnvironmentViewpoint](#viewpoint-mbseenvironmentviewpoint)
+- **Concerns:** [MBSEEnvironmentSetup](#concern-mbseenvironmentsetup)
+- **Stakeholders:** [ProcessEngineer](#stakeholder-processengineer), [InfrastructureManager](#stakeholder-infrastructuremanager), [ProjectManager](#stakeholder-projectmanager)
+- **ISO 15288 processes:** [Life Cycle Model Management](#process-lifecyclemodelmanagement), [Infrastructure Management](#process-infrastructuremanagement), [Project Planning](#process-projectplanning), [Project Assessment and Control](#process-projectassessmentandcontrol)
+
+**Dependencies**
+
+_Not tied to Project artifacts; the view shows whatever a project exposes, see its specializations._
+
+**Definition**
+
+```sysml
+view def MBSEEnvironmentView :> StandardViewDefinitions::InterconnectionView {
+    doc /* The MBSE environment of a project (MBSEMethodology::MBSEEnvironment, e.g., SYSMODEnvironment): its tools, its roles,
+            * its organization units, and its methodology as parts, and the connections of the tools and roles to the
+            * methodology, as an interconnection diagram. Unlike the other view definitions, it shows no product of the
+            * SYSMOD Project but the environment in which the project is performed.
+            */
+    satisfy requirement mevp : MBSEEnvironmentViewpoint;
+    filter @SysML::PartUsage or @SysML::ConnectionUsage;
+    render Views::asInterconnectionDiagram;
+}
+```
+
+**Example**
+
+_No example yet._
+
+<a id="view-mbseenvironmentaiview"></a>
+
+### MBSEEnvironmentAIView
+
+The MBSE environment of a project as an AI-generated picture for readers who do not read SysML, e.g., managers, new team members, or IT: who works with which tools on which part of the methodology. It specializes MBSEEnvironmentView and replaces the interconnection diagram by the AI rendering asEnvironmentMap.
+
+- **Specializes:** [MBSEEnvironmentView](#view-mbseenvironmentview)
+
+**Backward traceability**
+
+- **SYSMOD steps:** —
+- **Viewpoints:** [MBSEEnvironmentViewpoint](#viewpoint-mbseenvironmentviewpoint) (inherited)
+- **Concerns:** [MBSEEnvironmentSetup](#concern-mbseenvironmentsetup)
+- **Stakeholders:** [ProcessEngineer](#stakeholder-processengineer), [InfrastructureManager](#stakeholder-infrastructuremanager), [ProjectManager](#stakeholder-projectmanager)
+- **ISO 15288 processes:** [Life Cycle Model Management](#process-lifecyclemodelmanagement), [Infrastructure Management](#process-infrastructuremanagement), [Project Planning](#process-projectplanning), [Project Assessment and Control](#process-projectassessmentandcontrol)
+
+**Dependencies**
+
+_Not tied to Project artifacts; the view shows whatever a project exposes, e.g., a use case package._
+
+**Definition**
+
+```sysml
+view def MBSEEnvironmentAIView :> MBSEEnvironmentView {
+    doc /* The MBSE environment of a project as an AI-generated picture for readers who do not read SysML, e.g., managers,
+            * new team members, or IT: who works with which tools on which part of the methodology. It specializes
+            * MBSEEnvironmentView and replaces the interconnection diagram by the AI rendering asEnvironmentMap.
+            */
+    render asEnvironmentMap;
+}
+```
+
+Rendering `asEnvironmentMap`: AI rendering that turns the exposed MBSE environment into a one-page map in everyday language. The create_prompt defines the structure: the methodology in the center, the roles as people icons on one side, the tools as application icons on the other, the organization units as groups around the roles, and plain-language lines for "works in" and "supports".
+
+```sysml
+rendering asEnvironmentMap : AIRendering :> Views::renderings {
+    doc /* AI rendering that turns the exposed MBSE environment into a one-page map in everyday language. The create_prompt
+            * defines the structure: the methodology in the center, the roles as people icons on one side, the tools as
+            * application icons on the other, the organization units as groups around the roles, and plain-language lines
+            * for "works in" and "supports".
+            */
+    :>> create_prompt = "Create a one-page picture of the exposed MBSE environment for readers who do not know SysML. Put the methodology in the center as a rounded box with its name and its processes as short phrases. Show each role as a person icon with its name in everyday words (e.g., 'System Architect') on the left, grouped in boxes for the organization units they belong to. Show each tool as an application icon with its name on the right. Draw a line from each role to the methodology labeled 'works in', and from each tool to the methodology labeled 'supports'. If a tool holds the master data of a product, write the product below the tool icon as 'keeps: <product>'. Use no SysML notation, no stereotypes, and no technical identifiers; add a one-sentence caption that explains what the picture shows.";
+}
+```
+
+**Example**
+
+_No example yet._
 
 <a id="view-singlestakeholderview"></a>
 
@@ -2028,4 +2144,4 @@ _Solid arrow: the target view builds on the source view. Dotted arrow: the sourc
 | [VerificationMatrixView](#view-verificationmatrixview) | `verificationContext.verificationCases` | `SpecifyVerificationContext` | [SpecificationSystemView](#view-specificationsystemview) | — | [SpecificationSystemView](#view-specificationsystemview) | — |
 | [TradeStudyView](#view-tradestudyview) | `tradeStudies`, `systemObjectives` | `SpecifyTradeStudy`, `DefineSystemObjectives` | [SpecificationSystemView](#view-specificationsystemview), [StakeholderNeedsView](#view-stakeholderneedsview), [SystemIdeaView](#view-systemideaview) | `decisionSituation`, `systemObjectivesDescription` | [StakeholderNeedsView](#view-stakeholderneedsview), [SystemIdeaView](#view-systemideaview) | [SpecificationSystemView](#view-specificationsystemview), [UseCasesView](#view-usecasesview), [UseCaseFlowView](#view-usecaseflowview), [SystemRequirementsView](#view-systemrequirementsview), [SpecificationTreeView](#view-specificationtreeview) |
 
-Not tied to Project artifacts: [BrownfieldArchitectureView](#view-brownfieldarchitectureview), [SingleStakeholderView](#view-singlestakeholderview), [StakeholderView](#view-stakeholderview), [SystemContextView](#view-systemcontextview), [SolutionArchitectureView](#view-solutionarchitectureview), [AIUseCaseView](#view-aiusecaseview), [AIUseCase4ManagersView](#view-aiusecase4managersview). They are base views or show whatever a project exposes, e.g., a use case package. See the views for the artifacts behind each dependency.
+Not tied to Project artifacts: [BrownfieldArchitectureView](#view-brownfieldarchitectureview), [MBSEEnvironmentView](#view-mbseenvironmentview), [MBSEEnvironmentAIView](#view-mbseenvironmentaiview), [SingleStakeholderView](#view-singlestakeholderview), [StakeholderView](#view-stakeholderview), [SystemContextView](#view-systemcontextview), [SolutionArchitectureView](#view-solutionarchitectureview), [AIUseCaseView](#view-aiusecaseview), [AIUseCase4ManagersView](#view-aiusecase4managersview). They are base views or show whatever a project exposes, e.g., a use case package. See the views for the artifacts behind each dependency.

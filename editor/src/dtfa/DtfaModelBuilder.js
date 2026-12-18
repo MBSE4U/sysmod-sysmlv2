@@ -68,7 +68,7 @@ const KINDS = [
     { type: "DTFA::ToolTransition", Class: ToolTransition, kinds: ["connectionUsage"] },
     { type: RULE, Class: ToolPolicyRule, kinds: ["connectionUsage"] },
     { type: "DTFA::Measure", Class: Measure, kinds: ["occurrenceUsage"] },
-    // Usages in an environment, and definitions, e.g. the processes of ISO15288Processes ("action def X :> Process").
+    // Usages in an environment, and definitions, e.g. the processes of ISO15288 ("action def X :> Process").
     { type: "MBSEMethodology::Role", Class: Role, kinds: ["partUsage", "partDefinition"], environment: true },
     { type: "MBSEMethodology::Tool", Class: Tool, kinds: ["partUsage", "partDefinition"], environment: true },
     { type: "MBSEMethodology::Process", Class: Process, kinds: ["actionUsage", "actionDefinition"] },
@@ -146,7 +146,7 @@ export function buildDtfaModel(symbols, { documentOf = () => "", truncated = fal
         return false;
     };
     const ownedByFramingElement = id => { for (let o = ownerOf(id); o; o = ownerOf(o)) if (symbols[o] && FRAMING_KINDS.test(symbols[o].kind)) return true; return false; };
-    /** The general types of an element that are not part of the languages, e.g. ISO15288Processes::Stakeholders::SystemArchitect. */
+    /** The general types of an element that are not part of the languages, e.g. ISO15288::Roles::SystemArchitect. */
     const typesOf = symbol => (symbol.generalIds || []).filter(g => !inLanguage(g));
     /** The doc of an element, or the doc that it inherits from its first general type with a doc. */
     const inheritedDoc = symbol => {
@@ -167,7 +167,7 @@ export function buildDtfaModel(symbols, { documentOf = () => "", truncated = fal
         const Class = elementClassOf(symbol);
         if (!Class) continue;
         if ((Class === Role || Class === Tool || Class === Artifact) && ownedByBehavior(symbol.id)) continue;
-        // Stakeholders of concerns and requirements (e.g. "stakeholder acquirer : Acquirer" in ISO15288Processes::Concerns)
+        // Stakeholders of concerns and requirements (e.g. "stakeholder acquirer : Acquirer" in ISO15288::Concerns)
         // and subjects of viewpoints are not roles, tools or products of a methodology.
         if ((Class === Role || Class === Tool || Class === Artifact) && ownedByFramingElement(symbol.id)) continue;
         const document = documentOf(symbol.id);

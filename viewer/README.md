@@ -57,7 +57,7 @@ Run `node tools/build.mjs` after changes to the library, the examples, the views
 
 ## The same viewer on mbse4u.com
 
-The three scripts in `src/` are the same files as the SYSMOD viewer on [mbse4u.com/tools/sysmod-viewer/](https://mbse4u.com/tools/sysmod-viewer/) (`public/tools/sysmod-viewer/` of MBSE4U/mbse4u-astro) and run unchanged in both places. Optional settings of the configuration (`data-config` of the page) make that possible: `example.views` (the folder of the renderings), and for the single file `example.inline` (the example files in the page) and `example.renderings` (the renderings in the page). Change the scripts in one place and copy them to the other.
+The three scripts in `src/` are the source of the SYSMOD viewer on [mbse4u.com/tools/sysmod-viewer/](https://mbse4u.com/tools/sysmod-viewer/): the SYSMOD sync of the website (MBSE4U/mbse4u-astro, `scripts/sync-sysmod-model.mjs`, daily from `main`) takes them over unchanged to its `public/tools/sysmod-viewer/`, together with the library and the examples. Change them here, not on the website. Optional settings of the configuration (`data-config` of the page) make that possible: `example.views` (the folder of the renderings), and for the single file `example.inline` (the example files in the page) and `example.renderings` (the renderings in the page).
 
 The viewer started as a port of the SYSMOD viewer of [Open-MBEE/sysmod-sysmlv2-api](https://github.com/Open-MBEE/sysmod-sysmlv2-api) (Apache License 2.0) and runs without its Python server.
 

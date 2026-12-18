@@ -96,12 +96,16 @@ async function fetchBytes(url) {
   return new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
 }
 
+/** Modules that are already loaded (the single-file build sets them, because browsers do not load modules from blob: or file:
+ * addresses there): { core, api, kernel }. Otherwise the viewer imports them from cfg.core, cfg.api and cfg.engine. */
+const preloaded = globalThis.sysmodViewerModules || {};
+
 let kernelPromise = null;
 function loadKernel(engine) {
   kernelPromise ||= (async () => {
     const at = (name) => engine.base + name;
     const [k, wasm, bundle, snapshot] = await Promise.all([
-      import(at(engine.kernel)), fetchBytes(at(engine.wasm)), fetchBytes(at(engine.bundle)), fetchBytes(at(engine.snapshot)),
+      preloaded.kernel || import(at(engine.kernel)), fetchBytes(at(engine.wasm)), fetchBytes(at(engine.bundle)), fetchBytes(at(engine.snapshot)),
     ]);
     await k.default({ module_or_path: wasm });
     return { k, lib: new k.PreparedLibrary(new TextDecoder().decode(bundle), snapshot) };
@@ -596,8 +600,8 @@ async function start(root, cfg) {
   const abs = (u) => (u ? new URL(u, document.baseURI).href : u);
   cfg = { ...cfg, core: abs(cfg.core), api: abs(cfg.api), engine: cfg.engine && { ...cfg.engine, base: abs(cfg.engine.base) } };
   if (cfg.plemlEditor) plemlEditor = cfg.plemlEditor;
-  const core = await import(cfg.core);
-  const apiMod = await import(cfg.api);
+  const core = preloaded.core || await import(cfg.core);
+  const apiMod = preloaded.api || await import(cfg.api);
   const $ = (sel) => root.querySelector(sel);
 
   // ---------- state in the address (never the token) ----------

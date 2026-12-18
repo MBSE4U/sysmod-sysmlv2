@@ -64,39 +64,68 @@ const views = (await readdir(resolve(repo, "examples/views"))).filter((n) => n.e
 const renderings = {};
 for (const n of views) renderings[n] = await readFile(resolve(repo, "examples/views", n), "utf8");
 
+// A minimal bundler for the module style of the scripts: exported declarations ("export function|class|const ...") and an export
+// list ("export { a, b as c };"); no imports. Each module becomes a function scope that returns its exports. Anything else fails the
+// build instead of producing a broken file.
+function bundle(id, source, where) {
+    const exported = [];
+    let code = source.replace(/^export\s+((?:async\s+)?function\*?|class|const|let|var)\s+([A-Za-z_$][\w$]*)/gm, (_, kind, name) => {
+        exported.push(name);
+        return `${kind} ${name}`;
+    });
+    code = code.replace(/^export\s*\{([^}]*)\};?[ \t]*$/gm, (_, list) => {
+        for (const item of list.split(",").map((x) => x.trim()).filter(Boolean)) {
+            const m = /^([\w$]+)(?:\s+as\s+([\w$]+))?$/.exec(item);
+            if (!m) throw new Error(`${where}: unsupported export ${item}`);
+            exported.push(m[2] ? `${m[2]}: ${m[1]}` : m[1]);
+        }
+        return "";
+    });
+    const rest = /^\s*(import|export)\b[^(\n]*$/m.exec(code);
+    if (rest) throw new Error(`${where}: unsupported module syntax: ${rest[0].trim()}`);
+    return `const ${id} = (() => {\n${code.trim()}\nreturn { ${exported.join(", ")} };\n})();\n`;
+}
+/** Inline scripts end at the first "</script"; the code must not contain it. */
+function inlineScript(code, where) {
+    if (/<\/script|<!--/i.test(code)) throw new Error(`${where} contains "</script" or "<!--" and cannot be inlined`);
+    return code;
+}
+const dataUrl = (type, bytes) => `data:${type};base64,${Buffer.from(bytes).toString("base64")}`;
+
 const data = {
-    modules: { ...modules, kernel: engineFiles[engine.kernel].toString("utf8") },
-    engine: Object.fromEntries(["wasm", "bundle", "snapshot"].map((k) => [k, engineFiles[engine[k]].toString("base64")])),
+    // the engine files as data: addresses (fetch() reads them also in pages opened from disk)
+    engine: Object.fromEntries(["wasm", "bundle", "snapshot"].map((k) => [k, dataUrl("application/gzip", engineFiles[engine[k]])])),
     manifest: { ...manifest, files: manifest.files.map(({ name, role }) => ({ name, role })) },
     texts,
-    renderings,
+    renderings: Object.fromEntries(Object.entries(renderings).map(([n, svg]) => [n, dataUrl("image/svg+xml", Buffer.from(svg, "utf8"))])),
     licenses: Object.fromEntries(["LICENSE-sysml-toolkit.txt", "LICENSE-EPL-2.0.txt", "THIRD-PARTY-NOTICES.md"].map((n) => [n, engineFiles[n].toString("utf8")])),
 };
 // inside <script>: no "</script" and no "<!--" may appear, so every "<" is escaped in the JSON
 const json = JSON.stringify(data).replace(/</g, "\\u003c");
 
-const bootstrap = `<script type="application/json" id="sv-data">${json}</script>
-<script type="module">
-// The single-file build: the modules, the engine and the example are in #sv-data; they become blob: addresses, because
-// browsers load modules and files from file:// pages only that way.
-const data = JSON.parse(document.getElementById('sv-data').textContent);
-const blob = (parts, type) => URL.createObjectURL(new Blob(parts, { type }));
-const js = (source) => blob([source], 'text/javascript');
-const bytes = (b64) => { const s = atob(b64), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a; };
-const root = document.getElementById('sysmod-viewer');
-const config = JSON.parse(root.dataset.config);
-root.dataset.config = JSON.stringify({
-  ...config,
-  core: js(data.modules.core),
-  api: js(data.modules.api),
-  engine: { ...config.engine, base: '', kernel: js(data.modules.kernel),
-    wasm: blob([bytes(data.engine.wasm)], 'application/gzip'), bundle: blob([bytes(data.engine.bundle)], 'application/gzip'),
-    snapshot: blob([bytes(data.engine.snapshot)], 'application/gzip') },
-  example: { inline: { manifest: data.manifest, texts: data.texts },
-    renderings: Object.fromEntries(Object.entries(data.renderings).map(([name, svg]) => [name, blob([svg], 'image/svg+xml')])) },
-});
-await import(js(data.modules.viewer));
-</script>`;
+const code = inlineScript(`
+// The single-file build (viewer/tools/build.mjs): all scripts in this one module script, the engine files, the example and the
+// renderings in #sv-data. Nothing is loaded from blob: or file: addresses, which browsers refuse in pages opened from disk.
+${bundle("__core", modules.core, "src/sysmod-viewer-core.js")}
+${bundle("__api", modules.api, "src/sysmod-viewer-api.js")}
+${bundle("__kernel", engineFiles[engine.kernel].toString("utf8"), "vendor/engine/" + engine.kernel)}
+globalThis.sysmodViewerModules = { core: __core, api: __api, kernel: __kernel };
+{
+  const data = JSON.parse(document.getElementById('sv-data').textContent);
+  const root = document.getElementById('sysmod-viewer');
+  const config = JSON.parse(root.dataset.config);
+  root.dataset.config = JSON.stringify({
+    ...config,
+    engine: { ...config.engine, base: '', kernel: '(embedded)', wasm: data.engine.wasm, bundle: data.engine.bundle, snapshot: data.engine.snapshot },
+    example: { inline: { manifest: data.manifest, texts: data.texts }, renderings: data.renderings },
+  });
+}
+// src/sysmod-viewer.js
+{
+${modules.viewer}
+}
+`, "the scripts");
+const bootstrap = `<script type="application/json" id="sv-data">${json}</script>\n<script type="module">${code}</script>`;
 
 const replace = (html, from, to) => {
     if (!html.includes(from)) throw new Error(`index.html: "${from.slice(0, 60)}" not found`);

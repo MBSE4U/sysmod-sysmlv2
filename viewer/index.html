@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SYSMOD viewer</title>
+  <meta name="description" content="View a SYSMOD project of a SysML v2 model in your browser: the MBSE environment, the SYSMOD Map, stakeholders, requirements, use cases, context diagrams and the views of every element.">
+  <link rel="stylesheet" href="css/viewer.css">
+</head>
+<body>
+<main class="page">
+  <header class="page-head">
+    <p class="stereo m-0">tool</p>
+    <h1 class="display display-md">SYSMOD viewer</h1>
+    <p class="m-0">
+      Shows a <a href="https://sysmod.org">SYSMOD</a> project the way the method structures it: the MBSE environment with its methodology, tools, roles and
+      organization units, the SYSMOD Map, the problem statement, the system idea and its objectives, stakeholders, needs, system requirements, system use cases,
+      the system context of every architecture, and the views of every element. The model is read in your browser; nothing is sent anywhere.
+    </p>
+  </header>
+
+  <div id="sysmod-viewer" data-config='{"core":"src/sysmod-viewer-core.js","api":"src/sysmod-viewer-api.js","engine":{"base":"vendor/engine/","kernel":"sysmlv2.js","wasm":"sysmlv2_bg.wasm.gz","bundle":"sysml-library.json.gz","snapshot":"sysml-library.libcache.gz"},"example":{"manifest":"example.json","dir":"../","views":"../examples/views/"},"plemlEditor":"https://mbse4u.com/tools/pleml-editor/"}'>
+    <noscript><p class="ui text-muted">The SYSMOD viewer needs JavaScript.</p></noscript>
+
+    <section class="sv-source" aria-labelledby="sv-source-h" hidden data-js-only>
+      <h2 id="sv-source-h" class="display display-md mb-4">Open a model</h2>
+      <div class="sv-tabs ui" role="tablist" aria-label="Source of the model">
+        <button type="button" role="tab" id="sv-tab-example" aria-controls="sv-panel-example" aria-selected="true" data-src-tab="example">Delivery Drone example</button>
+        <button type="button" role="tab" id="sv-tab-server" aria-controls="sv-panel-server" aria-selected="false" data-src-tab="server">SysML v2 API server</button>
+        <button type="button" role="tab" id="sv-tab-files" aria-controls="sv-panel-files" aria-selected="false" data-src-tab="files">Your files</button>
+      </div>
+
+      <div class="sv-panel" role="tabpanel" id="sv-panel-example" aria-labelledby="sv-tab-example" data-src-panel="example">
+        <p class="m-0 mb-4 max-w-text">
+          The complete SYSMOD example of this repository: the Delivery Drone model with the SYSMOD library (<code>examples/</code> and the <code>.sysml</code> files
+          of the main folder), read by a SysML v2 engine in your browser.
+        </p>
+        <p class="m-0">
+          <button type="button" class="btn" data-example>Open the Delivery Drone example</button>
+          <output class="ui text-muted ml-3 sv-status" data-status-example aria-live="polite"></output>
+        </p>
+        <div class="mt-4" data-err-example></div>
+      </div>
+
+      <div class="sv-panel" role="tabpanel" id="sv-panel-server" aria-labelledby="sv-tab-server" data-src-panel="server" hidden>
+        <p class="m-0 mb-4 max-w-text">
+          The address of a server with the <a href="https://www.omg.org/spec/SystemsModelingAPI/">OMG Systems Modeling API</a> (REST/HTTP), for example the API services
+          of the SysML v2 Pilot Implementation or Open-MBEE Flexo. Your browser asks the server directly, so the server must allow requests from this page (CORS).
+        </p>
+        <div class="sv-form">
+          <label class="ui font-semibold" for="sv-url">Server address</label>
+          <input id="sv-url" class="sv-input" type="url" inputmode="url" placeholder="https://sysml.example.org" autocomplete="url" spellcheck="false" list="sv-relay-list" data-url>
+          <datalist id="sv-relay-list" data-relay-list></datalist>
+          <label class="ui font-semibold" for="sv-token">Token <span class="font-normal text-muted">(optional)</span></label>
+          <input id="sv-token" class="sv-input" type="password" placeholder="Bearer …" autocomplete="off" spellcheck="false" data-token>
+          <span></span>
+          <p class="m-0">
+            <button type="button" class="btn" data-connect>Connect</button>
+            <output class="ui text-muted ml-3 sv-status" data-status-server aria-live="polite"></output>
+          </p>
+        </div>
+        <div class="sv-form mt-4" data-proj-row hidden>
+          <label class="ui font-semibold" for="sv-proj-filter">Find project</label>
+          <input id="sv-proj-filter" class="sv-input" type="search" placeholder="Name or id" data-proj-filter>
+          <label class="ui font-semibold" for="sv-proj">Project</label>
+          <select id="sv-proj" class="sv-input" data-proj></select>
+          <label class="ui font-semibold" for="sv-commit">Commit</label>
+          <select id="sv-commit" class="sv-input" data-commit></select>
+          <span></span>
+          <p class="m-0"><button type="button" class="btn" data-load>Load the model</button></p>
+        </div>
+        <div class="mt-4" data-err-server></div>
+      </div>
+
+      <div class="sv-panel" role="tabpanel" id="sv-panel-files" aria-labelledby="sv-tab-files" data-src-panel="files" hidden>
+        <p class="m-0 mb-4 max-w-text">
+          <strong>.sysml files</strong> in the textual notation: they are read together with the SYSMOD library (start with <code>private import SYSMOD::*;</code>).
+          Or a <strong>.json file</strong> with the elements of a commit, as <code>GET …/commits/&#123;commit&#125;/elements</code> of the SysML v2 API returns them.
+          Your files stay in your browser.
+        </p>
+        <p class="m-0">
+          <label class="btn sv-file-btn" for="sv-files">Choose files</label>
+          <input id="sv-files" class="sr-only" type="file" accept=".sysml,.kerml,.json" multiple data-files>
+          <output class="ui text-muted ml-3 sv-status" data-status-files aria-live="polite"></output>
+        </p>
+        <div class="mt-4" data-err-files></div>
+      </div>
+
+      <div class="sv-form mt-6" data-pick hidden>
+        <label class="ui font-semibold" for="sv-pick">SYSMOD project</label>
+        <select id="sv-pick" class="sv-input" data-pick-select></select>
+      </div>
+    </section>
+
+    <div class="sv-out mt-10" data-out aria-live="polite"></div>
+  </div>
+
+  <footer class="page-foot ui text-muted">
+    <p class="m-0">
+      SYSMOD viewer of <a href="https://github.com/MBSE4U/sysmod-sysmlv2">MBSE4U/sysmod-sysmlv2</a> (Apache License 2.0), the same viewer as on
+      <a href="https://mbse4u.com/tools/sysmod-viewer/">mbse4u.com</a>. SysML v2 engine: <a href="https://github.com/Open-MBEE/sysml-toolkit">sysml-toolkit</a>
+      by Open-MBEE (Apache License 2.0) with the SysML v2 standard library (Eclipse Public License 2.0).
+    </p>
+  </footer>
+</main>
+<script type="module" src="src/sysmod-viewer.js"></script>
+</body>
+</html>

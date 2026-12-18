@@ -1,0 +1,82 @@
+// Smoke test of the SYSMOD viewer: reads the Delivery Drone example of the repository (example.json) with the SysML v2 engine
+// (vendor/engine/, tools/fetch-engine.mjs) as the viewer does, and checks what the viewer shows.
+//
+// Usage (from the folder viewer/):  node test/smoke.mjs
+
+import { readFile } from "node:fs/promises";
+import { gunzipSync } from "node:zlib";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const repo = resolve(root, "..");
+const engine = JSON.parse(await readFile(resolve(root, "engine.json"), "utf8"));
+const core = await import(pathToFileURL(resolve(root, "src/sysmod-viewer-core.js")).href);
+
+let passed = 0, failed = 0;
+function check(name, fn) {
+    try { fn(); passed++; console.log(`ok   ${name}`); } catch (e) { failed++; console.log(`FAIL ${name}: ${e.message}`); }
+}
+const assert = (cond, message) => { if (!cond) throw new Error(message); };
+const same = (a, b, what) => assert(JSON.stringify(a) === JSON.stringify(b), `${what}: expected ${JSON.stringify(b)}, got ${JSON.stringify(a)}`);
+
+// the engine, as in the browser
+const enginePath = (name) => resolve(root, "vendor/engine", name);
+const unzip = (b) => (b[0] === 0x1f && b[1] === 0x8b ? gunzipSync(b) : b);
+let kernel;
+try {
+    kernel = await import(pathToFileURL(enginePath(engine.kernel)).href);
+} catch {
+    console.error("vendor/engine/ is missing: run node tools/fetch-engine.mjs first");
+    process.exit(2);
+}
+await kernel.default({ module_or_path: unzip(await readFile(enginePath(engine.wasm))) });
+const lib = new kernel.PreparedLibrary(unzip(await readFile(enginePath(engine.bundle))).toString("utf8"), new Uint8Array(unzip(await readFile(enginePath(engine.snapshot)))));
+
+// the example of example.json
+const manifest = JSON.parse(await readFile(resolve(root, "example.json"), "utf8"));
+const files = await Promise.all(manifest.files.map(async (f) => ({ name: f.name, text: await readFile(resolve(repo, f.name), "utf8") })));
+check("example.json: lists the library and the Delivery Drone example", () => {
+    assert(manifest.files.some((f) => f.name === "MBSEMethodology.sysml" && f.role === "library"), "MBSEMethodology.sysml missing");
+    assert(manifest.files.some((f) => f.name === "examples/DeliveryDroneSystemProject.sysml" && f.role === "example"), "the project file is missing");
+});
+const json = JSON.stringify(files);
+const syntax = JSON.parse(kernel.checkSyntax(json)).filter((x) => x.stage === "parse");
+check("the example has no syntax errors", () => same(syntax.map((x) => `${x.unit}:${x.line} ${x.message}`), [], "syntax errors"));
+
+for (const mode of ["passthrough", "closure"]) {
+    const session = kernel.Session.fromSourcesWithPreparedLibrary(json, lib);
+    const M = core.createModel(JSON.parse(session.toFullJson(false, mode)));
+    session.free();
+    const project = core.findProjects(M).find((p) => p.name === "Delivery Drone Project");
+    check(`${mode}: finds the Delivery Drone project`, () => assert(project, "not found"));
+    if (!project) continue;
+    const v = core.readProject(M, project.id);
+    check(`${mode}: project owner, problem statement, stakeholders, requirements, use cases`, () => {
+        same(v.owner, "John Finch", "owner");
+        assert(v.problemStatement?.doc, "no problem statement");
+        assert(v.stakeholders.length > 0 && v.needs.length > 0 && v.requirements?.length > 0, "stakeholders/needs/requirements");
+        assert(v.useCases.length > 0, "use cases");
+        same(v.contexts.map((c) => c && c.key), ["BFAC", "SIC", "SC", "FUC", "LAC", "PAC"], "contexts");
+    });
+    const env = v.environment;
+    check(`${mode}: the MBSE environment of the project at the top`, () => {
+        same(env?.name, "Delivery Drone MBSE Environment", "environment");
+        same(env.tools.map((t) => t.name), ["matlab", "requirementsTool"], "tools");
+        same(env.orgUnits.map((u) => u.name), ["droneCompany", "controlStationSupplier"], "organization units");
+        same(env.methodology?.name, "sysmodMethodology", "methodology");
+    });
+    check(`${mode}: the views of the processes and methods, with stakeholders`, () => {
+        const step = (n) => env.behaviors.find((b) => b.name === n);
+        same(step("describeProblemStatement")?.views.map((x) => x.name), ["problemStatementView", "problemStatementAIView"], "views of describeProblemStatement");
+        same(step("identifyUseCases")?.views[0]?.stakeholders.map((x) => x.name), ["Operator"], "stakeholders of the use cases view");
+        same(env.behaviors[0]?.kind, "process", "the first behavior is the process");
+    });
+    check(`${mode}: the views of the project, with a rendering in examples/views/`, () => {
+        const cover = v.views.find((x) => x.name === "projectCoverView");
+        assert(cover && cover.renderings.includes("projectView.svg"), "projectCoverView with projectView.svg");
+    });
+}
+
+console.log(`\nSYSMOD viewer: ${passed} passed, ${failed} failed`);
+process.exit(failed ? 1 : 0);

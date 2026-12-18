@@ -1,0 +1,20 @@
+{
+  "_comment": "The SysML v2 engine of the viewer: sysml-toolkit by Open-MBEE (Apache-2.0), compiled to WebAssembly, with the SysML v2 standard library prepared for it (EPL-2.0). The same files as the SysML v2 checker of mbse4u.com. tools/fetch-engine.mjs copies them to vendor/engine/ and checks them against these SHA-256 hashes.",
+  "name": "sysml-toolkit",
+  "version": "0.13.1",
+  "source": "https://github.com/Open-MBEE/sysml-toolkit",
+  "download": "https://mbse4u.com/tools/sysml-check/v0.13.1-20261203/",
+  "kernel": "sysmlv2.js",
+  "wasm": "sysmlv2_bg.wasm.gz",
+  "bundle": "sysml-library.json.gz",
+  "snapshot": "sysml-library.libcache.gz",
+  "files": {
+    "sysmlv2.js": "2e2b2de14f7c9b092e20262a4b57a2cc4bf8295e04ff1200a95997390b0d8e86",
+    "sysmlv2_bg.wasm.gz": "03500b7ebedb59bddb7c23eb1bce917148e7d45b64ff31003e2bff91b1e1b450",
+    "sysml-library.json.gz": "04cbfb6549c7cd7ff2cc23f4ed0d6b9126c6a5ecab71a068b0fb87c6f94413bf",
+    "sysml-library.libcache.gz": "7a4010a8896ef85df077e855507f4c0c4ed1358c8851d5b93cb8ae1893488d75",
+    "LICENSE-sysml-toolkit.txt": "c741fcb705b7f3f80058e69560b8ec5a8ba4b1ab9fab255044ddf2b48ae6b800",
+    "LICENSE-EPL-2.0.txt": "0becf16567beb77fa252b7664631dd177c8f9a1889e48995b45379c7130e5303",
+    "THIRD-PARTY-NOTICES.md": "76e86cfa333e4cb2bc41d15b4db81bc5a669445394ac5be06e6829ce1daeeea0"
+  }
+}

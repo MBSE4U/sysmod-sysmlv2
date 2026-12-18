@@ -1,0 +1,66 @@
+# SYSMOD Viewer
+
+A web page that shows a **SYSMOD project** of a SysML v2 model the way the method structures it:
+
+- the **MBSE environment** of the project (`MBSEMethodology::MBSEEnvironment` whose `rootProduct` is the project): methodology, root product, tools, roles and organization units
+- the **views of every element**, each in a section that opens and closes: the views of the environment (`MBSEEnvironment::views`), of the project, and of every process and method of the methodology (`MethodologyBehavior::views`). A view shows its view definition, its stakeholders (viewpoints → concerns → stakeholders), its documentation, what it exposes and, for the Delivery Drone example, its rendering (`examples/views/*.svg`)
+- the **SYSMOD Map**, the problem statement, the system idea and its objectives, stakeholders, needs, system requirements, system use cases and the **system context** of every architecture, from the brownfield to the product architecture
+- **Views for** a stakeholder: shows only the views whose viewpoints frame concerns of that stakeholder
+
+The model is read in the browser; nothing is sent anywhere. It comes from
+
+- the **Delivery Drone example** of this repository (the library in the main folder and `examples/`), read by a SysML v2 engine in the browser
+- **your files**: `.sysml` files (read together with the SYSMOD library) or a `.json` file with the elements of a commit as the SysML v2 API delivers them
+- a **SysML v2 API server** (OMG Systems Modeling API); the server must allow requests from the page (CORS)
+
+## Use it
+
+**One file, no server:** download [`dist/sysmod-viewer.html`](dist/sysmod-viewer.html) and open it in a current Chrome, Edge, Firefox or Safari. It contains everything: the viewer, the SysML v2 engine and the Delivery Drone example as of its build (about 8 MB).
+
+**From the repository**, with the current files of your checkout:
+
+```sh
+cd viewer
+node tools/fetch-engine.mjs          # once: the SysML v2 engine into vendor/engine/ (not committed)
+cd ..
+python3 -m http.server 8000          # any static web server in the main folder of the repository
+```
+
+Then open <http://localhost:8000/viewer/>. The example reads the `.sysml` files of your checkout, so changes to the library and the examples show after a reload. `?example=drone` in the address opens the example directly.
+
+## Files
+
+| | |
+|---|---|
+| `index.html` | the page (served from the repository) |
+| `css/viewer.css` | the stylesheet |
+| `src/sysmod-viewer.js` | the user interface |
+| `src/sysmod-viewer-core.js` | reads a SYSMOD project from the elements of a SysML v2 model (no dependencies; also runs in Node) |
+| `src/sysmod-viewer-api.js` | the requests to a SysML v2 API server |
+| `engine.json` | the SysML v2 engine: version, origin and SHA-256 hashes of its files |
+| `example.json` | the files of the Delivery Drone example (generated) |
+| `dist/sysmod-viewer.html` | the single-file build (generated) |
+| `tools/fetch-engine.mjs` | puts the engine into `vendor/engine/` |
+| `tools/build.mjs` | writes `example.json` and `dist/sysmod-viewer.html` |
+| `test/smoke.mjs` | reads the Delivery Drone example with the engine and checks what the viewer shows |
+
+## Build and test
+
+```sh
+cd viewer
+node tools/fetch-engine.mjs                     # or: --from <folder with the engine files>
+node tools/build.mjs                            # example.json and dist/sysmod-viewer.html; --check only checks they are up to date
+node test/smoke.mjs
+```
+
+Run `node tools/build.mjs` after changes to the library, the examples, the views in `examples/views/` or the viewer, so that the single file stays current.
+
+## The same viewer on mbse4u.com
+
+The three scripts in `src/` are the same files as the SYSMOD viewer on [mbse4u.com/tools/sysmod-viewer/](https://mbse4u.com/tools/sysmod-viewer/) (`public/tools/sysmod-viewer/` of MBSE4U/mbse4u-astro) and run unchanged in both places. Optional settings of the configuration (`data-config` of the page) make that possible: `example.views` (the folder of the renderings), and for the single file `example.inline` (the example files in the page) and `example.renderings` (the renderings in the page). Change the scripts in one place and copy them to the other.
+
+The viewer started as a port of the SYSMOD viewer of [Open-MBEE/sysmod-sysmlv2-api](https://github.com/Open-MBEE/sysmod-sysmlv2-api) (Apache License 2.0) and runs without its Python server.
+
+## Licenses
+
+The viewer is under the Apache License 2.0 of this repository. The SysML v2 engine is [sysml-toolkit](https://github.com/Open-MBEE/sysml-toolkit) by Open-MBEE (Apache License 2.0), with the SysML v2 standard library (Eclipse Public License 2.0); their license texts and notices come with the engine (`vendor/engine/`, and in `dist/sysmod-viewer.html`).

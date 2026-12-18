@@ -66,15 +66,9 @@ for (const mode of ["passthrough", "closure"]) {
         same(env.orgUnits.map((u) => u.name), ["droneCompany", "controlStationSupplier"], "organization units");
         same(env.methodology?.name, "sysmodMethodology", "methodology");
     });
-    check(`${mode}: the views of the processes and methods, with stakeholders`, () => {
-        const step = (n) => env.behaviors.find((b) => b.name === n);
-        same(step("describeProblemStatement")?.views.map((x) => x.name), ["problemStatementView", "problemStatementAIView"], "views of describeProblemStatement");
-        same(step("identifyUseCases")?.views[0]?.stakeholders.map((x) => x.name), ["Operator"], "stakeholders of the use cases view");
-        same(env.behaviors[0]?.kind, "process", "the first behavior is the process");
-    });
-    check(`${mode}: the views of the project, with a rendering in examples/views/`, () => {
-        const cover = v.views.find((x) => x.name === "projectCoverView");
-        assert(cover && cover.renderings.includes("projectView.svg"), "projectCoverView with projectView.svg");
+    check(`${mode}: the views of the environment only (the other views through the SYSMOD Map)`, () => {
+        assert(Array.isArray(env.views), "views of the environment");
+        assert(!("behaviors" in env) && !("views" in v), "no views of the processes, methods or project");
     });
 }
 

@@ -111,7 +111,7 @@ Double-click `editor/dist/mbse-methodology-editor.html` to use it without a web 
 
 ## SYSMOD Viewer
 
-[viewer/](viewer) contains a web page that shows a SYSMOD project of a SysML v2 model: the MBSE environment of the project with its methodology, tools, roles and organization units, the views of every element (environment, project, processes and methods) in sections that open and close, the SYSMOD Map, the problem statement, the system idea and objectives, stakeholders, needs, requirements, use cases and the system context of every architecture. It reads the Delivery Drone example of this repository, your own `.sysml` or `.json` files, or a model on a SysML v2 API server, with the SysML v2 engine of Open-MBEE in the browser. It is the same viewer as on [mbse4u.com/tools/sysmod-viewer/](https://mbse4u.com/tools/sysmod-viewer/).
+[viewer/](viewer) contains a web page that shows a SYSMOD project of a SysML v2 model: the MBSE environment of the project with its methodology, tools, roles, organization units and views, the SYSMOD Map, the problem statement, the system idea and objectives, stakeholders, needs, requirements, use cases and the system context of every architecture. It reads the Delivery Drone example of this repository, your own `.sysml` or `.json` files, or a model on a SysML v2 API server, with the SysML v2 engine of Open-MBEE in the browser. It is the same viewer as on [mbse4u.com/tools/sysmod-viewer/](https://mbse4u.com/tools/sysmod-viewer/).
 
 Open `viewer/dist/sysmod-viewer.html` to use it without a web server. See [viewer/README.md](viewer/README.md).
 

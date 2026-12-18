@@ -669,9 +669,6 @@ const MBSE = {
   orgUnits: 'MBSEMethodology::MBSEEnvironment::orgUnits',
   methodology: 'MBSEMethodology::MBSEEnvironment::methodology',
   rootProduct: 'MBSEMethodology::MBSEEnvironment::rootProduct',
-  behavior: 'MBSEMethodology::MethodologyBehavior',
-  process: 'MBSEMethodology::Process',
-  behaviorViews: 'MBSEMethodology::MethodologyBehavior::views',
 };
 /** a feature declared in MBSEMethodology itself (tools, views, processes, subbehavior, ...): the base, not an entry of the model */
 const isBaseFeature = (f) => (f.qualifiedName || '').startsWith('MBSEMethodology::');
@@ -723,28 +720,9 @@ const entriesOf = (M, env, qn) => {
 };
 
 /**
- * The processes and methods of a methodology (MBSEMethodology::MethodologyBehavior), as a tree in reading order with their views
- * (MethodologyBehavior::views): [{ id, name, kind: 'process'|'method', depth, views }].
- */
-function behaviorsOf(M, methodology) {
-  const behavior = M.byQName(MBSE.behavior), process = M.byQName(MBSE.process);
-  if (!behavior) return [];
-  const out = [], seen = new Set();
-  const walk = (b, depth) => {
-    if (seen.has(b['@id']) || depth > 6) return;
-    seen.add(b['@id']);
-    out.push({ id: b['@id'], name: nameOf(b), qualifiedName: b.qualifiedName || '', kind: process && specializes(M, b, process) ? 'process' : 'method',
-      depth, doc: docOf(M, b), views: viewsOf(M, b, MBSE.behaviorViews) });
-    for (const f of featuresOf(M, b)) if (!isBaseFeature(f) && nameOf(f) && /Action|Process/.test(f['@type']) && specializes(M, f, behavior)) walk(f, depth + 1);
-  };
-  for (const f of featuresOf(M, methodology)) if (!isBaseFeature(f) && nameOf(f) && /Action|Process/.test(f['@type']) && specializes(M, f, behavior)) walk(f, 0);
-  return out;
-}
-
-/**
  * The MBSE environment of a project (MBSEMethodology::MBSEEnvironment): the environment of the model whose rootProduct is
  * the project, else the only environment of the model. null if there is none. With its tools, roles, organization units,
- * methodology, its views (MBSEEnvironment::views) and the processes and methods of the methodology with their views.
+ * methodology and its views (MBSEEnvironment::views). The other views of the project are reached through the SYSMOD Map.
  */
 export function readEnvironment(M, project) {
   const envDef = M.byQName(MBSE.environment);
@@ -768,7 +746,6 @@ export function readEnvironment(M, project) {
     methodology: meth ? item(meth) : null,
     rootProduct: root ? item(root) : null,
     views: viewsOf(M, env, MBSE.envViews),
-    behaviors: meth ? behaviorsOf(M, meth) : [],
   };
 }
 
@@ -809,8 +786,7 @@ export function readProject(M, projectId) {
     contexts,
     featureTrees: readFeatureTrees(M),
     viewStakeholders: sectionStakeholders(M),
-    // the views of the project itself (e.g. its cover view) and its MBSE environment with the views of its elements
-    views: viewsOf(M, project),
+    // the MBSE environment of the project with its views
     environment: readEnvironment(M, project),
   };
   view.map = mapOf(view);

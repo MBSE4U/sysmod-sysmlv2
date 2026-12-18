@@ -256,8 +256,7 @@ function projectHead(v, sourceLabel, size, ms) {
     h('p', { class: 'ui text-muted sv-origin' }, origin),
     v.purpose ? h('p', { class: 'sv-purpose' }, h('span', { class: 'ui font-semibold' }, 'Purpose: '), v.purpose) : null,
     v.scope ? h('p', { class: 'sv-purpose' }, h('span', { class: 'ui font-semibold' }, 'Scope: '), v.scope) : null,
-    v.owner ? h('p', { class: 'ui m-0' }, h('span', { class: 'font-semibold' }, 'Project owner: '), v.owner) : null,
-    v.views ? viewsBlock('Views of the project', v.views) : null);
+    v.owner ? h('p', { class: 'ui m-0' }, h('span', { class: 'font-semibold' }, 'Project owner: '), v.owner) : null);
 }
 
 function problemSection(v) {
@@ -478,9 +477,9 @@ function viewCard(view) {
   return card;
 }
 
-/** The views of one element, as a section that opens and closes; the number of views in the summary */
-function viewsBlock(title, views, depth = 0) {
-  return h('details', { class: 'sv-views', style: indent(depth, 'margin-left') },
+/** The views of an element, as a section that opens and closes; the number of views in the summary */
+function viewsBlock(title, views) {
+  return h('details', { class: 'sv-views' },
     h('summary', { class: 'ui' }, title, ' ', h('span', { class: 'sv-count text-muted' }, '(' + views.length + ')')),
     views.length ? h('div', { class: 'sv-view-list' }, views.map(viewCard)) : h('p', { class: 'ui text-muted sv-empty m-0' }, 'No views.'));
 }
@@ -490,7 +489,7 @@ const facts = (label, list) => (list?.length
     list.map((x, i) => [i ? ', ' : '', x.name, x.types?.length ? h('span', { class: 'notation text-muted' }, ' : ' + x.types.join(', ')) : null]))
   : null);
 
-/** The MBSE environment at the top: what it holds, its views, and the views of each process and method of its methodology */
+/** The MBSE environment at the top: what it holds and its views (the other views are reached through the SYSMOD Map) */
 function environmentSection(e) {
   const m = e.methodology;
   return h('section', { class: 'sv-env', id: 'sv-env', 'aria-labelledby': 'sv-env-h' },
@@ -502,11 +501,7 @@ function environmentSection(e) {
       m ? h('p', { class: 'ui m-0' }, h('span', { class: 'font-semibold' }, 'Methodology: '), m.name, h('span', { class: 'notation text-muted' }, typesText(m.types))) : null,
       e.rootProduct ? h('p', { class: 'ui m-0' }, h('span', { class: 'font-semibold' }, 'Root product: '), e.rootProduct.name, h('span', { class: 'notation text-muted' }, typesText(e.rootProduct.types))) : null,
       facts('Tools', e.tools), facts('Roles', e.roles), facts('Organization units', e.orgUnits)),
-    viewsBlock('Views of the environment', e.views),
-    e.behaviors.length ? h('details', { class: 'sv-views sv-steps' },
-      h('summary', { class: 'ui' }, 'Views of the processes and methods of ' + (m?.name || 'the methodology'), ' ',
-        h('span', { class: 'sv-count text-muted' }, '(' + e.behaviors.length + ')')),
-      e.behaviors.map((b) => viewsBlock([b.kind === 'process' ? 'Process ' : 'Method ', h('span', { class: 'font-semibold' }, b.name)], b.views, b.depth))) : null);
+    viewsBlock('Views of the environment', e.views));
 }
 
 /** All sections of a project */
@@ -566,12 +561,12 @@ function stakeholderFilter(v, sections, root) {
       a.classList.toggle('sv-cell-hidden', hidden);
       if (hidden) a.setAttribute('aria-disabled', 'true'); else a.removeAttribute('aria-disabled');
     }
-    // the views of the environment, the project, the processes and methods: only those for the stakeholder
+    // the views of the environment: only those for the stakeholder
     for (const card of root.querySelectorAll('.sv-view')) card.hidden = !!selectedStakeholder && !card.dataset.stakeholders.includes(' ' + selectedStakeholder + ' ');
     for (const block of root.querySelectorAll('details.sv-views')) {
       const cards = block.querySelectorAll('.sv-view'), visible = [...cards].filter((c) => !c.hidden).length;
       const count = block.querySelector(':scope > summary .sv-count');
-      if (count && !block.classList.contains('sv-steps')) count.textContent = selectedStakeholder ? `(${visible} of ${cards.length})` : `(${cards.length})`;
+      if (count) count.textContent = selectedStakeholder ? `(${visible} of ${cards.length})` : `(${cards.length})`;
       block.classList.toggle('sv-views-none', !!selectedStakeholder && cards.length > 0 && !visible);
     }
     status.textContent = selectedStakeholder ? `· ${shown} of ${total} views` : `· ${total} views`;

@@ -255,11 +255,25 @@ export function buildDtfaModel(symbols, { documentOf = () => "", truncated = fal
             // A feature chain, e.g. "droneCompany.projectOffice": its first feature, then the nested features.
             const [name, ...chain] = reference.split(/\.(?=(?:[^']*'[^']*')*[^']*$)/);
             const rest = chain.length ? "::" + chain.join("::") : "";
-            if (name.includes("::")) { if (get(name + rest)) resolved.push(name + rest); continue; }
+            if (name.includes("::")) {
+                if (get(name + rest)) { resolved.push(name + rest); continue; }
+                // An inherited member, e.g. Pkg::'Env'::projectManager for the projectManager of SYSMODEnvironment.
+                const owner = name.slice(0, name.lastIndexOf("::")), member = lastSegment(name);
+                const inherited = ((get(owner) || {}).inheritedIds || []).find(id => lastSegment(id) === member);
+                if (inherited && get(inherited + rest)) resolved.push(inherited + rest);
+                continue;
+            }
             for (let scope = ownerOf(symbol.id); scope; scope = ownerOf(scope)) {
                 const candidate = `${scope}::${name}`;
                 if (candidate !== symbol.id && get(candidate) && !candidate.startsWith(symbol.id + "::")) {
                     if (get(candidate + rest)) resolved.push(candidate + rest);
+                    break;
+                }
+                // An inherited member of the scope, e.g. the role systemArchitect of SYSMODEnvironment in an environment
+                // that specializes it.
+                const inherited = ((get(scope) || {}).inheritedIds || []).find(id => lastSegment(id) === name);
+                if (inherited) {
+                    if (get(inherited + rest)) resolved.push(inherited + rest);
                     break;
                 }
             }
@@ -309,7 +323,7 @@ export function buildDtfaModel(symbols, { documentOf = () => "", truncated = fal
         tool.ownedProductIds = refs(tool.id, "ownedProducts").map(id => (elementFor(id, Artifact) || { id }).id);
     }
     // ... or the ToolProductConnections, whose product end crosses Tool::ownedProducts,
-    // e.g. "connection :> toolProductConnections connect requirementsTool to sysmodMethodology.systemRequirementsDescription;".
+    // e.g. "connection :> toolProductConnections connect requirementsTool to sysmod.systemRequirementsDescription;".
     for (const symbol of Object.values(symbols)) {
         if (symbol.kind !== "connectionUsage" || !(symbol.generalIds || []).includes(TOOL_PRODUCT)) continue;
         const tool = elementFor(endOf(symbol.id, 0), Tool);

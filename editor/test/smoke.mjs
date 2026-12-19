@@ -429,7 +429,8 @@ check("SYSMOD Delivery Drone example: its MBSE environment and the SYSMOD steps 
     const environment = drone.model.environments.find(e => e.name === "Delivery Drone MBSE Environment");
     assert.ok(environment, drone.model.environments.map(e => e.name).join());
     assert.deepEqual(drone.model.inScope(drone.model.tools, environment.id).map(t => t.name), ["matlab", "requirementsTool"]);
-    assert.equal(drone.model.inScope(drone.model.roles, environment.id).length, 4);
+    // The roles of SYSMODEnvironment, which the drone environment specializes.
+    assert.equal(drone.model.inScope(drone.model.roles, environment.id).length, 10);
     assert.ok(drone.model.inScope(drone.model.methods, environment.id).some(m => m.name === "setupProject"), "the redefined SYSMOD steps are methods");
     assert.ok(drone.model.inScope(drone.model.processes, environment.id).length >= 1);
     assert.ok(drone.locate(environment.id), "an environment with an unrestricted name is found in the text");
@@ -466,15 +467,17 @@ check("SYSMOD Delivery Drone example: its MBSE environment and the SYSMOD steps 
     // Only the declared performers: no performers of the enclosing process.
     const step = name => tree.find(n => n.element.name === name).element;
     const performerNames = (b, kinds) => drone.model.performersOf(b, environment.id, kinds).map(r => r.name);
-    // describeProblemStatement: the productManager (responsibleFor) is no role of the drone environment, the requirementsEngineer supports it;
+    // describeProblemStatement: the productManager is responsible for it, the requirementsEngineer supports it;
     // the projectManager of the enclosing process is not a performer of the step.
-    assert.deepEqual(performerNames(step("describeProblemStatement"), ["primary", "additional"]), ["requirementsEngineer"], "describeProblemStatement: only its declared performers");
+    assert.deepEqual(performerNames(step("describeProblemStatement"), ["primary", "additional"]), ["productManager", "requirementsEngineer"], "describeProblemStatement: only its declared performers");
     assert.deepEqual(performerNames(step("setupProject"), ["primary", "additional"]), ["projectManager"], "setupProject: projectManager (responsibleFor)");
     // The roles of the SYSMOD steps and the owners of their products (SYSMODDefaultProcess).
     assert.deepEqual(performerNames(step("specifySystem"), ["primary"]), ["requirementsEngineer"], "specifySystem: requirementsEngineer");
-    // The drone environment has no test engineer: its verification engineer is not a TestEngineer (TestEngineer specializes VerificationEngineer, not vice versa).
-    assert.deepEqual(performerNames(step("performVerification"), ["primary"]), [], "performVerification: no test engineer in the drone environment");
+    // The test engineer performs the verification; it does not fill the slots of the verification engineer, although
+    // TestEngineer specializes VerificationEngineer (the role with the name of the slot is preferred).
+    assert.deepEqual(performerNames(step("performVerification"), ["primary"]), ["testEngineer"], "performVerification: the test engineer");
     assert.deepEqual(performerNames(step("performVerification"), ["additional"]), ["verificationEngineer"], "performVerification: supported by the verification engineer");
+    assert.deepEqual(performerNames(step("specifySystem"), ["additional"]), ["systemArchitect", "verificationEngineer"], "specifySystem: no test engineer");
     assert.deepEqual(performerNames(step("specifyVerificationCases"), ["additional"]), ["requirementsEngineer"], "supports connect primaryPerformer: the primary performer of specifySystem");
     const owners = drone.model.productOwnersOf(step("specifySystem"), environment.id).map(o => `${o.product.name}=${o.roles.map(r => r.name)}`);
     assert.deepEqual(owners, ["SystemSpecification=requirementsEngineer", "VerificationSpecification=verificationEngineer"], "product ownership");
@@ -519,14 +522,14 @@ check("overview for management: stages, sub-projects, on demand, who does what, 
     assert.deepEqual(stage("Specify system").supports.map(p => p.label), ["System architect", "Verification engineer"]);
     assert.deepEqual(stage("Specify system").outputs.map(p => p.label), ["System specification", "Verification specification"]);
     assert.deepEqual(stage("Model solution architecture").includes, ["Model functional architecture", "Model logical architecture", "Model product architecture"]);
-    // The drone environment has no test engineer: the declared role is shown, as not staffed.
-    assert.deepEqual(stage("Perform verification").leads.map(p => [p.label, p.staffed]), [["Test engineer", false]]);
+    // The drone environment inherits the test engineer of SYSMODEnvironment.
+    assert.deepEqual(stage("Perform verification").leads.map(p => [p.label, p.staffed]), [["Test engineer", true]]);
     assert.deepEqual(stage("Model sub-project").outputs.map(p => p.label), ["Sub-project", "Requirement flow down"]);
     const deliverable = label => o.deliverables.find(d => d.label === label);
     assert.deepEqual(deliverable("System specification").owners, ["Requirements engineer"]);
     assert.deepEqual(deliverable("Sub-project").usedBy.map(s => s.title), ["Integrate sub-projects"], "the integration takes the sub-projects back");
     assert.deepEqual(deliverable("Trade study report").producedBy.map(s => s.title), ["Specify trade study"]);
-    assert.ok(o.roles.some(r => r.label === "System analyst" && !r.staffed), "roles of the methodology without a role in the environment");
+    assert.ok(o.roles.some(r => r.label === "System analyst" && r.staffed), "the system analyst of SYSMODEnvironment");
     // The people with their organization units, and the roles grouped by unit (Who does what).
     assert.deepEqual(stage("Specify system").leads.map(p => p.units.map(u => u.label)), [["Systems engineering"]]);
     assert.deepEqual(o.roleGroups.map(g => [g.unit ? g.unit.label : null, g.roles.map(r => r.label)]), [
@@ -568,7 +571,7 @@ check("a list of performers with qualified names is read (the engine gives no va
     docs[0].content = docs[0].content.replace("action :>> describeSystemIdea {",
         `action :>> describeSystemIdea { :>> additionalPerformers = (${env}::systemArchitect, ${env}::projectManager);`);
     const drone = load(docs);
-    const method = drone.model.get(`${env}::sysmodMethodology::defaultProcess::describeSystemIdea`);
+    const method = drone.model.get(`${env}::sysmod::defaultProcess::describeSystemIdea`);
     assert.ok(method, "the redefined step");
     assert.deepEqual(drone.model.performersOf(method, env, ["additional"]).map(r => r.name).sort(), ["projectManager", "systemArchitect"]);
 });
@@ -588,7 +591,9 @@ check("organization units (simplified OSM): hierarchy, kind, assigned roles, rep
     assert.deepEqual(unit("systemsEngineering").roleIds.map(id => drone.model.get(id).name), ["systemArchitect", "requirementsEngineer"]);
     assert.equal(unit("controlStationSupplier").kind, "externalPartner");
     assert.equal(unit("controlStationSupplier").reportsToId, unit("projectOffice").id, "the feature chain droneCompany.projectOffice");
-    assert.deepEqual(drone.model.unitsOfRole(`${env}::projectManager`, env).map(u => u.name), ["projectOffice"]);
+    // The projectManager is a role of SYSMODEnvironment, inherited by the drone environment.
+    const projectManager = drone.model.inScope(drone.model.roles, env).find(r => r.name === "projectManager");
+    assert.deepEqual(drone.model.unitsOfRole(projectManager.id, env).map(u => u.name), ["projectOffice"]);
 });
 
 check("tools: the authoritative tool of a methodology product (ToolProductConnection) in the Delivery Drone environment", () => {
@@ -598,7 +603,7 @@ check("tools: the authoritative tool of a methodology product (ToolProductConnec
     assert.deepEqual(errorsOf(drone).filter(e => /requirementsTool|ownedProducts|toolProductConnections/.test(e)), []);
     const env = "DeliveryDrone::'Delivery Drone MBSE Environment'";
     const tool = drone.model.get(`${env}::requirementsTool`);
-    const spec = drone.model.get(`${env}::sysmodMethodology::systemRequirementsDescription`);
+    const spec = drone.model.get(`${env}::sysmod::systemRequirementsDescription`);
     assert.deepEqual(tool.ownedProductIds, [spec.id]);
     assert.deepEqual(drone.model.authoritativeToolsOf(spec, env).map(t => t.name), ["requirementsTool"]);
 });

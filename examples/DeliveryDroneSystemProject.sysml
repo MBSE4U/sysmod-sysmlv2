@@ -28,18 +28,12 @@ package <DD> DeliveryDrone {
     private import SYSMODMethodology::*;
     private import RequirementDerivation::*;
 
-    occurrence def <DDMBSEEnvironment> 'Delivery Drone MBSE Environment' :> MBSEMethodology::MBSEEnvironment {
+    occurrence def <DDMBSEEnvironment> 'Delivery Drone MBSE Environment' :> SYSMODEnvironment {
 
         // External tools used in the Delivery Drone MBSE Environment
         part matlab :> tools;
         part requirementsTool :> tools;
-        connection reqToolProduct :> toolProductConnections connect requirementsTool to sysmodMethodology.systemRequirementsDescription;
-
-        // Roles involved in the Delivery Drone MBSE Environment
-        part systemArchitect : Roles::SystemArchitect :> roles;
-        part verificationEngineer : Roles::VerificationEngineer :> roles;
-        part projectManager : Roles::ProjectManager :> roles;
-        part requirementsEngineer : Roles::RequirementsEngineer :> roles;
+        connection reqToolProduct :> toolProductConnections connect requirementsTool to sysmod.systemRequirementsDescription;
 
         // Organization of the Delivery Drone MBSE Environment (MBSEMethodology::OrgUnit, a simplified OMG OSM)
         part droneCompany : MBSEMethodology::OrgUnit :> orgUnits {
@@ -69,13 +63,11 @@ package <DD> DeliveryDrone {
             ref part :>> reportsTo = droneCompany.projectOffice;
         }
 
-        // Methodology used in the Delivery Drone MBSE Environment
-        part sysmodMethodology :>> methodology : SYSMODMethodologyDef {
-            part :>> tools :> SYSMODEnvironment::tools;
-            part :>> roles :> SYSMODEnvironment::roles;
-
+        // SYSMOD as the methodology of the environment (SYSMODEnvironment::sysmod): its roles, tools, and role connections
+        // are inherited; the redefinition adds only what is specific to the Delivery Drone project.
+        part :>> sysmod {
             //
-            // Products
+            // Products: the model elements of the Delivery Drone project
             //
             item :>> projectDescription {
                 ref item project :> modelElements = sysmodProject;
@@ -124,7 +116,7 @@ package <DD> DeliveryDrone {
             item :>> productArchitectureDescription {
                 ref part productArchitecture :> modelElements = sysmodProject.deliveryDroneProductContext;
                 ref part productArchitectureImpl :> modelElements = sysmodProject.deliveryDroneProductContextImpl;
-            }        
+            }
 
             //
             // Process Status
@@ -164,8 +156,8 @@ package <DD> DeliveryDrone {
                 action :>> performVerification { @StepStatus { status = StepStatusKind::open; percentage = 0.0 as Percentage; } }
                 action :>> specifyTradeStudy { @StepStatus { status = StepStatusKind::done; percentage = 1.0 as Percentage; } }
             }
+        }
 
-        }    
         occurrence sysmodProject : 'Delivery Drone Project' :>> rootProduct;
     }
 

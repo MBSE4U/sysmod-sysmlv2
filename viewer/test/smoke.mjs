@@ -64,7 +64,7 @@ for (const mode of ["passthrough", "closure"]) {
         same(env?.name, "Delivery Drone MBSE Environment", "environment");
         same(env.tools.map((t) => t.name), ["matlab", "requirementsTool"], "tools");
         same(env.orgUnits.map((u) => u.name), ["droneCompany", "controlStationSupplier"], "organization units");
-        same(env.methodology?.name, "sysmodMethodology", "methodology");
+        same(env.methodology?.name, "sysmod", "methodology");
     });
     check(`${mode}: the views of the environment only (the other views through the SYSMOD Map)`, () => {
         assert(Array.isArray(env.views), "views of the environment");

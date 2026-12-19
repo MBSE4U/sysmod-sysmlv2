@@ -478,7 +478,9 @@ export class DtfaModel {
      * The roles (tools) of an environment that fill a slot: its values; otherwise the slot itself (e.g. "connect editor
      * to write"), or the roles (tools) whose type is the type of the slot, e.g. verificationEngineer : VerificationEngineer
      * for a slot typed VerificationEngineer, and only if there is none, those whose types specialize it (e.g. a
-     * TestEngineer, which specializes VerificationEngineer).
+     * TestEngineer, which specializes VerificationEngineer). If several roles (tools) specialize it, those with the name of
+     * the slot are preferred, e.g. the verificationEngineer of SYSMODEnvironment for the slot verificationEngineer of a SYSMOD
+     * step, not its testEngineer, since SYSMOD binds the roles of a step by their names.
      */
     resolveSlot(slot, candidates) {
         const byValue = [];
@@ -490,7 +492,11 @@ export class DtfaModel {
         const type = slot.typeIds[0];
         if (!type) return [];
         const exact = candidates.filter(c => c.typeIds[0] === type);
-        return (exact.length ? exact : candidates.filter(c => c.typeIds.includes(type))).map(c => c.id);
+        if (exact.length) return exact.map(c => c.id);
+        const specializing = candidates.filter(c => c.typeIds.includes(type));
+        const slotName = slot.slotId.split("::").pop();
+        const named = specializing.filter(c => c.name === slotName);
+        return (named.length ? named : specializing).map(c => c.id);
     }
 
     /** The roles of an environment that own a product (ProductOwnershipConnection) in its methodology. */

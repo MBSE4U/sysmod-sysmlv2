@@ -668,9 +668,9 @@ View definitions of the SYSMODMethodology library with their backward traceabili
 | [BrownfieldArchitectureView](#view-brownfieldarchitectureview) | — | [ProblemSolutionViewpoint](#viewpoint-problemsolutionviewpoint) | [ProblemSolutionPitch](#concern-problemsolutionpitch), [MissionGoalsAndMeasures](#concern-missiongoalsandmeasures) | [ProductManager](#stakeholder-productmanager), [Acquirer](#stakeholder-acquirer) |
 | [MBSEEnvironmentView](#view-mbseenvironmentview) | — | [MBSEEnvironmentViewpoint](#viewpoint-mbseenvironmentviewpoint) | [MBSEEnvironmentSetup](#concern-mbseenvironmentsetup) | [ProcessEngineer](#stakeholder-processengineer), [InfrastructureManager](#stakeholder-infrastructuremanager), [ProjectManager](#stakeholder-projectmanager) |
 | [MBSEEnvironmentAIView](#view-mbseenvironmentaiview) | — | [MBSEEnvironmentViewpoint](#viewpoint-mbseenvironmentviewpoint) | [MBSEEnvironmentSetup](#concern-mbseenvironmentsetup) | [ProcessEngineer](#stakeholder-processengineer), [InfrastructureManager](#stakeholder-infrastructuremanager), [ProjectManager](#stakeholder-projectmanager) |
+| [SystemContextView](#view-systemcontextview) | — | — | — | — |
 | [SingleStakeholderView](#view-singlestakeholderview) | — | — | — | — |
 | [StakeholderView](#view-stakeholderview) | — | — | — | — |
-| [SystemContextView](#view-systemcontextview) | — | — | — | — |
 | [StakeholdersView](#view-stakeholdersview) | — | [RequirementsViewpoint](#viewpoint-requirementsviewpoint) | [StakeholderNeedsCoverage](#concern-stakeholderneedscoverage) | [RequirementsEngineer](#stakeholder-requirementsengineer), [ProductManager](#stakeholder-productmanager) |
 | [StakeholderNeedsView](#view-stakeholderneedsview) | — | [RequirementsViewpoint](#viewpoint-requirementsviewpoint) | [StakeholderNeedsCoverage](#concern-stakeholderneedscoverage) | [RequirementsEngineer](#stakeholder-requirementsengineer), [ProductManager](#stakeholder-productmanager) |
 | [SystemIdeaView](#view-systemideaview) | — | [ProblemSolutionViewpoint](#viewpoint-problemsolutionviewpoint) | [ProblemSolutionPitch](#concern-problemsolutionpitch), [MissionGoalsAndMeasures](#concern-missiongoalsandmeasures) | [ProductManager](#stakeholder-productmanager), [Acquirer](#stakeholder-acquirer) |
@@ -724,6 +724,7 @@ view def ProjectView :> StandardViewDefinitions::GeneralView {
     doc /* Product "The Project": the SYSMOD Project with its purpose, scope, project owner, and subProjects. */
     satisfy requirement pvp : ProjectViewpoint;
     filter @ProjectMetadata;
+    view projectOwnerView : SingleStakeholderView;
     render Views::asTreeDiagram;
 }
 ```
@@ -1085,6 +1086,46 @@ rendering asEnvironmentMap : AIRendering :> Views::renderings {
 
 _No example yet._
 
+<a id="view-systemcontextview"></a>
+
+### SystemContextView
+
+Base view for the system contexts. Shows the parts, ports, interfaces, connections, and use cases of the exposed system context as an interconnection diagram, without library elements.
+
+- **Specializes:** `InterconnectionView`
+- **Specialized by:** [SystemIdeaView](#view-systemideaview), [SpecificationSystemView](#view-specificationsystemview)
+
+**Backward traceability**
+
+- **SYSMOD steps:** —
+- **Viewpoints:** —
+- **Concerns:** —
+- **Stakeholders:** —
+- **ISO 15288 processes:** —
+
+**Dependencies**
+
+_Not tied to Project artifacts; the view shows whatever a project exposes, see its specializations._
+
+**Definition**
+
+```sysml
+view def SystemContextView :> StandardViewDefinitions::InterconnectionView {
+    doc /* Base view for the system contexts. Shows the parts, ports, interfaces, connections, and use cases
+        * of the exposed system context as an interconnection diagram, without library elements.
+        */
+    filter @SysML::PartUsage or @SysML::PortUsage or @SysML::InterfaceUsage or @SysML::ConnectionUsage or @SysML::UseCaseUsage;
+    filter not (@KerML::Element::isLibraryElement);
+    render Views::asInterconnectionDiagram;
+}
+```
+
+**Example**
+
+![SystemContextView example](examples/views/systemContextView.svg)
+
+_Illustrative example based on the Delivery Drone example model ([systemContextView.svg](examples/views/systemContextView.svg))._
+
 <a id="view-singlestakeholderview"></a>
 
 ### SingleStakeholderView
@@ -1160,46 +1201,6 @@ view def StakeholderView :> StandardViewDefinitions::GeneralView {
 **Example**
 
 _No example yet._
-
-<a id="view-systemcontextview"></a>
-
-### SystemContextView
-
-Base view for the system contexts. Shows the parts, ports, interfaces, connections, and use cases of the exposed system context as an interconnection diagram, without library elements.
-
-- **Specializes:** `InterconnectionView`
-- **Specialized by:** [SystemIdeaView](#view-systemideaview), [SpecificationSystemView](#view-specificationsystemview)
-
-**Backward traceability**
-
-- **SYSMOD steps:** —
-- **Viewpoints:** —
-- **Concerns:** —
-- **Stakeholders:** —
-- **ISO 15288 processes:** —
-
-**Dependencies**
-
-_Not tied to Project artifacts; the view shows whatever a project exposes, see its specializations._
-
-**Definition**
-
-```sysml
-view def SystemContextView :> StandardViewDefinitions::InterconnectionView {
-    doc /* Base view for the system contexts. Shows the parts, ports, interfaces, connections, and use cases
-        * of the exposed system context as an interconnection diagram, without library elements.
-        */
-    filter @SysML::PartUsage or @SysML::PortUsage or @SysML::InterfaceUsage or @SysML::ConnectionUsage or @SysML::UseCaseUsage;
-    filter not (@KerML::Element::isLibraryElement);
-    render Views::asInterconnectionDiagram;
-}
-```
-
-**Example**
-
-![SystemContextView example](examples/views/systemContextView.svg)
-
-_Illustrative example based on the Delivery Drone example model ([systemContextView.svg](examples/views/systemContextView.svg))._
 
 <a id="view-stakeholdersview"></a>
 
@@ -2144,4 +2145,4 @@ _Solid arrow: the target view builds on the source view. Dotted arrow: the sourc
 | [VerificationMatrixView](#view-verificationmatrixview) | `verificationContext.verificationCases` | `SpecifyVerificationContext` | [SpecificationSystemView](#view-specificationsystemview) | — | [SpecificationSystemView](#view-specificationsystemview) | — |
 | [TradeStudyView](#view-tradestudyview) | `tradeStudies`, `systemObjectives` | `SpecifyTradeStudy`, `DefineSystemObjectives` | [SpecificationSystemView](#view-specificationsystemview), [StakeholderNeedsView](#view-stakeholderneedsview), [SystemIdeaView](#view-systemideaview) | `decisionSituation`, `systemObjectivesDescription` | [StakeholderNeedsView](#view-stakeholderneedsview), [SystemIdeaView](#view-systemideaview) | [SpecificationSystemView](#view-specificationsystemview), [UseCasesView](#view-usecasesview), [UseCaseFlowView](#view-usecaseflowview), [SystemRequirementsView](#view-systemrequirementsview), [SpecificationTreeView](#view-specificationtreeview) |
 
-Not tied to Project artifacts: [BrownfieldArchitectureView](#view-brownfieldarchitectureview), [MBSEEnvironmentView](#view-mbseenvironmentview), [MBSEEnvironmentAIView](#view-mbseenvironmentaiview), [SingleStakeholderView](#view-singlestakeholderview), [StakeholderView](#view-stakeholderview), [SystemContextView](#view-systemcontextview), [SolutionArchitectureView](#view-solutionarchitectureview), [AIUseCaseView](#view-aiusecaseview), [AIUseCase4ManagersView](#view-aiusecase4managersview). They are base views or show whatever a project exposes, e.g., a use case package. See the views for the artifacts behind each dependency.
+Not tied to Project artifacts: [BrownfieldArchitectureView](#view-brownfieldarchitectureview), [MBSEEnvironmentView](#view-mbseenvironmentview), [MBSEEnvironmentAIView](#view-mbseenvironmentaiview), [SystemContextView](#view-systemcontextview), [SingleStakeholderView](#view-singlestakeholderview), [StakeholderView](#view-stakeholderview), [SolutionArchitectureView](#view-solutionarchitectureview), [AIUseCaseView](#view-aiusecaseview), [AIUseCase4ManagersView](#view-aiusecase4managersview). They are base views or show whatever a project exposes, e.g., a use case package. See the views for the artifacts behind each dependency.

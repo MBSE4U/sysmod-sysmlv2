@@ -664,6 +664,7 @@ export function sectionStakeholders(M) {
 const MBSE = {
   environment: 'MBSEMethodology::MBSEEnvironment',
   envViews: 'MBSEMethodology::MBSEEnvironment::views',
+  behaviorViews: 'MBSEMethodology::MethodologyBehavior::views',
   tools: 'MBSEMethodology::MBSEEnvironment::tools',
   roles: 'MBSEMethodology::MBSEEnvironment::roles',
   orgUnits: 'MBSEMethodology::MBSEEnvironment::orgUnits',
@@ -683,6 +684,19 @@ function exposedOf(M, view) {
   }).filter((x) => x && !x.startsWith('::'));
 }
 
+/** The documentation of a view: its own, else that of the views it subsets or redefines (e.g. a product's view) */
+function viewDoc(M, view, seen = new Set()) {
+  if (!view || seen.has(view['@id'])) return '';
+  seen.add(view['@id']);
+  const own = docOf(M, view, false);
+  if (own) return own;
+  for (const s of M.all(view.ownedSpecialization)) {
+    const g = M.get(ref(s.general));
+    if (g && g['@type'] === 'ViewUsage' && !isBaseFeature(g)) { const t = viewDoc(M, g, seen); if (t) return t; }
+  }
+  return '';
+}
+
 /**
  * A view usage for the viewer: name, view definitions, documentation, what it exposes, and its stakeholders (viewpoints ->
  * concerns -> stakeholders, see viewStakeholders). renderings: file names a rendering of the view could have (the example
@@ -692,13 +706,12 @@ export function readView(M, view) {
   const defs = definitionsOf(M, view);
   const st = new Map();
   for (const d of [view, ...defs]) for (const x of viewStakeholders(M, d)) st.set(x.name, x);
-  const own = M.all(view.documentation).length ? docOf(M, view, false) : '';
   return {
     id: view['@id'],
     name: nameOf(view),
     qualifiedName: view.qualifiedName || '',
     definitions: defs.map(nameOf).filter(Boolean),
-    doc: own || defs.map((d) => docOf(M, d, false)).find(Boolean) || '',
+    doc: viewDoc(M, view) || defs.map((d) => docOf(M, d, false)).find(Boolean) || '',
     exposes: exposedOf(M, view),
     stakeholders: [...st.values()].sort((a, b) => a.name.localeCompare(b.name)),
     renderings: [...new Set([nameOf(view), ...defs.map((d) => lowerFirst(nameOf(d)))].filter(Boolean))].map((n) => n + '.svg'),
@@ -749,6 +762,18 @@ export function readEnvironment(M, project) {
   };
 }
 
+/**
+ * The views of the project: the views of the step SetupProject (MethodologyBehavior::views) — of the setupProject of the
+ * methodology of the project's environment, else of the action definition SYSMODMethodology::Methods::SetupProject.
+ */
+export function readProjectViews(M, project) {
+  const env = readEnvironment(M, project);
+  const meth = env?.methodology ? M.get(env.methodology.id) : null;
+  const setup = (meth && featuresOf(M, meth).find((f) => nameOf(f) === 'setupProject'))
+    || M.byQName('SYSMODMethodology::Methods::SetupProject');
+  return setup ? viewsOf(M, setup, MBSE.behaviorViews) : [];
+}
+
 /** Everything the viewer shows for one SYSMOD project. Plain data: strings, arrays, objects. */
 export function readProject(M, projectId) {
   const project = M.get(projectId);
@@ -788,6 +813,8 @@ export function readProject(M, projectId) {
     viewStakeholders: sectionStakeholders(M),
     // the MBSE environment of the project with its views
     environment: readEnvironment(M, project),
+    // the views of the project: those of the step SetupProject
+    views: readProjectViews(M, project),
   };
   view.map = mapOf(view);
   view.checks = checksOf(view);

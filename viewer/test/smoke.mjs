@@ -68,7 +68,13 @@ for (const mode of ["passthrough", "closure"]) {
     });
     check(`${mode}: the views of the environment only (the other views through the SYSMOD Map)`, () => {
         assert(Array.isArray(env.views), "views of the environment");
-        assert(!("behaviors" in env) && !("views" in v), "no views of the processes, methods or project");
+        assert(!("behaviors" in env), "no views of the processes or methods");
+    });
+    check(`${mode}: the views of the project are those of SetupProject, with their documentation`, () => {
+        const names = v.views.map((x) => x.name);
+        for (const n of ["projectView", "projectAIView", "sysmodMapView"]) assert(names.includes(n), "project view " + n);
+        assert(v.views.every((x) => x.doc && x.stakeholders.length), "documentation and stakeholders of the project views");
+        assert(env.views.every((x) => x.doc), "documentation of the environment views");
     });
 }
 

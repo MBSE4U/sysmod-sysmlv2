@@ -169,7 +169,7 @@ button, input, select { font: inherit; color: inherit; }
 .sv-view-doc { display: block; margin: 0.25rem 0 0 1.1rem; font-family: var(--font-text); font-size: 0.9375rem; line-height: 1.5; color: var(--ink); white-space: pre-line; }
 .sv-view-body { display: grid; gap: 0.45rem; padding: 0.5rem 0 0.35rem; }
 .sv-view-img { max-width: 100%; height: auto; border: 1px solid color-mix(in oklab, var(--line) 35%, transparent); border-radius: 4px; background: #fff; }
-.sv-filter { margin: 1.25rem 0 0; font-size: 0.875rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.4rem; }
+.sv-filter { margin: 2rem 0 0; padding-top: 1rem; border-top: 1.5px solid var(--line); font-size: 0.875rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.4rem; }
 .sv-filter-select { font: inherit; color: var(--ink); background: transparent; border: 1px solid color-mix(in oklab, var(--line) 60%, transparent); border-radius: 4px; padding: 0.05rem 0.35rem; max-width: 100%; }
 .sv-filter-select:focus-visible { outline: 2px solid var(--c-methods); outline-offset: 2px; }
 .sv-for { margin: -0.35rem 0 0.9rem; font-size: 0.8125rem; }

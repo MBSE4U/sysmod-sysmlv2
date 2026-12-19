@@ -44,9 +44,6 @@
   <circle cx="212" cy="422" r="7" fill="#7a7f87"/>
   <path d="M201 442 q 0 -11 11 -11 q 11 0 11 11 z" fill="#7a7f87"/>
   <text x="230" y="434" font-size="12.5" fill="#111" text-anchor="start">Test Engineer</text>
-  <circle cx="212" cy="454" r="7" fill="#7a7f87"/>
-  <path d="M201 474 q 0 -11 11 -11 q 11 0 11 11 z" fill="#7a7f87"/>
-  <text x="230" y="466" font-size="12.5" fill="#111" text-anchor="start">Validation Engineer</text>
   <path d="M360 147 C 390 147, 390 320.0, 410 320.0" fill="none" stroke="#2f6fb0" stroke-width="1.6"/>
   <path d="M360 237 C 390 237, 390 320.0, 410 320.0" fill="none" stroke="#2f6fb0" stroke-width="1.6"/>
   <path d="M360 311 C 390 311, 390 320.0, 410 320.0" fill="none" stroke="#2f6fb0" stroke-width="1.6"/>

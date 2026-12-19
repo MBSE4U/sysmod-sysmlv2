@@ -8,9 +8,10 @@ library package SYSMODMethodology {
      * SYSMOD as an MBSE methodology based on the concepts of the library package MBSEMethodology (MBSEMethodology.sysml):
      * - SYSMOD is the methodology (MBSEMethodology::Methodology) with the process defaultProcess and its roles: the
      *   roles of ISO15288::Roles that are responsible for the ISO/IEC/IEEE 15288 processes refined by the
-     *   SYSMOD steps (design engineer, system analyst, integration engineer, validation engineer) and the SYSMOD roles
+     *   SYSMOD steps (design engineer, system analyst, integration engineer) and the SYSMOD roles
      *   of package Roles that specialize them (project manager, product owner, requirements engineer, system architect,
-     *   verification engineer, test engineer).
+     *   verification engineer, test engineer). The SYSMOD verification engineer merges the verification engineer and the
+     *   validation engineer of ISO15288::Roles.
      *   The project manager is responsible for the process; the other roles support it, are responsible for or support
      *   its steps, and own the products of the steps (see SYSMODDefaultProcess).
      * - SYSMODEnvironment is the MBSE environment (MBSEMethodology::MBSEEnvironment) of a project that uses SYSMOD as its
@@ -101,9 +102,6 @@ library package SYSMODMethodology {
         part testEngineer : Roles::TestEngineer :> roles {
             doc /* The test engineer of the environment. */
         }
-        part validationEngineer : ISO15288::Roles::ValidationEngineer :> roles {
-            doc /* The validation engineer of the environment. */
-        }
         part sysmod : SYSMODMethodologyDef :>> methodology {
             doc /* SYSMOD as the methodology of the environment, performed by the roles of the environment. */
             part :>> projectManager :> SYSMODEnvironment::projectManager;
@@ -115,7 +113,6 @@ library package SYSMODMethodology {
             part :>> integrationEngineer :> SYSMODEnvironment::integrationEngineer;
             part :>> verificationEngineer :> SYSMODEnvironment::verificationEngineer;
             part :>> testEngineer :> SYSMODEnvironment::testEngineer;
-            part :>> validationEngineer :> SYSMODEnvironment::validationEngineer;
         }
 
         connection :> roleConnection connect projectManager to sysmod;
@@ -127,7 +124,6 @@ library package SYSMODMethodology {
         connection :> roleConnection connect integrationEngineer to sysmod;
         connection :> roleConnection connect verificationEngineer to sysmod;
         connection :> roleConnection connect testEngineer to sysmod;
-        connection :> roleConnection connect validationEngineer to sysmod;
 
         view mbseEnvironmentView : ViewDefinitions::MBSEEnvironmentView :> views {
             doc /* The MBSE environment of the project: its tools, its roles, its organization units, and SYSMOD as its
@@ -175,9 +171,6 @@ library package SYSMODMethodology {
         part testEngineer : Roles::TestEngineer :> roles {
             doc /* The role that performs the verification. */
         }
-        part validationEngineer : ISO15288::Roles::ValidationEngineer :> roles {
-            doc /* The role that supports the system objectives and the verification context with the view of validation. */
-        }
         connection :> responsibleFor connect projectManager to defaultProcess;
         connection :> supports connect productManager to defaultProcess;
         connection :> supports connect requirementsEngineer to defaultProcess;
@@ -187,7 +180,6 @@ library package SYSMODMethodology {
         connection :> supports connect integrationEngineer to defaultProcess;
         connection :> supports connect verificationEngineer to defaultProcess;
         connection :> supports connect testEngineer to defaultProcess;
-        connection :> supports connect validationEngineer to defaultProcess;
 
         //
         // Products
@@ -277,7 +269,6 @@ library package SYSMODMethodology {
             ref part :>> integrationEngineer :> SYSMODMethodologyDef::integrationEngineer;
             ref part :>> verificationEngineer :> SYSMODMethodologyDef::verificationEngineer;
             ref part :>> testEngineer :> SYSMODMethodologyDef::testEngineer;
-            ref part :>> validationEngineer :> SYSMODMethodologyDef::validationEngineer;
         }
     }
 
@@ -328,14 +319,11 @@ library package SYSMODMethodology {
         ref part integrationEngineer : ISO15288::Roles::IntegrationEngineer :> additionalPerformers {
             doc /* The integration engineer, an additional performer of the process (Integration). */
         }
-        ref part verificationEngineer : ISO15288::Roles::VerificationEngineer :> additionalPerformers {
-            doc /* The verification engineer, an additional performer of the process (Verification). */
+        ref part verificationEngineer : Roles::VerificationEngineer :> additionalPerformers {
+            doc /* The verification engineer, an additional performer of the process (Verification and Validation). */
         }
         ref part testEngineer : Roles::TestEngineer :> additionalPerformers {
             doc /* The test engineer, an additional performer of the process (Verification). */
-        }
-        ref part validationEngineer : ISO15288::Roles::ValidationEngineer :> additionalPerformers {
-            doc /* The validation engineer, an additional performer of the process (Validation). */
         }
 
         in item projectDescription : Products::ProjectDescription :> inputs {
@@ -648,11 +636,11 @@ library package SYSMODMethodology {
 
         connection :> responsibleFor connect productManager to defineSystemObjectives;
         connection :> supports connect systemArchitect to defineSystemObjectives;
-        connection :> supports connect validationEngineer to defineSystemObjectives;
+        connection :> supports connect verificationEngineer to defineSystemObjectives;
         connection :> productOwnership connect productManager to defineSystemObjectives.systemObjectives;
         action defineSystemObjectives : Methods::DefineSystemObjectives :> submethods { @StepStatus; }
         bind defineSystemObjectives.systemArchitect = systemArchitect;
-        bind defineSystemObjectives.validationEngineer = validationEngineer;
+        bind defineSystemObjectives.verificationEngineer = verificationEngineer;
 
         connection :> responsibleFor connect requirementsEngineer to specifySystem;
         connection :> supports connect systemArchitect to specifySystem;
@@ -689,12 +677,10 @@ library package SYSMODMethodology {
         connection :> responsibleFor connect verificationEngineer to specifyVerificationContext;
         connection :> supports connect systemArchitect to specifyVerificationContext;
         connection :> supports connect testEngineer to specifyVerificationContext;
-        connection :> supports connect validationEngineer to specifyVerificationContext;
         connection :> productOwnership connect verificationEngineer to specifyVerificationContext.verificationSpecification;
         action specifyVerificationContext : Methods::SpecifyVerificationContext :> submethods { @StepStatus; }
         bind specifyVerificationContext.systemArchitect = systemArchitect;
         bind specifyVerificationContext.testEngineer = testEngineer;
-        bind specifyVerificationContext.validationEngineer = validationEngineer;
 
         connection :> responsibleFor connect testEngineer to performVerification;
         connection :> supports connect verificationEngineer to performVerification;
@@ -751,11 +737,13 @@ library package SYSMODMethodology {
             * defined in the ISO/IEC/IEEE 15288 standard. */
         }
 
-        part def VerificationEngineer :> ISO15288::Roles::VerificationEngineer, ProjectMember {
+        part def VerificationEngineer :> ISO15288::Roles::VerificationEngineer, ISO15288::Roles::ValidationEngineer, ProjectMember {
             doc
-            /* The verification engineer who specifies the verification: the verification context and the verification cases
-            * that provide objective evidence that the system of interest fulfills its requirements. The test engineer performs
-            * the verification. A sub role of the VerificationEngineer defined in the ISO/IEC/IEEE 15288 standard. */
+            /* The verification engineer who specifies the verification and the validation: the verification context and the
+            * verification cases that provide objective evidence that the system of interest fulfills its requirements and,
+            * with the view of validation, its system objectives in its intended use. The test engineer performs the
+            * verification. SYSMOD merges the VerificationEngineer and the ValidationEngineer defined in the ISO/IEC/IEEE 15288
+            * standard into this role, a sub role of both. */
         }
 
         part def TestEngineer :> ISO15288::Roles::VerificationEngineer, ProjectMember {
@@ -950,8 +938,8 @@ library package SYSMODMethodology {
             ref part systemArchitect : ISO15288::Roles::SystemArchitect :> additionalPerformers {
                 doc /* The system architect, who supports the system objectives with the view of the architecture. */
             }
-            ref part validationEngineer : ISO15288::Roles::ValidationEngineer :> additionalPerformers {
-                doc /* The validation engineer, who supports the system objectives with the view of validation. */
+            ref part verificationEngineer : Roles::VerificationEngineer :> additionalPerformers {
+                doc /* The verification engineer, who supports the system objectives with the view of validation. */
             }
             in item systemObjectivesDescription : Products::SystemObjectivesDescription :> inputs {
                 doc /* The informal description of the system objectives. */
@@ -1305,17 +1293,14 @@ library package SYSMODMethodology {
         action def SpecifyVerificationContext :> MBSEMethodology::Method {
             doc
             /* Specifies the verification context returned by SpecifySystem: types it by a system context definition whose system of interest is the system under verification, which can be any specialization of the black-box specification system, e.g., a simulation model, a prototype, or finally the integrated product system, since the verification context specializes the specification context, and adds the test systems, e.g., test benches or a wind tunnel, as actors. The verification cases of the context, specified in SpecifySystem, are bound to the system under verification and not changed. Refines the ISO 15288 Verification and Validation processes. */
-            ref part :>> primaryPerformer : ISO15288::Roles::VerificationEngineer {
-                doc /* The verification engineer, who is responsible for the step. */
+            ref part :>> primaryPerformer : Roles::VerificationEngineer {
+                doc /* The verification engineer, who is responsible for the step, also with the view of validation. */
             }
             ref part systemArchitect : ISO15288::Roles::SystemArchitect :> additionalPerformers {
                 doc /* The system architect, who supports the verification context with the view of the architecture. */
             }
             ref part testEngineer : Roles::TestEngineer :> additionalPerformers {
                 doc /* The test engineer, who supports the verification context with the view of the test systems. */
-            }
-            ref part validationEngineer : ISO15288::Roles::ValidationEngineer :> additionalPerformers {
-                doc /* The validation engineer, who supports the verification context with the view of validation. */
             }
             in item systemSpecification : Products::SystemSpecification :> inputs {
                 doc /* The system specification with the system requirements that the verification cases verify. */

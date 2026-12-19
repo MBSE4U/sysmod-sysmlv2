@@ -256,7 +256,9 @@ function projectHead(v, sourceLabel, size, ms) {
     h('p', { class: 'ui text-muted sv-origin' }, origin),
     v.purpose ? h('p', { class: 'sv-purpose' }, h('span', { class: 'ui font-semibold' }, 'Purpose: '), v.purpose) : null,
     v.scope ? h('p', { class: 'sv-purpose' }, h('span', { class: 'ui font-semibold' }, 'Scope: '), v.scope) : null,
-    v.owner ? h('p', { class: 'ui m-0' }, h('span', { class: 'font-semibold' }, 'Project owner: '), v.owner) : null);
+    v.owner ? h('p', { class: 'ui m-0' }, h('span', { class: 'font-semibold' }, 'Project owner: '), v.owner) : null,
+    // the views of the step SetupProject: the project cover, its management summary and the SYSMOD Map
+    v.views?.length ? viewsBlock('Views of the project', v.views) : null);
 }
 
 function problemSection(v) {
@@ -459,9 +461,10 @@ function viewCard(view) {
   const card = h('details', { class: 'sv-view', 'data-stakeholders': ' ' + st.map((x) => x.name).join(' ') + ' ' },
     h('summary', { class: 'ui' },
       h('span', { class: 'font-semibold' }, view.name), h('span', { class: 'notation text-muted' }, typesText(view.definitions)),
-      st.length ? h('span', { class: 'text-muted sv-view-for' }, ' · for ' + st.map((x) => x.label).join(', ')) : null),
+      st.length ? h('span', { class: 'text-muted sv-view-for' }, ' · for ' + st.map((x) => x.label).join(', ')) : null,
+      // the documentation of the view, readable without opening it
+      h('span', { class: 'sv-view-doc' }, view.doc || 'No documentation.')),
     h('div', { class: 'sv-view-body' },
-      view.doc ? paras(view.doc, 'm-0') : h('p', { class: 'ui text-muted m-0' }, 'No documentation.'),
       view.exposes.length ? h('p', { class: 'ui text-muted m-0' }, 'Exposes ', h('span', { class: 'notation' }, view.exposes.join(', '))) : null,
       h('p', { class: 'notation text-muted m-0' }, view.qualifiedName)));
   const urls = view.renderings.map((f) => renderingOf(f)).filter(Boolean);
@@ -561,7 +564,7 @@ function stakeholderFilter(v, sections, root) {
       a.classList.toggle('sv-cell-hidden', hidden);
       if (hidden) a.setAttribute('aria-disabled', 'true'); else a.removeAttribute('aria-disabled');
     }
-    // the views of the environment: only those for the stakeholder
+    // the views of the environment and the project: only those for the stakeholder
     for (const card of root.querySelectorAll('.sv-view')) card.hidden = !!selectedStakeholder && !card.dataset.stakeholders.includes(' ' + selectedStakeholder + ' ');
     for (const block of root.querySelectorAll('details.sv-views')) {
       const cards = block.querySelectorAll('.sv-view'), visible = [...cards].filter((c) => !c.hidden).length;

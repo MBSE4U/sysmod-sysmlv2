@@ -40,7 +40,7 @@
     {
       "name": "examples/DeliveryDroneSystemProject.sysml",
       "role": "example",
-      "sha256": "57fda73ccd974f883e760a62587dfbf31e6904cad8ecae8a84f21850a078bd12"
+      "sha256": "acf49253a026359c26913808c3c7fdfc44b1ba4818905e4f63141c3c16bb48c4"
     },
     {
       "name": "examples/DeliveryDroneSystemStakeholders.sysml",

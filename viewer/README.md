@@ -3,7 +3,7 @@
 A web page that shows a **SYSMOD project** of a SysML v2 model the way the method structures it:
 
 - the **MBSE environment** of the project (`MBSEMethodology::MBSEEnvironment` whose `rootProduct` is the project): methodology, root product, tools, roles and organization units
-- the **views of the environment** (`MBSEEnvironment::views`) in a section that opens and closes: each view shows its view definition, its stakeholders (viewpoints → concerns → stakeholders), its documentation, what it exposes and, if there is one in `examples/views/`, its rendering. The views of the project are reached through its **SYSMOD Map**
+- the **views of the environment** (`MBSEEnvironment::views`) in a section that opens and closes: each view shows its view definition, its stakeholders (viewpoints → concerns → stakeholders), its documentation, what it exposes and, if there is one in `examples/views/`, its rendering. Below the project, the **views of the project**: the views of the step SetupProject (project cover, management summary, SYSMOD Map). The documentation of each view is shown with its name; the other views are reached through the SYSMOD Map
 - the **SYSMOD Map**, the problem statement, the system idea and its objectives, stakeholders, needs, system requirements, system use cases and the **system context** of every architecture, from the brownfield to the product architecture
 - **Views for** a stakeholder: shows only the views whose viewpoints frame concerns of that stakeholder
 

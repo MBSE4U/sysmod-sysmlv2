@@ -168,6 +168,7 @@ button, input, select { font: inherit; color: inherit; }
 .sv-view[hidden] { display: none; }
 .sv-view > summary { cursor: pointer; }
 .sv-view-for { font-size: 0.8125rem; }
+.sv-view-doc { display: block; margin: 0.25rem 0 0 1.1rem; font-family: var(--font-text); font-size: 0.9375rem; line-height: 1.5; color: var(--ink); white-space: pre-line; }
 .sv-view-body { display: grid; gap: 0.45rem; padding: 0.5rem 0 0.35rem; }
 .sv-view-img { max-width: 100%; height: auto; border: 1px solid color-mix(in oklab, var(--line) 35%, transparent); border-radius: 4px; background: #fff; }
 .sv-filter { margin: 1.25rem 0 0; font-size: 0.875rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.4rem; }

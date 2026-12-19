@@ -902,9 +902,12 @@ function environmentSection(e) {
 /** All sections of a project */
 function projectSections(v, contexts) {
   currentProject = v.name || '';
+  const ctx = v.contexts.map((c, i) => [contexts[i].key, section('sv-ctx-' + contexts[i].key, contexts[i].title, c ? contextView(c) : empty('No ' + contexts[i].role + ' in the model.'))]);
+  // the brownfield system first: the existing system the problem statement starts from
+  const brownfield = ctx.filter(([k]) => k === 'BFAC').map(([, el]) => el);
   return [
-    mapSection(v), problemSection(v), ideaSection(v), stakeholderSection(v), needsSection(v), requirementsSection(v), useCaseSection(v),
-    ...v.contexts.map((c, i) => section('sv-ctx-' + contexts[i].key, contexts[i].title, c ? contextView(c) : empty('No ' + contexts[i].role + ' in the model.'))),
+    mapSection(v), ...brownfield, problemSection(v), ideaSection(v), stakeholderSection(v), needsSection(v), requirementsSection(v), useCaseSection(v),
+    ...ctx.filter(([k]) => k !== 'BFAC').map(([, el]) => el),
   ].filter(Boolean);
 }
 

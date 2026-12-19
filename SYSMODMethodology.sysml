@@ -125,6 +125,9 @@ library package SYSMODMethodology {
         connection :> roleConnection connect verificationEngineer to sysmod;
         connection :> roleConnection connect testEngineer to sysmod;
 
+        //
+        // Views
+        //
         view mbseEnvironmentView : ViewDefinitions::MBSEEnvironmentView :> views {
             doc /* The MBSE environment of the project: its tools, its roles, its organization units, and SYSMOD as its
                  * methodology, with the connections of the tools and roles to the methodology. A project environment that
@@ -134,6 +137,9 @@ library package SYSMODMethodology {
         view mbseEnvironmentAIView : ViewDefinitions::MBSEEnvironmentAIView :> views{
             doc /* The MBSE environment of the project as an AI-generated one-page map for readers who do not read SysML. */
             expose SYSMODEnvironment::*;
+        }
+        view sysmodMapView : ViewDefinitions::SYSMODMapView {
+            expose rootProduct;
         }
     }
 
@@ -241,7 +247,9 @@ library package SYSMODMethodology {
             /* The product architecture is a description of the concrete, physical or deployable building blocks of the solution system. */
         }        
 
-
+        //
+        // Processes
+        //
         action defaultProcess : SYSMODDefaultProcess :> processes {
             doc /* The default SYSMOD process, performed by the roles of the methodology. */
 
@@ -2079,7 +2087,6 @@ library package SYSMODMethodology {
             doc /* Abstract view for all SYSMOD views. It defines the common structure and elements that all SYSMOD views should have. */
             attribute name : ScalarValues::String default := (this as SysML::Element).name;
         }
-
 
         view def ProjectView :> StandardViewDefinitions::GeneralView, SYSMODView {
             doc /* Product "The Project": the project cover as tree diagram with the exposed SYSMOD Project as root and its

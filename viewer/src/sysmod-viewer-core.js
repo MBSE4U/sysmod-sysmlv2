@@ -973,13 +973,21 @@ export function hashText(text) {
 function viewLabel(M, view, seen = new Set()) {
   if (!view || seen.has(view['@id'])) return '';
   seen.add(view['@id']);
-  const own = valueOf(M, ownedFeaturesOf(M, view).find((f) => nameOf(f) === 'name' && f['@type'] === 'AttributeUsage'));
+  // only a text: the default of SYSMODView, (this as SysML::Element).name, is the name of the view usage anyway
+  const text = (f) => {
+    for (const r of M.all(f?.ownedRelationship)) {
+      const e = r['@type'] === 'FeatureValue' ? M.get(r.value) : null;
+      if (e?.['@type'] === 'LiteralString' && String(e.value).trim()) return String(e.value).trim();
+    }
+    return '';
+  };
+  const own = text(ownedFeaturesOf(M, view).find((f) => nameOf(f) === 'name' && f['@type'] === 'AttributeUsage'));
   if (own) return own;
   for (const s of M.all(view.ownedSpecialization)) {
     const g = M.get(ref(s.general));
     if (g && g['@type'] === 'ViewUsage' && !isBaseFeature(g)) { const t = viewLabel(M, g, seen); if (t) return t; }
   }
-  return valueNamed(M, view, 'name') || definitionsOf(M, view).map((d) => valueNamed(M, d, 'name')).find(Boolean) || '';
+  return text(featureNamed(M, view, 'name', 'AttributeUsage')) || definitionsOf(M, view).map((d) => text(featureNamed(M, d, 'name', 'AttributeUsage'))).find(Boolean) || '';
 }
 
 export function readView(M, view) {

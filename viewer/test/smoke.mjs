@@ -108,6 +108,8 @@ for (const mode of ["passthrough", "closure"]) {
         assert(a.PS.views.some((x) => x.name === "problemStatementAIView" && x.ai), "AI view of the problem statement");
         same(a.PS.subjectId, v.problemStatement.id, "the problem statement is the subject of its views");
         assert([...env.views, ...v.views, ...a.PS.views].every((x) => x.label), "every view has a name to show");
+        same(v.views.map((x) => x.label), ["Project Cover", "Project Summary", "SYSMOD Map"], "names of the project views (attribute name)");
+        same(env.views.map((x) => x.label), ["MBSE Environment", "MBSE Environment Map"], "names of the environment views");
     });
 }
 

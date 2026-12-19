@@ -704,7 +704,7 @@ function aiSettingsForm(status, intro) {
  * provider and key, and what was generated before for the same request (kept in the browser). The settings (provider,
  * model, address, key) open before the first call and with the link "AI settings"; they say what is sent where.
  */
-function aiPanel(view, subjectId, card) {
+function aiPanel(view, subjectId, card, files = []) {
   const panel = h('div', { class: 'sv-ai' });
   const out = h('div', { class: 'sv-ai-result' });
   const status = h('p', { class: 'ui text-muted sv-ai-status m-0', 'aria-live': 'polite' });
@@ -729,7 +729,22 @@ function aiPanel(view, subjectId, card) {
     out.replaceChildren(aiOutput(c.result, `Generated with ${c.model}${c.provider ? ' (' + c.provider + ')' : ''} on ${new Date(c.at).toLocaleString()} in this browser.`));
     btn.textContent = 'Generate again';
   };
-  card.addEventListener('toggle', () => { if (card.open && aiModel && !out.childNodes.length) { const c = cached(); if (c) show(c); } });
+  /** the rendering of the example, generated in advance (examples/views/<view>.svg or .md), if there is one */
+  const showExample = async () => {
+    for (const [f, url] of files) {
+      if (f.endsWith('.md')) {
+        try { const r = await fetch(url); if (r.ok) { out.replaceChildren(aiOutput({ kind: 'markdown', text: await r.text() }, 'Rendering of the example, made in advance. Generate with AI makes it for the model as it is now.')); return; } } catch { /* next */ }
+        continue;
+      }
+      const ok = await new Promise((res) => { const i = new Image(); i.onload = () => res(true); i.onerror = () => res(false); i.src = url; });
+      if (ok) { out.replaceChildren(h('div', { class: 'sv-ai-out' }, h('img', { class: 'sv-view-img', src: url, alt: 'Rendering of the view ' + (view.label || view.name) }), h('p', { class: 'ui text-muted sv-ai-note m-0' }, 'Rendering of the example, made in advance. Generate with AI makes it for the model as it is now.'))); return; }
+    }
+  };
+  card.addEventListener('toggle', () => {
+    if (!card.open || !aiModel || out.childNodes.length) return;
+    const c = cached();
+    if (c) show(c); else void showExample();
+  });
   // for a presentation of the views: the result in the browser
   card._aiCached = cached;
 
@@ -782,7 +797,7 @@ function aiPanel(view, subjectId, card) {
       status.textContent = `Done in ${elapsed(t0)}.`;
       return true;
     } catch (e) {
-      if (e?.name === 'AbortError') { status.textContent = 'Stopped.'; const c = cached(); if (c) show(c); else out.replaceChildren(); return false; }
+      if (e?.name === 'AbortError') { status.textContent = 'Stopped.'; const c = cached(); if (c) show(c); else { out.replaceChildren(); void showExample(); } return false; }
       status.textContent = e.message;
       if (e.status === 401 || e.status === 403) { delete aiKeys[st.provider.id]; store.set(AI_SET + 'key.' + st.provider.id, ''); fill(st.provider.id); form.hidden = false; }
       throw e;
@@ -832,7 +847,8 @@ function viewCard(view, subjectId) {
   const body = card.querySelector('.sv-view-body');
   // a rendering of the example (examples/views/<name>.svg or .md), loaded when the view is opened; the next candidate if one is missing
   const files = view.renderings.map((f) => [f, renderingOf(f)]).filter(([, u]) => u);
-  if (files.length) {
+  // an AI view shows one rendering, in its AI part: the result made in this browser, else the one of the example
+  if (files.length && !(view.ai && subjectId)) {
     const slot = h('div', { class: 'sv-view-rendering' });
     body.append(slot);
     let loaded = false;
@@ -855,7 +871,7 @@ function viewCard(view, subjectId) {
     };
     card.addEventListener('toggle', () => { if (card.open && !loaded) { loaded = true; void tryAt(0); } });
   }
-  if (view.ai && subjectId) body.append(aiPanel(view, subjectId, card));
+  if (view.ai && subjectId) body.append(aiPanel(view, subjectId, card, files));
   card._view = view;
   /** What a presentation shows of the view: its AI result, else its rendering, else nothing (the presentation takes its section) */
   card._present = async () => {
@@ -899,16 +915,16 @@ function environmentSection(e) {
     viewsBlock(e.views, e.id));
 }
 
-/** All sections of a project */
-function projectSections(v, contexts) {
+/** The artifacts below the SYSMOD Map Navigator, in this order: the brownfield system first, then the problem space, then the solution space */
+const ARTIFACT_ORDER = ['BFAC', 'PS', 'STAKE', 'NE', 'RE', 'UC', 'SIC', 'SC', 'FUC', 'LAC', 'PAC'];
+
+/**
+ * All sections of a project: the SYSMOD Map Navigator, then one section per artifact that shows only the views of the
+ * artifact (render adds them; see readArtifacts).
+ */
+function projectSections(v) {
   currentProject = v.name || '';
-  const ctx = v.contexts.map((c, i) => [contexts[i].key, section('sv-ctx-' + contexts[i].key, contexts[i].title, c ? contextView(c) : empty('No ' + contexts[i].role + ' in the model.'))]);
-  // the brownfield system first: the existing system the problem statement starts from
-  const brownfield = ctx.filter(([k]) => k === 'BFAC').map(([, el]) => el);
-  return [
-    mapSection(v), ...brownfield, problemSection(v), ideaSection(v), stakeholderSection(v), needsSection(v), requirementsSection(v), useCaseSection(v),
-    ...ctx.filter(([k]) => k !== 'BFAC').map(([, el]) => el),
-  ].filter(Boolean);
+  return [mapSection(v), ...ARTIFACT_ORDER.map((k) => section(targetOf(k), LABEL[k], empty('No views of this artifact in the SYSMOD library.')))];
 }
 
 // ---------- the documentation bar: all views at a glance, and all AI views generated in one go ----------
@@ -1118,8 +1134,11 @@ function stakeholderFilter(v, sections, root) {
   const el = h('p', { class: 'ui text-muted sv-filter' },
     h('label', { for: 'sv-filter-select' }, 'Views for'), ' ', select, ' ', status);
 
-  // under the heading of each section: its views and their stakeholders
+  // under the heading of each section without view cards (the SYSMOD Map Navigator): its views and their stakeholders;
+  // the sections of the artifacts show their views as cards, each with its stakeholders
+  const artifactSections = new Set(ARTIFACT_ORDER.map(targetOf));
   for (const [id, info] of Object.entries(vs.sections)) {
+    if (artifactSections.has(id)) continue;
     const head = sections.querySelector('#' + id + '-h');
     if (!head) continue;
     const who = info.stakeholders.length ? info.stakeholders.map((st) => st.label).join(', ') : 'no stakeholders in the model';
@@ -1127,14 +1146,16 @@ function stakeholderFilter(v, sections, root) {
   }
 
   function apply() {
-    let shown = 0, total = 0;
-    for (const [id, info] of Object.entries(vs.sections)) {
-      const sec = root.querySelector('#' + id);
-      if (!sec) continue;
-      total++;
-      const fit = !selectedStakeholder || info.stakeholders.some((st) => st.name === selectedStakeholder);
-      sec.hidden = !fit;
-      if (fit) shown++;
+    // the views: only those for the stakeholder
+    const cards = [...root.querySelectorAll('.sv-view')];
+    for (const card of cards) card.hidden = !!selectedStakeholder && !card.dataset.stakeholders.includes(' ' + selectedStakeholder + ' ');
+    for (const block of root.querySelectorAll('.sv-views')) block.classList.toggle('sv-views-none', ![...block.querySelectorAll('.sv-view')].some((c) => !c.hidden));
+    // a section with view cards is shown if one of its views is; the others (the SYSMOD Map Navigator) by their view definitions
+    for (const sec of root.querySelectorAll('section.sv-sec')) {
+      const own = sec.querySelectorAll('.sv-view');
+      if (own.length) { sec.hidden = ![...own].some((c) => !c.hidden); continue; }
+      const info = vs.sections[sec.id];
+      sec.hidden = !!info && !!selectedStakeholder && !info.stakeholders.some((st) => st.name === selectedStakeholder);
     }
     // cells of the SYSMOD Map whose section is hidden
     for (const a of root.querySelectorAll('a.sv-cell.on[href^="#"]')) {
@@ -1142,10 +1163,8 @@ function stakeholderFilter(v, sections, root) {
       a.classList.toggle('sv-cell-hidden', hidden);
       if (hidden) a.setAttribute('aria-disabled', 'true'); else a.removeAttribute('aria-disabled');
     }
-    // the views of the environment and the project: only those for the stakeholder
-    for (const card of root.querySelectorAll('.sv-view')) card.hidden = !!selectedStakeholder && !card.dataset.stakeholders.includes(' ' + selectedStakeholder + ' ');
-    for (const block of root.querySelectorAll('.sv-views')) block.classList.toggle('sv-views-none', ![...block.querySelectorAll('.sv-view')].some((c) => !c.hidden));
-    status.textContent = selectedStakeholder ? `· ${shown} of ${total} views` : `· ${total} views`;
+    const shown = cards.filter((c) => !c.hidden).length;
+    status.textContent = selectedStakeholder ? `· ${shown} of ${cards.length} views` : `· ${cards.length} views`;
   }
   return { el, apply };
 }
@@ -1205,7 +1224,7 @@ async function start(root, cfg) {
     const v = core.readProject(model, projectId);
     aiModel = model; aiCore = core; aiJobs = [];
     if (source?.kind === 'server') setParams({ server: source.server, project: source.project, commit: source.commit, sysmod: projectId });
-    const sections = projectSections(v, core.CONTEXTS);
+    const sections = projectSections(v);
     const holder = h('div', {}, sections);
     const filter = stakeholderFilter(v, holder, out);
     const ex = cfg.example;
@@ -1216,7 +1235,9 @@ async function start(root, cfg) {
     for (const [k, a] of Object.entries(v.artifacts || {})) {
       const sec = holder.querySelector('#' + targetOf(k));
       const at = sec && (sec.querySelector(':scope > .sv-for') || sec.querySelector(':scope > h3'));
-      at?.after(viewsBlock(a.views, a.subjectId));
+      if (!at || !a.views.length) continue;
+      sec.querySelector(':scope > .sv-empty')?.remove();
+      at.after(viewsBlock(a.views, a.subjectId));
     }
     const env = v.environment ? environmentSection(v.environment) : null;
     const head = projectHead(v, source?.label || '', model.size, ms);

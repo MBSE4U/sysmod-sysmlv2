@@ -660,6 +660,7 @@ View definitions of the SYSMODMethodology library with their backward traceabili
 
 | View | SYSMOD steps | Viewpoints | Concerns | Stakeholders |
 |---|---|---|---|---|
+| [SYSMODView](#view-sysmodview) | — | — | — | — |
 | [ProjectView](#view-projectview) | `SetupProject` | [ProjectViewpoint](#viewpoint-projectviewpoint) | [ProjectStatus](#concern-projectstatus), [ProblemSolutionIntegration](#concern-problemsolutionintegration) | [ProjectManager](#stakeholder-projectmanager), [PortfolioManager](#stakeholder-portfoliomanager), [SystemArchitect](#stakeholder-systemarchitect) |
 | [ProjectAIView](#view-projectaiview) | `SetupProject` | [ProjectViewpoint](#viewpoint-projectviewpoint) | [ProjectStatus](#concern-projectstatus), [ProblemSolutionIntegration](#concern-problemsolutionintegration) | [ProjectManager](#stakeholder-projectmanager), [PortfolioManager](#stakeholder-portfoliomanager), [SystemArchitect](#stakeholder-systemarchitect) |
 | [SYSMODMapView](#view-sysmodmapview) | `SetupProject` | [ProjectViewpoint](#viewpoint-projectviewpoint) | [ProjectStatus](#concern-projectstatus), [ProblemSolutionIntegration](#concern-problemsolutionintegration) | [ProjectManager](#stakeholder-projectmanager), [PortfolioManager](#stakeholder-portfoliomanager), [SystemArchitect](#stakeholder-systemarchitect) |
@@ -689,13 +690,48 @@ View definitions of the SYSMODMethodology library with their backward traceabili
 | [AIUseCaseView](#view-aiusecaseview) | — | — | — | — |
 | [AIUseCase4ManagersView](#view-aiusecase4managersview) | — | — | — | — |
 
+<a id="view-sysmodview"></a>
+
+### SYSMODView (abstract)
+
+Abstract view for all SYSMOD views. It defines the common structure and elements that all SYSMOD views should have.
+
+- **Specializes:** —
+- **Specialized by:** [ProjectView](#view-projectview), [ProblemStatementView](#view-problemstatementview), [BrownfieldArchitectureView](#view-brownfieldarchitectureview), [MBSEEnvironmentView](#view-mbseenvironmentview), [SystemContextView](#view-systemcontextview), [SingleStakeholderView](#view-singlestakeholderview), [StakeholderView](#view-stakeholderview), [StakeholdersView](#view-stakeholdersview), [StakeholderNeedsView](#view-stakeholderneedsview), [SystemObjectivesView](#view-systemobjectivesview), [UseCasesView](#view-usecasesview), [UseCaseFlowView](#view-usecaseflowview), [SystemRequirementsView](#view-systemrequirementsview), [ArchitectureView](#view-architectureview), [ArchitectureAllocationView](#view-architectureallocationview), [SpecificationTreeView](#view-specificationtreeview), [VerificationAndValidationView](#view-verificationandvalidationview), [VerificationMatrixView](#view-verificationmatrixview), [TradeStudyView](#view-tradestudyview), [AIUseCaseView](#view-aiusecaseview), [AIUseCase4ManagersView](#view-aiusecase4managersview)
+
+**Backward traceability**
+
+- **SYSMOD steps:** —
+- **Viewpoints:** —
+- **Concerns:** —
+- **Stakeholders:** —
+- **ISO 15288 processes:** —
+
+**Dependencies**
+
+_Not tied to Project artifacts; the view shows whatever a project exposes, see its specializations._
+
+**Definition**
+
+```sysml
+abstract view def SYSMODView {
+    doc /* Abstract view for all SYSMOD views. It defines the common structure and elements that all SYSMOD views should have. */
+    attribute name : ScalarValues::String default := (this as SysML::Element).name;
+}
+```
+
+**Example**
+
+Abstract view definition; see the examples of [ProjectView](#view-projectview), [ProblemStatementView](#view-problemstatementview), [BrownfieldArchitectureView](#view-brownfieldarchitectureview), [MBSEEnvironmentView](#view-mbseenvironmentview), [SystemContextView](#view-systemcontextview), [SingleStakeholderView](#view-singlestakeholderview), [StakeholderView](#view-stakeholderview), [StakeholdersView](#view-stakeholdersview), [StakeholderNeedsView](#view-stakeholderneedsview), [SystemObjectivesView](#view-systemobjectivesview), [UseCasesView](#view-usecasesview), [UseCaseFlowView](#view-usecaseflowview), [SystemRequirementsView](#view-systemrequirementsview), [ArchitectureView](#view-architectureview), [ArchitectureAllocationView](#view-architectureallocationview), [SpecificationTreeView](#view-specificationtreeview), [VerificationAndValidationView](#view-verificationandvalidationview), [VerificationMatrixView](#view-verificationmatrixview), [TradeStudyView](#view-tradestudyview), [AIUseCaseView](#view-aiusecaseview), [AIUseCase4ManagersView](#view-aiusecase4managersview).
+
 <a id="view-projectview"></a>
 
 ### ProjectView
 
 Product "The Project": the SYSMOD Project with its purpose, scope, project owner, and subProjects.
 
-- **Specializes:** `GeneralView`
+- **Name:** Project Cover
+- **Specializes:** `GeneralView`, [SYSMODView](#view-sysmodview)
 - **Specialized by:** [ProjectAIView](#view-projectaiview), [SYSMODMapView](#view-sysmodmapview)
 
 **Backward traceability**
@@ -718,8 +754,9 @@ Product "The Project": the SYSMOD Project with its purpose, scope, project owner
 **Definition**
 
 ```sysml
-view def ProjectView :> StandardViewDefinitions::GeneralView {
+view def ProjectView :> StandardViewDefinitions::GeneralView, SYSMODView {
     doc /* Product "The Project": the SYSMOD Project with its purpose, scope, project owner, and subProjects. */
+    attribute :>> name default "Project Cover";
     satisfy requirement pvp : ProjectViewpoint;
     filter @ProjectMetadata;
     view projectOwnerView : SingleStakeholderView;
@@ -739,6 +776,7 @@ _Illustrative example based on the Delivery Drone example model ([projectView.sv
 
 Product "The Project" as an AI-generated management summary: a short markdown text with the project name, purpose, scope, and project owner. It specializes ProjectView and replaces the tree diagram with the AI rendering asProjectFacts.
 
+- **Name:** Project Summary
 - **Specializes:** [ProjectView](#view-projectview)
 
 **Backward traceability**
@@ -763,6 +801,7 @@ Product "The Project" as an AI-generated management summary: a short markdown te
 ```sysml
 view def ProjectAIView :> ProjectView {
     doc /* Product "The Project" as an AI-generated management summary: a short markdown text with the project name, purpose, scope, and project owner. It specializes ProjectView and replaces the tree diagram with the AI rendering asProjectFacts. */
+    attribute :>> name default "Project Summary";
     render asProjectFacts;
 }
 ```
@@ -790,6 +829,7 @@ _Illustrative example based on the Delivery Drone example model ([projectAIView.
 
 Product "The Project" as SYSMOD Map: the features of the exposed Project on one sheet with grid references, row A the concerns, row B the black box contexts, row C the white box contexts, and the columns 1 brownfield, 2 system idea, 3 specification, 4 functional, 5 logical, 6 product, and 7 verification and validation. It specializes ProjectView and replaces the tree diagram by the rendering asSYSMODMap. The status of a cell is the StepStatus of the step of the Project's defaultProcess that creates the cell's features; if several steps create them, e.g., specifyVerificationContext and performVerification in B7 to C7, the cell shows the status of each step. For a step with nested steps, e.g., modelSolutionArchitecture, the cells show the StepStatus of the nested step that creates their features, e.g., modelFunctionalArchitecture in column 4.
 
+- **Name:** SYSMOD Map
 - **Specializes:** [ProjectView](#view-projectview)
 
 **Backward traceability**
@@ -820,6 +860,7 @@ view def SYSMODMapView :> ProjectView {
             * is the StepStatus of the step of the Project's defaultProcess that creates the cell's features; if several steps
             * create them, e.g., specifyVerificationContext and performVerification in B7 to C7, the cell shows the status of each step. For a step with nested steps, e.g., modelSolutionArchitecture, the cells show the StepStatus of the nested step that creates their features, e.g., modelFunctionalArchitecture in column 4.
             */
+    attribute :>> name default "SYSMOD Map";
     render asSYSMODMap;
 }
 ```
@@ -863,7 +904,8 @@ _Illustrative example based on the Delivery Drone example model ([sysmodMapView.
 
 Product "Problem Statement": the problemStatement of the Project with its projectOwner as stakeholder and the brownfield system as subject.
 
-- **Specializes:** `GeneralView`
+- **Name:** Problem Statement
+- **Specializes:** `GeneralView`, [SYSMODView](#view-sysmodview)
 - **Specialized by:** [ProblemStatementAIView](#view-problemstatementaiview)
 
 **Backward traceability**
@@ -886,10 +928,11 @@ Product "Problem Statement": the problemStatement of the Project with its projec
 **Definition**
 
 ```sysml
-view def ProblemStatementView :> StandardViewDefinitions::GeneralView {
+view def ProblemStatementView :> StandardViewDefinitions::GeneralView, SYSMODView {
     doc /* Product "Problem Statement": the problemStatement of the Project with its projectOwner as stakeholder
             * and the brownfield system as subject.
             */
+    attribute :>> name default "Problem Statement";
     satisfy requirement psvp : ProblemSolutionViewpoint;
     filter @SysML::ConcernUsage and (as SysML::ConcernUsage).name == "problemStatement";
     render Views::asTreeDiagram;
@@ -908,6 +951,7 @@ _Illustrative example based on the Delivery Drone example model ([problemStateme
 
 Product "Problem Statement" as an AI-generated summary: a short markdown text with the problem statement, project owner, and brownfield system.
 
+- **Name:** Problem Statement Summary
 - **Specializes:** [ProblemStatementView](#view-problemstatementview)
 
 **Backward traceability**
@@ -932,6 +976,7 @@ Product "Problem Statement" as an AI-generated summary: a short markdown text wi
 ```sysml
 view def ProblemStatementAIView :> ProblemStatementView {
     doc /* Product "Problem Statement" as an AI-generated summary: a short markdown text with the problem statement, project owner, and brownfield system. */
+    attribute :>> name default "Problem Statement Summary";
     render asMarkdown {
         :>> title = "Problem Statement";
     }
@@ -964,7 +1009,8 @@ _Illustrative example based on the Delivery Drone example model ([problemStateme
 
 Product "Brownfield Architecture": the brownfield system with its parts, ports, interfaces, and connections.
 
-- **Specializes:** `GeneralView`
+- **Name:** Brownfield Architecture
+- **Specializes:** `GeneralView`, [SYSMODView](#view-sysmodview)
 
 **Backward traceability**
 
@@ -981,8 +1027,9 @@ _Not tied to Project artifacts; the view shows whatever a project exposes, e.g.,
 **Definition**
 
 ```sysml
-view def BrownfieldArchitectureView :> StandardViewDefinitions::GeneralView {
+view def BrownfieldArchitectureView :> StandardViewDefinitions::GeneralView, SYSMODView {
     doc /* Product "Brownfield Architecture": the brownfield system with its parts, ports, interfaces, and connections. */
+    attribute :>> name default "Brownfield Architecture";
     satisfy requirement psvp : ProblemSolutionViewpoint;
     filter @SysML::PartUsage or @SysML::PortUsage or @SysML::InterfaceUsage or @SysML::ConnectionUsage;
     render Views::asInterconnectionDiagram;
@@ -1001,7 +1048,8 @@ _Illustrative example based on the Delivery Drone example model ([brownfieldArch
 
 The MBSE environment of a project (MBSEMethodology::MBSEEnvironment, e.g., SYSMODEnvironment): its tools, its roles, its organization units, and its methodology as parts, and the connections of the tools and roles to the methodology, as an interconnection diagram. Unlike the other view definitions, it shows no product of the SYSMOD Project but the environment in which the project is performed.
 
-- **Specializes:** `InterconnectionView`
+- **Name:** MBSE Environment
+- **Specializes:** `InterconnectionView`, [SYSMODView](#view-sysmodview)
 - **Specialized by:** [MBSEEnvironmentAIView](#view-mbseenvironmentaiview)
 
 **Backward traceability**
@@ -1019,12 +1067,13 @@ _Not tied to Project artifacts; the view shows whatever a project exposes, see i
 **Definition**
 
 ```sysml
-view def MBSEEnvironmentView :> StandardViewDefinitions::InterconnectionView {
+view def MBSEEnvironmentView :> StandardViewDefinitions::InterconnectionView, SYSMODView {
     doc /* The MBSE environment of a project (MBSEMethodology::MBSEEnvironment, e.g., SYSMODEnvironment): its tools, its roles,
             * its organization units, and its methodology as parts, and the connections of the tools and roles to the
             * methodology, as an interconnection diagram. Unlike the other view definitions, it shows no product of the
             * SYSMOD Project but the environment in which the project is performed.
             */
+    attribute :>> name default "MBSE Environment";
     satisfy requirement mevp : MBSEEnvironmentViewpoint;
     filter @SysML::PartUsage or @SysML::ConnectionUsage;
     render Views::asInterconnectionDiagram;
@@ -1043,6 +1092,7 @@ _Illustrative example based on the Delivery Drone example model ([mbseEnvironmen
 
 The MBSE environment of a project as an AI-generated picture for readers who do not read SysML, e.g., managers, new team members, or IT: who works with which tools on which part of the methodology. It specializes MBSEEnvironmentView and replaces the interconnection diagram by the AI rendering asEnvironmentMap.
 
+- **Name:** MBSE Environment Map
 - **Specializes:** [MBSEEnvironmentView](#view-mbseenvironmentview)
 
 **Backward traceability**
@@ -1065,6 +1115,7 @@ view def MBSEEnvironmentAIView :> MBSEEnvironmentView {
             * new team members, or IT: who works with which tools on which part of the methodology. It specializes
             * MBSEEnvironmentView and replaces the interconnection diagram by the AI rendering asEnvironmentMap.
             */
+    attribute :>> name default "MBSE Environment Map";
     render asEnvironmentMap;
 }
 ```
@@ -1094,7 +1145,8 @@ _Illustrative example based on the Delivery Drone example model ([mbseEnvironmen
 
 Base view for the system contexts. Shows the parts, ports, interfaces, connections, and use cases of the exposed system context as an interconnection diagram, without library elements.
 
-- **Specializes:** `InterconnectionView`
+- **Name:** System Context
+- **Specializes:** `InterconnectionView`, [SYSMODView](#view-sysmodview)
 - **Specialized by:** [SystemIdeaView](#view-systemideaview), [SpecificationSystemView](#view-specificationsystemview)
 
 **Backward traceability**
@@ -1112,10 +1164,11 @@ _Not tied to Project artifacts; the view shows whatever a project exposes, see i
 **Definition**
 
 ```sysml
-view def SystemContextView :> StandardViewDefinitions::InterconnectionView {
+view def SystemContextView :> StandardViewDefinitions::InterconnectionView, SYSMODView {
     doc /* Base view for the system contexts. Shows the parts, ports, interfaces, connections, and use cases
         * of the exposed system context as an interconnection diagram, without library elements.
         */
+    attribute :>> name default "System Context";
     filter @SysML::PartUsage or @SysML::PortUsage or @SysML::InterfaceUsage or @SysML::ConnectionUsage or @SysML::UseCaseUsage;
     filter not (@KerML::Element::isLibraryElement);
     render Views::asInterconnectionDiagram;
@@ -1134,7 +1187,8 @@ _Illustrative example based on the Delivery Drone example model ([systemContextV
 
 A single exposed stakeholder, e.g., the project owner, as text.
 
-- **Specializes:** `GeneralView`
+- **Name:** Stakeholder
+- **Specializes:** `GeneralView`, [SYSMODView](#view-sysmodview)
 
 **Backward traceability**
 
@@ -1151,8 +1205,9 @@ _Not tied to Project artifacts; the view shows whatever a project exposes, e.g.,
 **Definition**
 
 ```sysml
-view def SingleStakeholderView :> StandardViewDefinitions::GeneralView {
+view def SingleStakeholderView :> StandardViewDefinitions::GeneralView, SYSMODView {
     doc /* A single exposed stakeholder, e.g., the project owner, as text. */
+    attribute :>> name default "Stakeholder";
     filter @SysML::PartUsage and (istype SYSMOD::ExtendedStakeholder);
     render asText;
 }
@@ -1176,7 +1231,8 @@ _No example yet._
 
 The exposed stakeholders as table.
 
-- **Specializes:** `GeneralView`
+- **Name:** Stakeholder Table
+- **Specializes:** `GeneralView`, [SYSMODView](#view-sysmodview)
 
 **Backward traceability**
 
@@ -1193,8 +1249,9 @@ _Not tied to Project artifacts; the view shows whatever a project exposes, e.g.,
 **Definition**
 
 ```sysml
-view def StakeholderView :> StandardViewDefinitions::GeneralView {
+view def StakeholderView :> StandardViewDefinitions::GeneralView, SYSMODView {
     doc /* The exposed stakeholders as table. */
+    attribute :>> name default "Stakeholder Table";
     filter @SysML::PartUsage and (istype SYSMOD::ExtendedStakeholder);
     render Views::asElementTable;
 }
@@ -1210,7 +1267,8 @@ _No example yet._
 
 Product "Stakeholders": the projectStakeholders with their risk, effort, attention, and categories.
 
-- **Specializes:** `GridView`
+- **Name:** Stakeholders
+- **Specializes:** `GridView`, [SYSMODView](#view-sysmodview)
 
 **Backward traceability**
 
@@ -1232,8 +1290,9 @@ Product "Stakeholders": the projectStakeholders with their risk, effort, attenti
 **Definition**
 
 ```sysml
-view def StakeholdersView :> StandardViewDefinitions::GridView {
+view def StakeholdersView :> StandardViewDefinitions::GridView, SYSMODView {
     doc /* Product "Stakeholders": the projectStakeholders with their risk, effort, attention, and categories. */
+    attribute :>> name default "Stakeholders";
     satisfy requirement rvp : RequirementsViewpoint;
     filter @StakeholderMetadata;
     render Views::asElementTable;
@@ -1252,7 +1311,8 @@ _Illustrative example based on the Delivery Drone example model ([stakeholdersVi
 
 Product "Stakeholder Needs": the stakeholderNeeds of the Project, framed by the problemStatement and traced to the projectStakeholders they come from.
 
-- **Specializes:** `GeneralView`
+- **Name:** Stakeholder Needs
+- **Specializes:** `GeneralView`, [SYSMODView](#view-sysmodview)
 
 **Backward traceability**
 
@@ -1274,10 +1334,11 @@ Product "Stakeholder Needs": the stakeholderNeeds of the Project, framed by the 
 **Definition**
 
 ```sysml
-view def StakeholderNeedsView :> StandardViewDefinitions::GeneralView {
+view def StakeholderNeedsView :> StandardViewDefinitions::GeneralView, SYSMODView {
     doc /* Product "Stakeholder Needs": the stakeholderNeeds of the Project, framed by the problemStatement
             * and traced to the projectStakeholders they come from.
             */
+    attribute :>> name default "Stakeholder Needs";
     satisfy requirement rvp : RequirementsViewpoint;
     filter @SysML::ConcernUsage or @ExtendedConcernMetadata or @StakeholderMetadata;
     render Views::asTreeDiagram;
@@ -1296,6 +1357,7 @@ _Illustrative example based on the Delivery Drone example model ([stakeholderNee
 
 Product "The System Idea": the systemIdeaContext and systemIdeaContextImpl of the Project that answer the problemStatement.
 
+- **Name:** System Idea
 - **Specializes:** [SystemContextView](#view-systemcontextview)
 
 **Backward traceability**
@@ -1322,6 +1384,7 @@ view def SystemIdeaView :> SystemContextView {
     doc /* Product "The System Idea": the systemIdeaContext and systemIdeaContextImpl of the Project
             * that answer the problemStatement.
             */
+    attribute :>> name default "System Idea";
     satisfy requirement psvp : ProblemSolutionViewpoint;
 }
 ```
@@ -1338,7 +1401,8 @@ _Illustrative example based on the Delivery Drone example model ([systemIdeaView
 
 Product "The System Idea": the systemObjectives of the Project, i.e., the measurable goals of the system idea that direct the development, with the projectOwner as stakeholder, the system idea as subject, and the stakeholderNeeds they frame.
 
-- **Specializes:** `GeneralView`
+- **Name:** System Objectives
+- **Specializes:** `GeneralView`, [SYSMODView](#view-sysmodview)
 
 **Backward traceability**
 
@@ -1360,11 +1424,12 @@ Product "The System Idea": the systemObjectives of the Project, i.e., the measur
 **Definition**
 
 ```sysml
-view def SystemObjectivesView :> StandardViewDefinitions::GeneralView {
+view def SystemObjectivesView :> StandardViewDefinitions::GeneralView, SYSMODView {
     doc /* Product "The System Idea": the systemObjectives of the Project, i.e., the measurable goals of the system idea
             * that direct the development, with the projectOwner as stakeholder, the system idea as subject,
             * and the stakeholderNeeds they frame.
             */
+    attribute :>> name default "System Objectives";
     satisfy requirement psvp : ProblemSolutionViewpoint;
     filter @SysML::ConcernUsage;
     render Views::asTreeDiagram;
@@ -1383,6 +1448,7 @@ _Illustrative example based on the Delivery Drone example model ([systemObjectiv
 
 Product "The Specification System": the specificationContext of the Project that defines the system boundary with the actors, the system ports, and the actorSystemInterfaces.
 
+- **Name:** Specification System
 - **Specializes:** [SystemContextView](#view-systemcontextview)
 
 **Backward traceability**
@@ -1409,6 +1475,7 @@ view def SpecificationSystemView :> SystemContextView {
     doc /* Product "The Specification System": the specificationContext of the Project that defines
             * the system boundary with the actors, the system ports, and the actorSystemInterfaces.
             */
+    attribute :>> name default "Specification System";
     satisfy requirement ivp : InterfaceViewpoint;
 }
 ```
@@ -1425,7 +1492,8 @@ _Illustrative example based on the Delivery Drone example model ([specificationS
 
 Product "Use Cases": the system use cases of the specificationContext with their actors and subject.
 
-- **Specializes:** `GeneralView`
+- **Name:** System Use Cases
+- **Specializes:** `GeneralView`, [SYSMODView](#view-sysmodview)
 
 **Backward traceability**
 
@@ -1447,8 +1515,9 @@ Product "Use Cases": the system use cases of the specificationContext with their
 **Definition**
 
 ```sysml
-view def UseCasesView :> StandardViewDefinitions::GeneralView {
+view def UseCasesView :> StandardViewDefinitions::GeneralView, SYSMODView {
     doc /* Product "Use Cases": the system use cases of the specificationContext with their actors and subject. */
+    attribute :>> name default "System Use Cases";
     satisfy requirement ucvp : UseCaseViewpoint;
     filter @SystemUseCaseMetadata or @SecondaryUseCaseMetadata or @SystemProcessMetadata or @ContinuousUseCaseMetadata
         or @SysML::UseCaseUsage or @system or @user or @externalSystem or @environmentalEffect;
@@ -1468,7 +1537,8 @@ _Illustrative example based on the Delivery Drone example model ([useCasesView.s
 
 Product "Use Cases": the flow of a single system use case, step by step.
 
-- **Specializes:** `ActionFlowView`
+- **Name:** Use Case Flow
+- **Specializes:** `ActionFlowView`, [SYSMODView](#view-sysmodview)
 
 **Backward traceability**
 
@@ -1490,8 +1560,9 @@ Product "Use Cases": the flow of a single system use case, step by step.
 **Definition**
 
 ```sysml
-view def UseCaseFlowView :> StandardViewDefinitions::ActionFlowView {
+view def UseCaseFlowView :> StandardViewDefinitions::ActionFlowView, SYSMODView {
     doc /* Product "Use Cases": the flow of a single system use case, step by step. */
+    attribute :>> name default "Use Case Flow";
     satisfy requirement ucvp : UseCaseViewpoint;
 }
 ```
@@ -1508,7 +1579,8 @@ _Illustrative example based on the Delivery Drone example model ([useCaseFlowVie
 
 Product "System Requirements": the systemRequirementSpecification of the Project with the projectOwner as stakeholder and the system requirements that frame the stakeholderNeeds.
 
-- **Specializes:** `GridView`
+- **Name:** System Requirements
+- **Specializes:** `GridView`, [SYSMODView](#view-sysmodview)
 
 **Backward traceability**
 
@@ -1530,10 +1602,11 @@ Product "System Requirements": the systemRequirementSpecification of the Project
 **Definition**
 
 ```sysml
-view def SystemRequirementsView :> StandardViewDefinitions::GridView {
+view def SystemRequirementsView :> StandardViewDefinitions::GridView, SYSMODView {
     doc /* Product "System Requirements": the systemRequirementSpecification of the Project
             * with the projectOwner as stakeholder and the system requirements that frame the stakeholderNeeds.
             */
+    attribute :>> name default "System Requirements";
     satisfy requirement rvp : RequirementsViewpoint;
     filter @ExtendedRequirementMetadata or @SysML::RequirementUsage;
     render Views::asElementTable;
@@ -1552,7 +1625,8 @@ _Illustrative example based on the Delivery Drone example model ([systemRequirem
 
 Products "Functional Architecture", "Logical Architecture", and "Product Architecture": the black box and white box contexts of a solution architecture of the Project as interconnection diagram, i.e., functionalContext and functionalContextImpl with the functional blocks, logicalContext and logicalContextImpl with the technology-independent building blocks, or productContext and productContextImpl with the concrete building blocks of the system. Also used for the white box brownfield context (product "Brownfield System"). ArchitectureAIView shows the same contexts as AI-generated architecture picture.
 
-- **Specializes:** `InterconnectionView`
+- **Name:** Architecture
+- **Specializes:** `InterconnectionView`, [SYSMODView](#view-sysmodview)
 - **Specialized by:** [ArchitectureAIView](#view-architectureaiview)
 
 **Backward traceability**
@@ -1575,7 +1649,7 @@ Products "Functional Architecture", "Logical Architecture", and "Product Archite
 **Definition**
 
 ```sysml
-view def ArchitectureView :> StandardViewDefinitions::InterconnectionView {
+view def ArchitectureView :> StandardViewDefinitions::InterconnectionView, SYSMODView {
     doc /* Products "Functional Architecture", "Logical Architecture", and "Product Architecture": the black box and white box
             * contexts of a solution architecture of the Project as interconnection diagram, i.e., functionalContext and
             * functionalContextImpl with the functional blocks, logicalContext and logicalContextImpl with the technology-independent
@@ -1583,6 +1657,7 @@ view def ArchitectureView :> StandardViewDefinitions::InterconnectionView {
             * Also used for the white box brownfield context (product "Brownfield System"). ArchitectureAIView shows the same
             * contexts as AI-generated architecture picture.
             */
+    attribute :>> name default "Architecture";
     satisfy requirement avp : ArchitectureViewpoint;
     filter @SystemContextMetadata or @system or @SysML::PartUsage or @SysML::PortUsage
         or @SysML::InterfaceUsage or @SysML::ConnectionUsage;
@@ -1611,6 +1686,7 @@ _Illustrative example based on the Delivery Drone example model ([productArchite
 
 Products "Brownfield System", "Functional Architecture", "Logical Architecture", and "Product Architecture" as an AI-generated architecture picture for readers who do not read SysML, e.g., the project owner, managers, suppliers, or new team members: the system with its building blocks, the actors around it, and what flows between them. It specializes ArchitectureView and replaces the interconnection diagram by the AI rendering asArchitecturePicture.
 
+- **Name:** Architecture Picture
 - **Specializes:** [ArchitectureView](#view-architectureview)
 
 **Backward traceability**
@@ -1639,6 +1715,7 @@ view def ArchitectureAIView :> ArchitectureView {
             * or new team members: the system with its building blocks, the actors around it, and what flows between them.
             * It specializes ArchitectureView and replaces the interconnection diagram by the AI rendering asArchitecturePicture.
             */
+    attribute :>> name default "Architecture Picture";
     render asArchitecturePicture;
 }
 ```
@@ -1666,7 +1743,8 @@ _No example yet._
 
 Products "Logical Architecture" and "Product Architecture": the allocations between the solution architectures as table, functional2logical and functionalImpl2logicalImpl from the functional to the logical architecture, logical2product and logicalImpl2productImpl from the logical to the product architecture.
 
-- **Specializes:** `GridView`
+- **Name:** Architecture Allocations
+- **Specializes:** `GridView`, [SYSMODView](#view-sysmodview)
 
 **Backward traceability**
 
@@ -1688,8 +1766,9 @@ Products "Logical Architecture" and "Product Architecture": the allocations betw
 **Definition**
 
 ```sysml
-view def ArchitectureAllocationView :> StandardViewDefinitions::GridView {
+view def ArchitectureAllocationView :> StandardViewDefinitions::GridView, SYSMODView {
     doc /* Products "Logical Architecture" and "Product Architecture": the allocations between the solution architectures as table, functional2logical and functionalImpl2logicalImpl from the functional to the logical architecture, logical2product and logicalImpl2productImpl from the logical to the product architecture. */
+    attribute :>> name default "Architecture Allocations";
     satisfy requirement avp : ArchitectureViewpoint;
     filter @SysML::AllocationUsage or @SystemContextMetadata;
     render Views::asElementTable;
@@ -1708,7 +1787,8 @@ _Illustrative example based on the Delivery Drone example model ([architectureAl
 
 Product "Sub-Projects": the specification tree of the exposed Project, i.e., the Project and its subProjects (recursively), the building block that each subProject develops, the systemRequirementSpecification of each level, the handoverRequirements of each subProject, and the requirementFlowDowns (#derivation) from the parent requirements to them.
 
-- **Specializes:** `GeneralView`
+- **Name:** Specification Tree
+- **Specializes:** `GeneralView`, [SYSMODView](#view-sysmodview)
 
 **Backward traceability**
 
@@ -1730,11 +1810,12 @@ Product "Sub-Projects": the specification tree of the exposed Project, i.e., the
 **Definition**
 
 ```sysml
-view def SpecificationTreeView :> StandardViewDefinitions::GeneralView {
+view def SpecificationTreeView :> StandardViewDefinitions::GeneralView, SYSMODView {
     doc /* Product "Sub-Projects": the specification tree of the exposed Project, i.e., the Project and its subProjects (recursively),
             * the building block that each subProject develops, the systemRequirementSpecification of each level,
             * the handoverRequirements of each subProject, and the requirementFlowDowns (#derivation) from the parent requirements to them.
             */
+    attribute :>> name default "Specification Tree";
     satisfy requirement stvp : SpecificationTreeViewpoint;
     filter @ProjectMetadata or @SysML::RequirementUsage or @ExtendedRequirementMetadata or @RequirementDerivation::DerivationMetadata;
     render Views::asTreeDiagram;
@@ -1753,7 +1834,8 @@ _Illustrative example based on the Delivery Drone example model ([specificationT
 
 Product "Verification and Validation": the verificationCases of the verificationContext of the Project with the system under verification and the system requirements, stakeholder needs, and problem statement they verify and validate.
 
-- **Specializes:** `GeneralView`
+- **Name:** Verification and Validation
+- **Specializes:** `GeneralView`, [SYSMODView](#view-sysmodview)
 
 **Backward traceability**
 
@@ -1775,10 +1857,11 @@ Product "Verification and Validation": the verificationCases of the verification
 **Definition**
 
 ```sysml
-view def VerificationAndValidationView :> StandardViewDefinitions::GeneralView {
+view def VerificationAndValidationView :> StandardViewDefinitions::GeneralView, SYSMODView {
     doc /* Product "Verification and Validation": the verificationCases of the verificationContext of the Project with the system under verification
             * and the system requirements, stakeholder needs, and problem statement they verify and validate.
             */
+    attribute :>> name default "Verification and Validation";
     satisfy requirement vvp : VerificationViewpoint;
     satisfy requirement valvp : ValidationViewpoint;
     filter @SysML::VerificationCaseUsage or @SysML::VerificationCaseDefinition
@@ -1799,7 +1882,8 @@ _Illustrative example based on the Delivery Drone example model ([verificationAn
 
 Product "Verification and Validation": matrix of the system requirements and the verification cases that verify them. It shows the verificationCases of the verificationContext, so that the verification coverage can be reviewed while the system is specified, and again once they are bound to the system under verification.
 
-- **Specializes:** `GridView`
+- **Name:** Verification Matrix
+- **Specializes:** `GridView`, [SYSMODView](#view-sysmodview)
 
 **Backward traceability**
 
@@ -1821,11 +1905,12 @@ Product "Verification and Validation": matrix of the system requirements and the
 **Definition**
 
 ```sysml
-view def VerificationMatrixView :> StandardViewDefinitions::GridView {
+view def VerificationMatrixView :> StandardViewDefinitions::GridView, SYSMODView {
     doc /* Product "Verification and Validation": matrix of the system requirements and the verification cases that verify them.
             * It shows the verificationCases of the verificationContext, so that the verification coverage can be reviewed while the
             * system is specified, and again once they are bound to the system under verification.
             */
+    attribute :>> name default "Verification Matrix";
     satisfy requirement vvp : VerificationViewpoint;
     filter @SysML::VerificationCaseUsage or @SysML::RequirementUsage or @ExtendedRequirementMetadata;
     render Views::asElementTable;
@@ -1844,7 +1929,8 @@ _Illustrative example based on the Delivery Drone example model ([verificationMa
 
 Product "Trade Studies": a trade study of the Project as a decision matrix with the alternatives (the variants of a variation usage) as rows, the criteria (systemObjectives) with their weights as columns, the scores of the assessments as cells, the evaluation of each alternative, and the selected alternative.
 
-- **Specializes:** `GridView`
+- **Name:** Trade Study
+- **Specializes:** `GridView`, [SYSMODView](#view-sysmodview)
 
 **Backward traceability**
 
@@ -1866,11 +1952,12 @@ Product "Trade Studies": a trade study of the Project as a decision matrix with 
 **Definition**
 
 ```sysml
-view def TradeStudyView :> StandardViewDefinitions::GridView {
+view def TradeStudyView :> StandardViewDefinitions::GridView, SYSMODView {
     doc /* Product "Trade Studies": a trade study of the Project as a decision matrix with the alternatives (the variants of a variation usage)
             * as rows, the criteria (systemObjectives) with their weights as columns, the scores of the assessments as cells,
             * the evaluation of each alternative, and the selected alternative.
             */
+    attribute :>> name default "Trade Study";
     satisfy requirement tovp : TradeOffViewpoint;
     filter @SysML::AnalysisCaseUsage or @SysML::ReferenceUsage or @SysML::ConcernUsage or @SysML::AttributeUsage;
     render Views::asElementTable;
@@ -1889,7 +1976,8 @@ _Illustrative example based on the Delivery Drone example model ([tradeStudyView
 
 Classical use case view. Shows the use case definitions exposed by the view, together with their subjects and actors, as an AI-generated diagram.
 
-- **Specializes:** —
+- **Name:** Use Case Picture
+- **Specializes:** [SYSMODView](#view-sysmodview)
 
 **Backward traceability**
 
@@ -1906,10 +1994,11 @@ _Not tied to Project artifacts; the view shows whatever a project exposes, e.g.,
 **Definition**
 
 ```sysml
-view def AIUseCaseView {
+view def AIUseCaseView :> SYSMODView {
     doc /* Classical use case view. Shows the use case definitions exposed by the view,
         * together with their subjects and actors, as an AI-generated diagram.
         */
+    attribute :>> name default "Use Case Picture";
     filter @SysML::UseCaseDefinition;
     render asAIGenerated {
         doc /* Renders the view with AI, using a traditional use case notation. */
@@ -1938,7 +2027,8 @@ _Illustrative example based on the Delivery Drone example model ([useCaseView.sv
 
 Management summary view. Shows the use case definitions exposed by the view as a single AI-generated slide for managers who do not read SysML.
 
-- **Specializes:** —
+- **Name:** Use Cases for Managers
+- **Specializes:** [SYSMODView](#view-sysmodview)
 
 **Backward traceability**
 
@@ -1955,10 +2045,11 @@ _Not tied to Project artifacts; the view shows whatever a project exposes, e.g.,
 **Definition**
 
 ```sysml
-view def AIUseCase4ManagersView {
+view def AIUseCase4ManagersView :> SYSMODView {
     doc /* Management summary view. Shows the use case definitions exposed by the view
         * as a single AI-generated slide for managers who do not read SysML.
         */
+    attribute :>> name default "Use Cases for Managers";
     filter @SysML::UseCaseDefinition;
     render as4Managers;
 }
@@ -2099,4 +2190,4 @@ _Solid arrow: the target view builds on the source view. Dotted arrow: the sourc
 | [VerificationMatrixView](#view-verificationmatrixview) | `verificationContext.verificationCases` | `SpecifyVerificationContext` | [SpecificationSystemView](#view-specificationsystemview) | — | [SpecificationSystemView](#view-specificationsystemview) | — |
 | [TradeStudyView](#view-tradestudyview) | `tradeStudies`, `systemObjectives` | `SpecifyTradeStudy`, `DefineSystemObjectives` | [SpecificationSystemView](#view-specificationsystemview), [StakeholderNeedsView](#view-stakeholderneedsview), [SystemIdeaView](#view-systemideaview) | `decisionSituation`, `systemObjectivesDescription` | [StakeholderNeedsView](#view-stakeholderneedsview), [SystemIdeaView](#view-systemideaview) | [SpecificationSystemView](#view-specificationsystemview), [UseCasesView](#view-usecasesview), [UseCaseFlowView](#view-usecaseflowview), [SystemRequirementsView](#view-systemrequirementsview), [SpecificationTreeView](#view-specificationtreeview) |
 
-Not tied to Project artifacts: [BrownfieldArchitectureView](#view-brownfieldarchitectureview), [MBSEEnvironmentView](#view-mbseenvironmentview), [MBSEEnvironmentAIView](#view-mbseenvironmentaiview), [SystemContextView](#view-systemcontextview), [SingleStakeholderView](#view-singlestakeholderview), [StakeholderView](#view-stakeholderview), [AIUseCaseView](#view-aiusecaseview), [AIUseCase4ManagersView](#view-aiusecase4managersview). They are base views or show whatever a project exposes, e.g., a use case package. See the views for the artifacts behind each dependency.
+Not tied to Project artifacts: [SYSMODView](#view-sysmodview), [BrownfieldArchitectureView](#view-brownfieldarchitectureview), [MBSEEnvironmentView](#view-mbseenvironmentview), [MBSEEnvironmentAIView](#view-mbseenvironmentaiview), [SystemContextView](#view-systemcontextview), [SingleStakeholderView](#view-singlestakeholderview), [StakeholderView](#view-stakeholderview), [AIUseCaseView](#view-aiusecaseview), [AIUseCase4ManagersView](#view-aiusecase4managersview). They are base views or show whatever a project exposes, e.g., a use case package. See the views for the artifacts behind each dependency.

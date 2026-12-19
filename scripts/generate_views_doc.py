@@ -214,6 +214,30 @@ def short(name):
     return name.split("::")[-1] if name else name
 
 
+def generals_of(element):
+    """All general types after ':>' in the header, e.g., [GeneralView, SYSMODView] for 'view def X :> A::GeneralView, SYSMODView'."""
+    words = element.words
+    if ":>" not in words:
+        return []
+    result = []
+    for w in words[words.index(":>") + 1:]:
+        if w == ",":
+            continue
+        if not re.fullmatch(r"[A-Za-z_][\w:]*", w):
+            break
+        result.append(short(w))
+    return result
+
+
+def display_name(element):
+    """The human-readable name of a view definition: the value of its redefinition of SYSMODView::name."""
+    for child in element.children:
+        w = child.words
+        if w[:3] == ["attribute", ":>>", "name"] and len(w) >= 5 and w[3] in ("=", "default") and w[4].startswith('"'):
+            return w[4][1:-1]
+    return ""
+
+
 # ---------------------------------------------------------------------------
 # Model extraction
 # ---------------------------------------------------------------------------
@@ -268,6 +292,8 @@ class View:
     renderings: list
     source: str
     specializations: list = field(default_factory=list)
+    generals: list = field(default_factory=list)  # all general types, e.g., the standard view definition and SYSMODView
+    label: str = ""  # human-readable name (SYSMODView::name)
     examples: list = field(default_factory=list)
     steps: list = field(default_factory=list)  # (SYSMOD step, qualified view usage in a project)
     own_artifacts: list = field(default_factory=list)  # Project features from #viewedArtifact dependencies
@@ -444,10 +470,13 @@ def read_views(elements, source, viewpoints):
             filters=filters,
             renderings=renderings,
             source=source_text(source, element),
+            generals=generals_of(element),
+            label=display_name(element),
         )
     for view in views.values():
-        if view.general in views:
-            views[view.general].specializations.append(view.name)
+        for general in view.generals or [view.general]:
+            if general in views:
+                views[general].specializations.append(view.name)
     for view in views.values():
         for vname in all_viewpoints(view, views):
             viewpoints[vname].views.append(view.name)
@@ -1108,8 +1137,10 @@ def render(version, processes, stakeholders, concerns, viewpoints, views, render
         w("")
         w(v.doc or "_No documentation._")
         w("")
-        general = link("view", v.general) if v.general in views else f"`{v.general}`" if v.general else "—"
-        w(f"- **Specializes:** {general}")
+        if v.label:
+            w(f"- **Name:** {v.label}")
+        generals = [link("view", g) if g in views else f"`{g}`" for g in (v.generals or ([v.general] if v.general else []))]
+        w(f"- **Specializes:** {', '.join(generals) or '—'}")
         if v.specializations:
             w(f"- **Specialized by:** {names('view', v.specializations)}")
         w("")

@@ -160,10 +160,8 @@ button, input, select { font: inherit; color: inherit; }
 .sv-env { border-top: 1.5px solid var(--line); padding-top: 1.5rem; margin-bottom: 2.5rem; display: grid; gap: 0.35rem; scroll-margin-top: 5rem; }
 .sv-env-facts { display: grid; gap: 0.2rem; margin: 0.5rem 0; }
 .sv-views { margin-top: 0.6rem; max-width: 60rem; }
-.sv-views > summary { cursor: pointer; font-weight: 600; padding: 0.2rem 0; }
-.sv-views .sv-views > summary { font-weight: 400; }
 .sv-views.sv-views-none { display: none; }
-.sv-view-list { display: grid; gap: 0.35rem; margin: 0.4rem 0 0.6rem 1.1rem; }
+.sv-view-list { display: grid; gap: 0.35rem; margin: 0.4rem 0 0.6rem; }
 .sv-view { border: 1.5px solid color-mix(in oklab, var(--line) 45%, transparent); border-radius: 6px; padding: 0.35rem 0.7rem; background: var(--surface); }
 .sv-view[hidden] { display: none; }
 .sv-view > summary { cursor: pointer; }

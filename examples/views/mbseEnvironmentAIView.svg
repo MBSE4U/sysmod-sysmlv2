@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="620" viewBox="0 0 1000 620" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+    <!-- Rendering of SYSMODEnvironment::mbseEnvironmentAIView : SYSMODMethodology::ViewDefinitions::MBSEEnvironmentAIView (render asEnvironmentMap),
+       inherited by DeliveryDrone::'Delivery Drone MBSE Environment'. The picture follows the create_prompt of asEnvironmentMap:
+       the methodology in the center with its processes as short phrases, the roles as people grouped by organization units
+       on the left, the tools as applications on the right, "works in" and "supports" lines, no SysML notation.
+       Illustrative example of an AI rendering. -->
+  <rect width="1000" height="620" fill="#ffffff"/>
+  <text x="20" y="28" font-size="15" font-weight="600" fill="#333" text-anchor="start">[view] mbseEnvironmentAIView : MBSEEnvironmentAIView — Delivery Drone MBSE Environment</text>
+  <rect x="20" y="46" width="960" height="554" rx="8" fill="#ffffff" stroke="#333" stroke-width="1.5"/>
+  <text x="966" y="64" font-size="11" fill="#555" text-anchor="end">AI picture · asEnvironmentMap</text>
+  <text x="40" y="76" font-size="18" font-weight="600" fill="#111" text-anchor="start">Who works with which tools in the Delivery Drone project</text>
+  <rect x="40" y="100" width="320" height="94" rx="8" fill="#f3f6fb" stroke="#c7d2e3" stroke-width="1"/>
+  <text x="52" y="117" font-size="11" font-weight="600" fill="#445" text-anchor="start">Drone company · Systems engineering</text>
+  <circle cx="64" cy="136" r="7" fill="#2f6fb0"/>
+  <path d="M53 156 q 0 -11 11 -11 q 11 0 11 11 z" fill="#2f6fb0"/>
+  <text x="82" y="148" font-size="12.5" fill="#111" text-anchor="start">System Architect</text>
+  <circle cx="64" cy="168" r="7" fill="#2f6fb0"/>
+  <path d="M53 188 q 0 -11 11 -11 q 11 0 11 11 z" fill="#2f6fb0"/>
+  <text x="82" y="180" font-size="12.5" fill="#111" text-anchor="start">Requirements Engineer</text>
+  <rect x="40" y="206" width="320" height="62" rx="8" fill="#f3f6fb" stroke="#c7d2e3" stroke-width="1"/>
+  <text x="52" y="223" font-size="11" font-weight="600" fill="#445" text-anchor="start">Drone company · Test and verification</text>
+  <circle cx="64" cy="242" r="7" fill="#2f6fb0"/>
+  <path d="M53 262 q 0 -11 11 -11 q 11 0 11 11 z" fill="#2f6fb0"/>
+  <text x="82" y="254" font-size="12.5" fill="#111" text-anchor="start">Verification Engineer</text>
+  <rect x="40" y="280" width="320" height="62" rx="8" fill="#f3f6fb" stroke="#c7d2e3" stroke-width="1"/>
+  <text x="52" y="297" font-size="11" font-weight="600" fill="#445" text-anchor="start">Drone company · Project office</text>
+  <circle cx="64" cy="316" r="7" fill="#2f6fb0"/>
+  <path d="M53 336 q 0 -11 11 -11 q 11 0 11 11 z" fill="#2f6fb0"/>
+  <text x="82" y="328" font-size="12.5" fill="#111" text-anchor="start">Project Manager</text>
+  <rect x="40" y="354" width="320" height="126" rx="8" fill="#f3f6fb" stroke="#c7d2e3" stroke-width="1"/>
+  <text x="52" y="371" font-size="11" font-weight="600" fill="#445" text-anchor="start">Further SYSMOD roles</text>
+  <circle cx="64" cy="390" r="7" fill="#7a7f87"/>
+  <path d="M53 410 q 0 -11 11 -11 q 11 0 11 11 z" fill="#7a7f87"/>
+  <text x="82" y="402" font-size="12.5" fill="#111" text-anchor="start">Product Manager</text>
+  <circle cx="64" cy="422" r="7" fill="#7a7f87"/>
+  <path d="M53 442 q 0 -11 11 -11 q 11 0 11 11 z" fill="#7a7f87"/>
+  <text x="82" y="434" font-size="12.5" fill="#111" text-anchor="start">Design Engineer</text>
+  <circle cx="64" cy="454" r="7" fill="#7a7f87"/>
+  <path d="M53 474 q 0 -11 11 -11 q 11 0 11 11 z" fill="#7a7f87"/>
+  <text x="82" y="466" font-size="12.5" fill="#111" text-anchor="start">System Analyst</text>
+  <circle cx="212" cy="390" r="7" fill="#7a7f87"/>
+  <path d="M201 410 q 0 -11 11 -11 q 11 0 11 11 z" fill="#7a7f87"/>
+  <text x="230" y="402" font-size="12.5" fill="#111" text-anchor="start">Integration Engineer</text>
+  <circle cx="212" cy="422" r="7" fill="#7a7f87"/>
+  <path d="M201 442 q 0 -11 11 -11 q 11 0 11 11 z" fill="#7a7f87"/>
+  <text x="230" y="434" font-size="12.5" fill="#111" text-anchor="start">Test Engineer</text>
+  <circle cx="212" cy="454" r="7" fill="#7a7f87"/>
+  <path d="M201 474 q 0 -11 11 -11 q 11 0 11 11 z" fill="#7a7f87"/>
+  <text x="230" y="466" font-size="12.5" fill="#111" text-anchor="start">Validation Engineer</text>
+  <path d="M360 147 C 390 147, 390 320.0, 410 320.0" fill="none" stroke="#2f6fb0" stroke-width="1.6"/>
+  <path d="M360 237 C 390 237, 390 320.0, 410 320.0" fill="none" stroke="#2f6fb0" stroke-width="1.6"/>
+  <path d="M360 311 C 390 311, 390 320.0, 410 320.0" fill="none" stroke="#2f6fb0" stroke-width="1.6"/>
+  <path d="M360 417 C 390 417, 390 320.0, 410 320.0" fill="none" stroke="#2f6fb0" stroke-width="1.6"/>
+  <text x="380" y="394.0" font-size="11.5" font-weight="600" fill="#2f6fb0" text-anchor="middle">works in</text>
+  <rect x="40" y="492" width="320" height="64" rx="8" fill="#ffffff" stroke="#c7d2e3" stroke-width="1" stroke-dasharray="5 4"/>
+  <text x="52" y="510" font-size="11" font-weight="600" fill="#445" text-anchor="start">Control station supplier (external partner)</text>
+  <text x="52" y="528" font-size="11.5" fill="#333" text-anchor="start">Builds the control station as a sub-project</text>
+  <text x="52" y="544" font-size="11.5" fill="#333" text-anchor="start">and reports to the project office.</text>
+  <rect x="410" y="140" width="250" height="360" rx="22" fill="#eaf2fb" stroke="#2f6fb0" stroke-width="2.2"/>
+  <text x="535.0" y="174" font-size="22" font-weight="700" fill="#1c4f8a" text-anchor="middle">SYSMOD</text>
+  <text x="535.0" y="194" font-size="11.5" font-style="italic" fill="#335" text-anchor="middle">the way of working of the project</text>
+  <text x="440" y="228" font-size="12.5" fill="#123" text-anchor="start">• set up the project</text>
+  <text x="440" y="254" font-size="12.5" fill="#123" text-anchor="start">• understand the existing system</text>
+  <text x="440" y="280" font-size="12.5" fill="#123" text-anchor="start">• describe the problem</text>
+  <text x="440" y="306" font-size="12.5" fill="#123" text-anchor="start">• find stakeholders and their needs</text>
+  <text x="440" y="332" font-size="12.5" fill="#123" text-anchor="start">• sketch the system idea</text>
+  <text x="440" y="358" font-size="12.5" fill="#123" text-anchor="start">• set the system objectives</text>
+  <text x="440" y="384" font-size="12.5" fill="#123" text-anchor="start">• specify the system</text>
+  <text x="440" y="410" font-size="12.5" fill="#123" text-anchor="start">• design the architecture</text>
+  <text x="440" y="436" font-size="12.5" fill="#123" text-anchor="start">• compare alternatives</text>
+  <text x="440" y="462" font-size="12.5" fill="#123" text-anchor="start">• verify the system</text>
+  <rect x="730" y="190" width="64" height="48" rx="6" fill="#ffffff" stroke="#333" stroke-width="1.5"/>
+  <rect x="730" y="190" width="64" height="11" rx="3" fill="#333"/>
+  <circle cx="737" cy="195.5" r="2" fill="#fff"/>
+  <circle cx="744" cy="195.5" r="2" fill="#fff"/>
+  <line x1="740" y1="212" x2="782" y2="212" stroke="#999" stroke-width="2"/>
+  <line x1="740" y1="220" x2="774" y2="220" stroke="#999" stroke-width="2"/>
+  <line x1="740" y1="228" x2="778" y2="228" stroke="#999" stroke-width="2"/>
+  <text x="806" y="212" font-size="14" font-weight="600" fill="#111" text-anchor="start">MATLAB</text>
+  <path d="M730 214 C 670 214, 660 320.0, 660 320.0" fill="none" stroke="#b06a2f" stroke-width="1.6"/>
+  <rect x="730" y="340" width="64" height="48" rx="6" fill="#ffffff" stroke="#333" stroke-width="1.5"/>
+  <rect x="730" y="340" width="64" height="11" rx="3" fill="#333"/>
+  <circle cx="737" cy="345.5" r="2" fill="#fff"/>
+  <circle cx="744" cy="345.5" r="2" fill="#fff"/>
+  <line x1="740" y1="362" x2="782" y2="362" stroke="#999" stroke-width="2"/>
+  <line x1="740" y1="370" x2="774" y2="370" stroke="#999" stroke-width="2"/>
+  <line x1="740" y1="378" x2="778" y2="378" stroke="#999" stroke-width="2"/>
+  <text x="806" y="362" font-size="14" font-weight="600" fill="#111" text-anchor="start">Requirements tool</text>
+  <text x="806" y="380" font-size="11.5" font-style="italic" fill="#555" text-anchor="start">keeps: system requirements</text>
+  <path d="M730 364 C 670 364, 660 320.0, 660 320.0" fill="none" stroke="#b06a2f" stroke-width="1.6"/>
+  <text x="690" y="312.0" font-size="11.5" font-weight="600" fill="#b06a2f" text-anchor="middle">supports</text>
+  <text x="40" y="584" font-size="12" font-style="italic" fill="#333" text-anchor="start">The picture shows who works on the Delivery Drone project in which part of the company, the SYSMOD way of working they follow, and the tools that support it.</text>
+</svg>

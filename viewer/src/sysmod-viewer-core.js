@@ -363,7 +363,8 @@ export function readContext(M, project, def) {
   const impl = selectedVariant(M, roleOf(M, project, `${def.role}Impl`)[0] || null);
   const soiLib = M.byQName(SYSMOD.soi), actorsLib = M.byQName(SYSMOD.actors);
   const parts = featuresOf(M, ctx, 'PartUsage');
-  const soi = parts.find((p) => p !== soiLib && specializes(M, p, soiLib)) || null;
+  const sois = parts.filter((p) => p !== soiLib && specializes(M, p, soiLib));
+  const soi = sois.find((p) => !isLibrary(p)) || sois[0] || null;
   const actors = inDeclarationOrder(M, parts.filter((p) => p !== actorsLib && p !== soi && specializes(M, p, actorsLib)));
   // connections between the actors and the system (interfaces, connections), by the parts their ends point to
   // a feature stands for the soi or an actor if it is that part or one the part redefines (e.g. the part of the context definition)
@@ -410,7 +411,11 @@ export function readContext(M, project, def) {
   }
   // white box: the system of interest of the Impl context, its parts
   let soiImpl = null;
-  if (impl) soiImpl = featuresOf(M, impl, 'PartUsage').find((p) => p !== soiLib && specializes(M, p, soiLib)) || null;
+  // the system of the model, not a generic one of the SYSMOD library (e.g. SystemContextImpl::systemOfInterestImpl)
+  if (impl) {
+    const candidates = featuresOf(M, impl, 'PartUsage').filter((p) => p !== soiLib && specializes(M, p, soiLib));
+    soiImpl = candidates.find((p) => !isLibrary(p)) || candidates[0] || null;
+  }
   const inner = featuresOf(M, soiImpl || soi, 'PartUsage').filter((p) => !p.isLibraryElement && !specializes(M, p, actorsLib));
   return {
     key: def.key, role: def.role, title: def.title,
@@ -774,6 +779,41 @@ export function readProjectViews(M, project) {
   return setup ? viewsOf(M, setup, MBSE.behaviorViews) : [];
 }
 
+/**
+ * The solution space of a project, for the completeness checks: the dependencies (#refinement) from the white boxes of the
+ * functional and logical architecture to requirements, the solution contexts with alternatives (variations), the trade
+ * studies, and the verification context with its verification cases.
+ */
+function readSolution(M, project, contexts) {
+  // the dependencies to requirements (#refinement dependency <part> to <requirement>); the metadata Refinement itself is a
+  // library element that the exported model does not always contain, so the requirement as supplier decides
+  const isRequirement = (x) => !!x && /^Requirement(Definition|Usage)$/.test(x['@type']);
+  const refinements = M.ofType('Dependency').filter((d) => M.all(d.supplier).some(isRequirement));
+  const refinementsOf = (ctx) => {
+    const impl = M.get(ctx?.systemImpl?.id);
+    if (!impl) return 0;
+    const owners = new Set([impl['@id'], ...definitionsOf(M, impl).map((d) => d['@id'])]);
+    return refinements.filter((d) => M.all(d.client).some((c) => {
+      const o = M.get(c.owningType ?? c.owner);
+      return o && (owners.has(o['@id']) || specializes(M, impl, o) || definitionsOf(M, impl).some((d) => specializes(M, d, o)));
+    })).length;
+  };
+  const byKey = Object.fromEntries(contexts.filter(Boolean).map((c) => [c.key, c]));
+  const variations = CONTEXTS.filter((d) => d.space === 'solution')
+    .filter((d) => [...roleOf(M, project, d.role), ...roleOf(M, project, `${d.role}Impl`)].some((x) => x.isVariation))
+    .map((d) => d.title);
+  const vc = roleOf(M, project, 'verificationContext')[0] || null;
+  const casesLib = M.byQName(`${SYSMOD.project}::verificationContext::verificationCases`);
+  const cases = vc && casesLib ? featuresOf(M, vc).filter((f) => f !== casesLib && !isLibrary(f) && specializes(M, f, casesLib)) : [];
+  return {
+    refinements: { FUC: refinementsOf(byKey.FUC), LAC: refinementsOf(byKey.LAC) },
+    variations,
+    tradeStudies: roleOf(M, project, 'tradeStudies', { transitive: true }).map(nameOf),
+    verificationContext: vc ? nameOf(vc) : '',
+    verificationCases: cases.map(nameOf),
+  };
+}
+
 /** Everything the viewer shows for one SYSMOD project. Plain data: strings, arrays, objects. */
 export function readProject(M, projectId) {
   const project = M.get(projectId);
@@ -813,6 +853,7 @@ export function readProject(M, projectId) {
     viewStakeholders: sectionStakeholders(M),
     // the MBSE environment of the project with its views
     environment: readEnvironment(M, project),
+    solution: readSolution(M, project, contexts),
     // the views of the project: those of the step SetupProject
     views: readProjectViews(M, project),
   };
@@ -840,6 +881,11 @@ export function checksOf(v) {
   const c = (id, ok, title, okText, failText) => ({ id, status: ok ? 'passed' : 'failed', title, text: ok ? okText : failText });
   const owner = v.stakeholders.find((s) => s.owner);
   const hasContexts = v.contexts.some(Boolean);
+  const s = v.solution || { refinements: {}, variations: [], tradeStudies: [], verificationContext: '', verificationCases: [] };
+  const space = (key) => CONTEXTS.find((d) => d.key === key)?.space;
+  const solution = v.contexts.filter((x) => x && space(x.key) === 'solution');
+  const archs = v.contexts.filter((x) => x && ['FUC', 'LAC', 'PAC'].includes(x.key));
+  const refined = v.contexts.filter((x) => x && x.systemImpl && ['FUC', 'LAC'].includes(x.key));
   const checks = [
     c('SYSMOD-001', !!v.problemStatement?.doc, 'Problem statement', 'The project has a problem statement with text.', 'The project has no problem statement with text (concern :>> problemStatement with a doc).'),
     c('SYSMOD-002', !!owner, 'Project owner', `The project owner is ${owner?.name}.`, 'No stakeholder redefines projectOwner.'),
@@ -850,7 +896,20 @@ export function checksOf(v) {
     c('SYSMOD-007', v.useCases.length > 0, 'Use cases', `${v.useCases.length} system use cases.`, 'The specification context has no system use cases.'),
     c('SYSMOD-008', v.requirements.length > 0, 'Requirements', `${v.requirements.length} requirements.`, 'No requirements under the system requirement specification (:>> systemRequirementSpecification).'),
     c('SYSMOD-009', v.requirements.every((r) => r.doc), 'Requirement texts', 'Every requirement has a text.', `Requirements without text: ${v.requirements.filter((r) => !r.doc).map((r) => r.name).join(', ')}.`),
+    // the solution space
+    c('SYSMOD-010', archs.length > 0, 'Solution architecture', `${archs.map((x) => x.title).join(', ')}.`, 'No functional, logical, or product architecture (:>> functionalContext, logicalContext, productContext).'),
+    c('SYSMOD-011', solution.every((x) => x.systemImpl && x.parts.length), 'White box architectures', 'Every solution context has a white box with an internal structure.',
+      `Solution contexts without a white box with parts (…ContextImpl): ${solution.filter((x) => !x.systemImpl || !x.parts.length).map((x) => x.title).join(', ')}.`),
+    c('SYSMOD-012', refined.every((x) => s.refinements[x.key] > 0), 'Requirement refinement', refined.map((x) => `${x.title}: ${s.refinements[x.key]} #refinement`).join(', ') + '.',
+      `No #refinement from the white box to requirements: ${refined.filter((x) => !s.refinements[x.key]).map((x) => x.title).join(', ')}.`),
+    c('SYSMOD-013', !s.variations.length || s.tradeStudies.length > 0, 'Trade study', `Alternatives in ${s.variations.join(', ')}, decided by ${s.tradeStudies.join(', ')}.`,
+      `Alternatives in ${s.variations.join(', ')}, but no trade study (:> tradeStudies).`),
+    c('SYSMOD-014', !!s.verificationContext, 'Verification context', `The verification context is ${s.verificationContext}.`, 'No verification context (:>> verificationContext).'),
+    c('SYSMOD-015', s.verificationCases.length > 0, 'Verification cases', `${s.verificationCases.length} verification case${s.verificationCases.length === 1 ? '' : 's'}: ${s.verificationCases.join(', ')}.`, 'The verification context has no verification cases (:> verificationCases).'),
   ];
   // Checks about the elements of a context or of the requirements do not apply while there are none (the existence checks 005 and 008 report that).
-  return checks.filter((x) => (x.id !== 'SYSMOD-006' || hasContexts) && (x.id !== 'SYSMOD-009' || v.requirements.length > 0));
+  // nor checks about the solution contexts, the refinement, the trade studies or the verification cases while their elements are missing
+  const skip = { 'SYSMOD-006': !hasContexts, 'SYSMOD-009': !v.requirements.length, 'SYSMOD-011': !solution.length, 'SYSMOD-012': !refined.length,
+    'SYSMOD-013': !s.variations.length, 'SYSMOD-015': !s.verificationContext };
+  return checks.filter((x) => !skip[x.id]);
 }

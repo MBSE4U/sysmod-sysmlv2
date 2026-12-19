@@ -76,6 +76,10 @@ for (const mode of ["passthrough", "closure"]) {
         assert(v.views.every((x) => x.doc && x.stakeholders.length), "documentation and stakeholders of the project views");
         assert(env.views.every((x) => x.doc), "documentation of the environment views");
     });
+    check(`${mode}: the completeness rules cover the solution space`, () => {
+        const ids = v.checks.map((c) => c.id + ":" + c.status);
+        for (const id of ["SYSMOD-010", "SYSMOD-011", "SYSMOD-012", "SYSMOD-013", "SYSMOD-014", "SYSMOD-015"]) assert(ids.includes(id + ":passed"), id + " passed");
+    });
 }
 
 console.log(`\nSYSMOD viewer: ${passed} passed, ${failed} failed`);

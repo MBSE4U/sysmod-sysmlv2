@@ -627,22 +627,15 @@ function aiOutput(result, note) {
 }
 
 /**
- * The AI part of a view card with an AI rendering: the prompt, a button that generates the rendering with the visitor's AI
- * provider and key, and what was generated before for the same request (kept in the browser). The settings (provider,
- * model, address, key) open before the first call and with the link "AI settings"; they say what is sent where.
+ * The AI settings: provider, address (custom and local servers), API key (in the page, or remembered in the browser),
+ * model with "Load the models", "Forget the key". status: where messages go; intro: what is sent where.
+ * Returns { form, fill(providerId?), take(), focus() }: fill shows the stored settings, take keeps those of the form.
  */
-function aiPanel(view, subjectId, card) {
-  const panel = h('div', { class: 'sv-ai' });
-  const out = h('div', { class: 'sv-ai-result' });
-  const status = h('p', { class: 'ui text-muted sv-ai-status m-0', 'aria-live': 'polite' });
-  const btn = h('button', { type: 'button', class: 'btn btn-ghost sv-ai-btn' }, 'Generate with AI');
-  const settingsLink = h('button', { type: 'button', class: 'sv-ai-link ui' }, 'AI settings');
-
-  // the settings form
+function aiSettingsForm(status, intro) {
   const providerSel = h('select', { class: 'sv-filter-select sv-ai-provider', 'aria-label': 'AI provider' }, aiCore.AI_PROVIDERS.map((p) => h('option', { value: p.id }, p.label)));
-  const urlIn = h('input', { type: 'url', class: 'sv-ai-model notation', 'aria-label': 'Address', spellcheck: 'false', placeholder: 'https://…/v1' });
+  const urlIn = h('input', { type: 'url', class: 'sv-ai-model notation sv-ai-url', 'aria-label': 'Address', spellcheck: 'false', placeholder: 'https://…/v1' });
   const keyIn = h('input', { type: 'password', class: 'sv-ai-key', autocomplete: 'off', 'aria-label': 'API key' });
-  const modelIn = h('input', { type: 'text', class: 'sv-ai-model notation', 'aria-label': 'Model', spellcheck: 'false' });
+  const modelIn = h('input', { type: 'text', class: 'sv-ai-model notation sv-ai-modelname', 'aria-label': 'Model', spellcheck: 'false' });
   const modelList = h('datalist', { id: 'sv-ai-models-' + Math.random().toString(36).slice(2) });
   modelIn.setAttribute('list', modelList.id);
   const loadModels = h('button', { type: 'button', class: 'sv-ai-link ui' }, 'Load the models');
@@ -652,10 +645,8 @@ function aiPanel(view, subjectId, card) {
   const urlRow = h('label', {}, 'Address ', urlIn);
   const rememberRow = h('label', { class: 'sv-ai-check' }, remember, ' Remember the key in this browser');
   const forget = h('button', { type: 'button', class: 'sv-ai-link ui' }, 'Forget the key');
-  const who = (aiModel && aiCore.nameOf(aiModel.get(subjectId))) || 'the element';
   const form = h('div', { class: 'sv-ai-form ui', hidden: true },
-    h('p', { class: 'm-0' }, 'The AI rendering runs with your own AI provider. The prompt of the view and an outline of ', h('strong', {}, who),
-      ' are sent from your browser to the provider; the costs go to your account there. Keys stay in this page unless you choose to remember them in this browser.'),
+    h('p', { class: 'm-0' }, intro),
     h('label', {}, 'Provider ', providerSel), urlRow, keyRow, rememberRow,
     h('label', {}, 'Model ', modelIn, modelList, loadModels), h('div', {}, forget));
 
@@ -705,6 +696,26 @@ function aiPanel(view, subjectId, card) {
       if (names.length) modelIn.focus();
     } catch (e) { status.textContent = e.message; }
   });
+  return { form, fill, take, focus: () => (aiSettings().provider.keyless ? modelIn : keyIn).focus() };
+}
+
+/**
+ * The AI part of a view card with an AI rendering: the prompt, a button that generates the rendering with the visitor's AI
+ * provider and key, and what was generated before for the same request (kept in the browser). The settings (provider,
+ * model, address, key) open before the first call and with the link "AI settings"; they say what is sent where.
+ */
+function aiPanel(view, subjectId, card) {
+  const panel = h('div', { class: 'sv-ai' });
+  const out = h('div', { class: 'sv-ai-result' });
+  const status = h('p', { class: 'ui text-muted sv-ai-status m-0', 'aria-live': 'polite' });
+  const btn = h('button', { type: 'button', class: 'btn btn-ghost sv-ai-btn' }, 'Generate with AI');
+  const settingsLink = h('button', { type: 'button', class: 'sv-ai-link ui' }, 'AI settings');
+
+  // the settings form
+  const who = (aiModel && aiCore.nameOf(aiModel.get(subjectId))) || 'the element';
+  const settings = aiSettingsForm(status, h('span', {}, 'The AI rendering runs with your own AI provider. The prompt of the view and an outline of ', h('strong', {}, who),
+    ' are sent from your browser to the provider; the costs go to your account there. Keys stay in this page unless you choose to remember them in this browser.'));
+  const { form, fill, take } = settings;
   settingsLink.addEventListener('click', () => { if (form.hidden) fill(); form.hidden = !form.hidden; });
 
   panel.append(h('p', { class: 'ui m-0' }, h('span', { class: 'font-semibold' }, 'AI rendering '), h('span', { class: 'notation text-muted' }, view.ai.rendering)),
@@ -719,13 +730,15 @@ function aiPanel(view, subjectId, card) {
     btn.textContent = 'Generate again';
   };
   card.addEventListener('toggle', () => { if (card.open && aiModel && !out.childNodes.length) { const c = cached(); if (c) show(c); } });
+  // for a presentation of the views: the result in the browser
+  card._aiCached = cached;
 
   /** the settings are complete for a call (a key unless the provider needs none, a model, an address) */
   const ready = (st) => (st.key || st.provider.keyless) && st.model && st.baseUrl;
   const openSettings = (msg) => {
     fill();
     form.hidden = false;
-    (aiSettings().provider.keyless ? modelIn : keyIn).focus();
+    settings.focus();
     status.textContent = msg;
   };
 
@@ -771,7 +784,7 @@ function aiPanel(view, subjectId, card) {
     } catch (e) {
       if (e?.name === 'AbortError') { status.textContent = 'Stopped.'; const c = cached(); if (c) show(c); else out.replaceChildren(); return false; }
       status.textContent = e.message;
-      if (e.status === 401 || e.status === 403) { delete aiKeys[st.provider.id]; store.set(AI_SET + 'key.' + st.provider.id, ''); fill(st.provider.id); keyIn.value = ''; form.hidden = false; }
+      if (e.status === 401 || e.status === 403) { delete aiKeys[st.provider.id]; store.set(AI_SET + 'key.' + st.provider.id, ''); fill(st.provider.id); form.hidden = false; }
       throw e;
     } finally {
       clearInterval(timer);
@@ -843,6 +856,21 @@ function viewCard(view, subjectId) {
     card.addEventListener('toggle', () => { if (card.open && !loaded) { loaded = true; void tryAt(0); } });
   }
   if (view.ai && subjectId) body.append(aiPanel(view, subjectId, card));
+  card._view = view;
+  /** What a presentation shows of the view: its AI result, else its rendering, else nothing (the presentation takes its section) */
+  card._present = async () => {
+    const c = view.ai ? card._aiCached?.() : null;
+    if (c) return [aiOutput(c.result, `AI rendering, generated with ${c.model}${c.provider ? ' (' + c.provider + ')' : ''}.`)];
+    for (const [f, url] of files) {
+      if (f.endsWith('.md')) {
+        try { const r = await fetch(url); if (r.ok) return [aiOutput({ kind: 'markdown', text: await r.text() })]; } catch { /* next */ }
+        continue;
+      }
+      const ok = await new Promise((res) => { const i = new Image(); i.onload = () => res(true); i.onerror = () => res(false); i.src = url; });
+      if (ok) return [h('img', { class: 'sv-view-img', src: url, alt: 'Rendering of the view ' + (view.label || view.name) })];
+    }
+    return [];
+  };
   return card;
 }
 
@@ -883,11 +911,82 @@ function projectSections(v, contexts) {
 // ---------- the documentation bar: all views at a glance, and all AI views generated in one go ----------
 
 /**
+ * A presentation of selected views in a new tab: a title page with the agenda, then one page per view with its name, view
+ * definition, stakeholders and documentation, and what it shows: its AI result, its rendering, or the content of its section
+ * in the viewer (e.g. the SYSMOD Map Navigator, the stakeholder table, the context diagram). Arrow keys and Page Up/Down move
+ * between the pages; printing gives one page per view.
+ */
+async function presentViews(cards, v, audience, root) {
+  if (!cards.length) return;
+  const w = window.open('', '_blank');
+  if (!w) { alert('The browser blocked the new tab. Allow pop-ups for this page and try again.'); return; }
+  const project = v?.name || currentProject || 'SYSMOD project';
+  const d = w.document;
+  d.title = `${project}${audience ? ' · for ' + audience : ''} · SYSMOD views`;
+  d.documentElement.lang = document.documentElement.lang || 'en';
+  d.documentElement.className = document.documentElement.className;
+  for (const a of document.documentElement.attributes) if (a.name.startsWith('data-')) d.documentElement.setAttribute(a.name, a.value);
+  for (const n of document.querySelectorAll('link[rel="stylesheet"], style, meta[name="color-scheme"]')) d.head.append(d.importNode(n, true));
+  const meta = d.createElement('meta'); meta.setAttribute('charset', 'utf-8'); d.head.prepend(meta);
+  d.body.className = 'sv-present';
+  d.body.append(d.importNode(h('p', { class: 'ui text-muted sv-slide-wait' }, 'Preparing the views …'), true));
+
+  // the section of the viewer that shows a view definition (SECTION_VIEWS), else the block the card is in
+  const sections = v?.viewStakeholders?.sections || {};
+  const sectionOf = (view) => {
+    for (const [id, info] of Object.entries(sections)) if (view.definitions.some((dn) => info.views.includes(dn))) { const el = root.querySelector('#' + id); if (el) return el; }
+    return null;
+  };
+  const contentOf = async (card) => {
+    const shown = await card._present();
+    if (shown.length) return shown;
+    const host = sectionOf(card._view) || card.closest('section, header');
+    if (!host) return [];
+    const clone = host.cloneNode(true);
+    clone.querySelectorAll('.sv-views, .sv-for, h2, h3, .sv-origin, .sv-filter, details.sv-details, .sv-doc, p.mb-3').forEach((n) => n.remove());
+    clone.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id'));
+    clone.querySelectorAll('[hidden]').forEach((n) => n.removeAttribute('hidden'));
+    clone.querySelectorAll('details').forEach((n) => { n.open = true; });
+    return [...clone.childNodes];
+  };
+
+  const date = new Date().toLocaleDateString(undefined, { dateStyle: 'long' });
+  const slides = [h('section', { class: 'sv-slide sv-slide-title' },
+    h('p', { class: 'stereo m-0' }, 'SYSMOD project'),
+    h('h1', { class: 'display' }, project),
+    audience ? h('p', { class: 'sv-slide-for' }, 'Views for ' + audience) : null,
+    h('ol', { class: 'sv-slide-agenda' }, cards.map((c) => h('li', {}, c._view.label || c._view.name))),
+    h('p', { class: 'ui text-muted' }, `${date} · from the SYSMOD viewer`))];
+  for (const [i, c] of cards.entries()) {
+    const view = c._view;
+    slides.push(h('section', { class: 'sv-slide' },
+      h('header', { class: 'sv-slide-head' },
+        h('p', { class: 'ui text-muted m-0' }, `${i + 1} / ${cards.length}`),
+        h('h2', { class: 'display m-0' }, view.label || view.name),
+        h('p', { class: 'notation text-muted m-0' }, view.name + typesText(view.definitions)
+          + (view.stakeholders.length ? ' · for ' + view.stakeholders.map((x) => x.label).join(', ') : ''))),
+      view.doc ? h('p', { class: 'sv-slide-doc' }, view.doc) : null,
+      h('div', { class: 'sv-slide-body' }, await contentOf(c))));
+  }
+  d.body.replaceChildren(...slides.map((n) => d.importNode(n, true)));
+  // move between the pages with the keyboard
+  const pages = () => [...d.querySelectorAll('.sv-slide')];
+  const current = () => { const y = w.scrollY + 10; let k = 0; pages().forEach((p, i) => { if (p.offsetTop <= y) k = i; }); return k; };
+  d.addEventListener('keydown', (e) => {
+    const step = ['ArrowRight', 'ArrowDown', 'PageDown', ' '].includes(e.key) ? 1 : ['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key) ? -1 : 0;
+    if (!step) return;
+    e.preventDefault();
+    const ps = pages();
+    ps[Math.max(0, Math.min(ps.length - 1, current() + step))]?.scrollIntoView({ block: 'start' });
+  });
+}
+
+/**
  * The bar at the top of the project: a table of contents of all views (by section), open or close all views, and
  * "Generate all AI views" with a progress bar that goes through the AI views one after the other (those without a result
  * in the browser, or all of them). Built after the views are in the page (root).
  */
-function docBar(root) {
+function docBar(root, v) {
   const cards = [...root.querySelectorAll('.sv-view')];
   if (!cards.length) return null;
   // the AI views in the order of the page
@@ -898,6 +997,10 @@ function docBar(root) {
   const stopBtn = h('button', { type: 'button', class: 'sv-ai-link ui', hidden: true }, 'Stop');
   const again = h('input', { type: 'checkbox' });
   const againLabel = h('label', { class: 'sv-ai-check' }, again, ' also those generated before');
+  // the AI settings, the same as in each AI view
+  const settings = aiSettingsForm(status, 'Generate all AI views runs with your own AI provider. For each AI view, its prompt and an outline of the element it is shown for are sent from your browser to the provider; the costs go to your account there. Keys stay in this page unless you choose to remember them in this browser.');
+  const settingsLink = h('button', { type: 'button', class: 'sv-ai-link ui' }, 'AI settings');
+  settingsLink.addEventListener('click', () => { if (settings.form.hidden) settings.fill(); settings.form.hidden = !settings.form.hidden; });
   const openAll = h('button', { type: 'button', class: 'sv-ai-link ui' }, 'Open all views');
   const closeAll = h('button', { type: 'button', class: 'sv-ai-link ui' }, 'Close all views');
   openAll.addEventListener('click', () => { for (const c of cards) if (!c.hidden) c.open = true; });
@@ -912,10 +1015,44 @@ function docBar(root) {
     groups.get(head).push(c);
   }
   const go = (c) => (e) => { e.preventDefault(); c.open = true; c.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+  // a check box per view and per section: the selection for a presentation
+  const boxes = new Map();
+  const count = h('span', { class: 'sv-doc-count text-muted' });
+  const present = h('button', { type: 'button', class: 'btn btn-ghost sv-doc-btn' }, 'Present the selected views');
+  const sync = () => {
+    const n = [...boxes.values()].filter((b) => b.checked).length;
+    count.textContent = `${n} of ${cards.length} selected`;
+    present.disabled = !n;
+    for (const g of groupBoxes) { const bs = g.cards.map((c) => boxes.get(c)); g.box.checked = bs.every((b) => b.checked); g.box.indeterminate = !g.box.checked && bs.some((b) => b.checked); }
+  };
+  const groupBoxes = [];
   const contents = h('details', { class: 'sv-doc-toc ui' }, h('summary', {}, `Contents: ${cards.length} views`),
-    h('ul', {}, [...groups].map(([head, cs]) => h('li', {}, h('span', { class: 'font-semibold' }, head),
-      h('ul', {}, cs.map((c) => h('li', {}, h('a', { href: '#' + c.id, onclick: go(c) }, c.querySelector('summary .font-semibold')?.textContent || c.id),
-        c.querySelector('.sv-ai-tag') ? h('span', { class: 'sv-tag sv-ai-tag' }, 'AI') : null)))))));
+    h('ul', {}, [...groups].map(([head, cs]) => {
+      const gbox = h('input', { type: 'checkbox', 'aria-label': 'Select the views of ' + head });
+      groupBoxes.push({ box: gbox, cards: cs });
+      gbox.addEventListener('change', () => { for (const c of cs) boxes.get(c).checked = gbox.checked; sync(); });
+      return h('li', {}, h('label', { class: 'sv-doc-pick' }, gbox, h('span', { class: 'font-semibold' }, head)),
+        h('ul', {}, cs.map((c) => {
+          const box = h('input', { type: 'checkbox', 'aria-label': 'Select ' + (c._view?.label || c.id) });
+          box.addEventListener('change', sync);
+          boxes.set(c, box);
+          return h('li', {}, box, ' ', h('a', { href: '#' + c.id, onclick: go(c) }, c._view?.label || c.querySelector('summary .font-semibold')?.textContent || c.id),
+            c._view?.ai ? h('span', { class: 'sv-tag sv-ai-tag' }, 'AI') : null);
+        })));
+    })));
+  // quick selections: all, none, the views for a stakeholder
+  const setAll = (fit) => { for (const [c, b] of boxes) b.checked = fit(c); sync(); };
+  const forSel = h('select', { class: 'sv-filter-select', 'aria-label': 'Select the views for a stakeholder' },
+    h('option', { value: '' }, 'the views for …'),
+    (v?.viewStakeholders?.stakeholders || []).map((st) => h('option', { value: st.name }, st.label)));
+  forSel.addEventListener('change', () => { if (forSel.value) setAll((c) => c.dataset.stakeholders.includes(' ' + forSel.value + ' ')); });
+  const pickRow = h('div', { class: 'sv-doc-row sv-doc-picks' }, 'Select ',
+    h('button', { type: 'button', class: 'sv-ai-link ui', onclick: () => { forSel.value = ''; setAll(() => true); } }, 'all'),
+    h('button', { type: 'button', class: 'sv-ai-link ui', onclick: () => { forSel.value = ''; setAll(() => false); } }, 'none'),
+    forSel, count, present);
+  contents.querySelector('summary').after(pickRow);
+  present.addEventListener('click', () => presentViews(cards.filter((c) => boxes.get(c).checked), v, forSel.value && forSel.selectedOptions[0]?.textContent, root));
+  sync();
 
   let ctl = null;
   stopBtn.addEventListener('click', () => ctl?.abort());
@@ -924,7 +1061,9 @@ function docBar(root) {
     const visible = jobs.filter((j) => !j.card.hidden);
     const todo = again.checked ? visible : visible.filter((j) => !j.has());
     if (!todo.length) { status.textContent = 'All AI views have a result in this browser. Tick "also those generated before" to make them again.'; return; }
-    if (!todo[0].ready()) { status.textContent = 'First choose your AI provider and key in the AI settings of a view.'; todo[0].openSettings(); return; }
+    if (!settings.form.hidden) settings.take();
+    if (!todo[0].ready()) { settings.fill(); settings.form.hidden = false; settings.focus(); status.textContent = 'First choose your AI provider and enter your key, then click Generate all AI views again.'; return; }
+    settings.form.hidden = true;
     ctl = new AbortController();
     genBtn.disabled = true; stopBtn.hidden = false; bar.hidden = false; bar.max = todo.length; bar.value = 0;
     let ok = 0, failed = 0;
@@ -946,8 +1085,9 @@ function docBar(root) {
 
   return h('div', { class: 'sv-doc ui' },
     h('div', { class: 'sv-doc-row' }, h('span', { class: 'font-semibold' }, 'Documentation'), openAll, closeAll,
-      jobs.length ? [genBtn, againLabel, stopBtn] : null),
-    jobs.length ? h('div', { class: 'sv-doc-row' }, bar, status) : null,
+      jobs.length ? [genBtn, againLabel, settingsLink, stopBtn] : null),
+    jobs.length ? settings.form : null,
+    h('div', { class: 'sv-doc-row' }, bar, status),
     contents);
 }
 
@@ -1079,7 +1219,7 @@ async function start(root, cfg) {
     const head = projectHead(v, source?.label || '', model.size, ms);
     out.replaceChildren(...(env ? [env] : []), head, ...(filter ? [filter.el] : []), ...holder.childNodes);
     // at the top: the documentation bar with all views
-    const doc = docBar(out);
+    const doc = docBar(out, v);
     if (doc) out.prepend(doc);
     filter?.apply();
     out.querySelector('h2')?.setAttribute('tabindex', '-1');

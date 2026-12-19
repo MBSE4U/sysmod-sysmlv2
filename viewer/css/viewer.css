@@ -179,6 +179,24 @@ button, input, select { font: inherit; color: inherit; }
 .sv-doc-toc ul { margin: 0.25rem 0 0.25rem 1.1rem; padding: 0; columns: 2 18rem; column-gap: 2rem; }
 .sv-doc-toc ul ul { columns: 1; margin-left: 0.9rem; font-size: 0.875rem; }
 .sv-doc-toc li { break-inside: avoid; }
+.sv-doc-toc li > input { vertical-align: -0.1em; }
+.sv-doc-pick { display: inline-flex; align-items: center; gap: 0.35rem; cursor: pointer; }
+.sv-doc-picks { margin: 0.4rem 0 0.2rem; font-size: 0.875rem; }
+.sv-doc-count { font-size: 0.8125rem; }
+.sv-doc-btn:disabled { opacity: 0.5; cursor: default; }
+/* a presentation of selected views (new tab): one page per view */
+.sv-present { margin: 0; background: var(--paper, #fff); }
+.sv-slide { box-sizing: border-box; min-height: 100vh; padding: 3.5rem clamp(1.5rem, 6vw, 6rem); border-bottom: 1px solid color-mix(in oklab, var(--line) 30%, transparent); display: flex; flex-direction: column; gap: 1rem; break-after: page; }
+.sv-slide-title { justify-content: center; }
+.sv-slide-title h1 { font-size: clamp(2.2rem, 5vw, 3.6rem); margin: 0.2rem 0 0.6rem; }
+.sv-slide-for { font-family: var(--font-ui); font-size: 1.35rem; margin: 0; }
+.sv-slide-agenda { font-family: var(--font-ui); font-size: 1.05rem; line-height: 1.7; margin: 1rem 0; }
+.sv-slide-head h2 { font-size: clamp(1.8rem, 3.5vw, 2.6rem); }
+.sv-slide-doc { font-size: 1.1rem; line-height: 1.55; max-width: 60rem; margin: 0; }
+.sv-slide-body { flex: 1; display: grid; align-content: start; gap: 0.75rem; }
+.sv-slide-body .sv-view-img { max-height: 72vh; width: auto; max-width: 100%; justify-self: center; }
+.sv-slide-wait { padding: 3rem; }
+@media print { .sv-slide { min-height: auto; border: 0; } }
 .sv-ai-tag { margin-left: 0.4rem; font-size: 0.6875rem; vertical-align: 0.1em; }
 .sv-ai { display: grid; gap: 0.45rem; border-top: 1px solid color-mix(in oklab, var(--line) 35%, transparent); padding-top: 0.55rem; }
 .sv-ai-prompt { font-size: 0.875rem; }

@@ -805,6 +805,7 @@ library package SYSMODMethodology {
             assign project.projectOwner.name := projectDescription.projectOwnerName;
             assign project.purpose := projectDescription.projectPurpose;
             assign project.scope := projectDescription.projectScope;
+
             view projectView :> views, projectProduct.projectView {
                 doc /* The project cover. */
             }
@@ -2029,6 +2030,7 @@ library package SYSMODMethodology {
             doc /* Product "The Project": the SYSMOD Project with its purpose, scope, project owner, and subProjects. */
             satisfy requirement pvp : ProjectViewpoint;
             filter @ProjectMetadata;
+            view projectOwnerView : SingleStakeholderView;
             render Views::asTreeDiagram;
         }
         view def ProjectAIView :> ProjectView {
@@ -2122,6 +2124,15 @@ library package SYSMODMethodology {
             :>> create_prompt = "Create a one-page picture of the exposed MBSE environment for readers who do not know SysML. Put the methodology in the center as a rounded box with its name and its processes as short phrases. Show each role as a person icon with its name in everyday words (e.g., 'System Architect') on the left, grouped in boxes for the organization units they belong to. Show each tool as an application icon with its name on the right. Draw a line from each role to the methodology labeled 'works in', and from each tool to the methodology labeled 'supports'. If a tool holds the master data of a product, write the product below the tool icon as 'keeps: <product>'. Use no SysML notation, no stereotypes, and no technical identifiers; add a one-sentence caption that explains what the picture shows.";
         }
 
+        view def SystemContextView :> StandardViewDefinitions::InterconnectionView {
+            doc /* Base view for the system contexts. Shows the parts, ports, interfaces, connections, and use cases
+                * of the exposed system context as an interconnection diagram, without library elements.
+                */
+            filter @SysML::PartUsage or @SysML::PortUsage or @SysML::InterfaceUsage or @SysML::ConnectionUsage or @SysML::UseCaseUsage;
+            filter not (@KerML::Element::isLibraryElement);
+            render Views::asInterconnectionDiagram;
+        }
+
         view def SingleStakeholderView :> StandardViewDefinitions::GeneralView {
             doc /* Shows the exposed stakeholder */
             filter @SysML::PartUsage and (istype SYSMOD::ExtendedStakeholder);
@@ -2133,14 +2144,6 @@ library package SYSMODMethodology {
             render Views::asElementTable;
         }
 
-        view def SystemContextView :> StandardViewDefinitions::InterconnectionView {
-            doc /* Base view for the system contexts. Shows the parts, ports, interfaces, connections, and use cases
-                * of the exposed system context as an interconnection diagram, without library elements.
-                */
-            filter @SysML::PartUsage or @SysML::PortUsage or @SysML::InterfaceUsage or @SysML::ConnectionUsage or @SysML::UseCaseUsage;
-            filter not (@KerML::Element::isLibraryElement);
-            render Views::asInterconnectionDiagram;
-        }
         view def StakeholdersView :> StandardViewDefinitions::GridView {
             doc /* Product "Stakeholders": the projectStakeholders with their risk, effort, attention, and categories. */
             satisfy requirement rvp : RequirementsViewpoint;

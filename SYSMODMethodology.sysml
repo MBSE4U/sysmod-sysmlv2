@@ -798,7 +798,7 @@ library package SYSMODMethodology {
                 doc /* The project cover as tree diagram: the project with the purpose, the scope, and the project owner that the step assigns. */
             }
             view projectAIView :> views, projectProduct.projectAIView {
-                doc /* The project cover as AI-generated management summary in plain text, for readers who do not read SysML. */
+                doc /* The project cover as AI-generated one-page overview without SysML notation, for the project owner and other readers who do not read SysML. */
             }
             view sysmodMapView :> views, projectProduct.sysmodMapView {
                 doc /* The SYSMOD Map of the new project: the title block with the purpose and the project owner; the following steps fill its cells. */
@@ -1454,12 +1454,20 @@ library package SYSMODMethodology {
                 doc /* The project owner as product. */
             }
             view projectView : ViewDefinitions::ProjectView :> productViews {
-                doc /* The project cover as tree diagram. */
+                doc /* The project cover as tree diagram: the project with its purpose, scope, project owner, and sub-projects. */
                 expose project;
+                expose SYSMOD::Project::purpose;
+                expose SYSMOD::Project::scope;
+                expose SYSMOD::Project::projectOwner;
+                expose SYSMOD::Project::subProjects;
             }
             view projectAIView : ViewDefinitions::ProjectAIView :> productViews {
-                doc /* The project cover as AI-generated management summary. */
+                doc /* The project cover as AI-generated one-page overview without SysML notation. */
                 expose project;
+                expose SYSMOD::Project::purpose;
+                expose SYSMOD::Project::scope;
+                expose SYSMOD::Project::projectOwner;
+                expose SYSMOD::Project::subProjects;
             }
             view sysmodMapView : ViewDefinitions::SYSMODMapView :> productViews {
                 doc /* The project as SYSMOD Map with the status of the steps. */
@@ -1816,10 +1824,11 @@ library package SYSMODMethodology {
             }
         }
         constraint def OnlyProjectOrProcessStepElements {
-            doc /* All given elements are SYSMOD projects, the SYSMOD process, or its steps. */
+            doc /* All given elements are SYSMOD projects with the features of their project cover (purpose, scope, projectOwner),
+                 * the SYSMOD process, or its steps. */
             in elements : Base::Anything;
             elements->forAll {
-                in e; e istype Project or e istype SYSMODDefaultProcess or e istype Methods::SetupProject or e istype Methods::ModelBrownfieldSystem
+                in e; e istype Project or e istype Project::purpose or e istype Project::scope or e istype Project::projectOwner or e istype SYSMODDefaultProcess or e istype Methods::SetupProject or e istype Methods::ModelBrownfieldSystem
                     or e istype Methods::DescribeProblemStatement or e istype Methods::IdentifyStakeholders or e istype Methods::IdentifyStakeholderNeeds
                     or e istype Methods::DescribeSystemIdea or e istype Methods::DefineSystemObjectives or e istype Methods::SpecifySystem or e istype Methods::ModelSolutionArchitecture
                     or e istype Methods::ModelSubProject or e istype Methods::IntegrateSubProjects or e istype Methods::SpecifyVerificationContext
@@ -2073,23 +2082,32 @@ library package SYSMODMethodology {
 
 
         view def ProjectView :> StandardViewDefinitions::GeneralView, SYSMODView {
-            doc /* Product "The Project": the SYSMOD Project with its purpose, scope, project owner, and subProjects. */
+            doc /* Product "The Project": the project cover as tree diagram with the exposed SYSMOD Project as root and its
+                    * purpose, scope, projectOwner, and subProjects as children. The view usage exposes them (viewedArtifact
+                    * dependency below); the filter keeps only them, e.g., of the stakeholders only the one that redefines projectOwner.
+                    */
             attribute :>> name default "Project Cover";
             satisfy requirement pvp : ProjectViewpoint;
-            filter @ProjectMetadata;
-            view projectOwnerView : SingleStakeholderView;
+            filter @ProjectMetadata or (istype SYSMOD::Project) or (istype SYSMOD::Project::purpose)
+                or (istype SYSMOD::Project::scope) or (istype SYSMOD::Project::projectOwner);
             render Views::asTreeDiagram;
         }
         view def ProjectAIView :> ProjectView {
-            doc /* Product "The Project" as an AI-generated management summary: a short markdown text with the project name, purpose, scope, and project owner. It specializes ProjectView and replaces the tree diagram with the AI rendering asProjectFacts. */
-            attribute :>> name default "Project Summary";
-            render asProjectFacts;
-        }
-        rendering asProjectFacts : AIRendering :> Views::renderings {
-            doc /* AI rendering that turns the exposed Project into markdown text. The create_prompt defines the structure:
-                    * headline with the project name, the project owner, the scope, and the purpose.
+            doc /* Product "The Project" as an AI-generated one-page overview for readers who do not read SysML, e.g., the project
+                    * owner, managers, or new team members. It specializes ProjectView, i.e., it shows the same content (the project
+                    * with its purpose, scope, projectOwner, and subProjects) and adds nothing, but replaces the tree diagram by the
+                    * AI rendering asProjectOverview, a designed presentation without SysML notation.
                     */
-            :>> create_prompt = "Create pure text in markdown with a headline #Project <project name> and below 'Project owner: <project owner name>', and below ##Scope, new line: <project scope>, and finally ##Purpose, new line <project purpose>.";
+            attribute :>> name default "Project Overview";
+            render asProjectOverview;
+        }
+        rendering asProjectOverview : AIRendering :> Views::renderings {
+            doc /* AI rendering that turns the exposed project cover into a one-page overview in everyday language. The create_prompt
+                    * defines the layout: a title banner with the project name and its purpose as tagline, a "Why" card for the
+                    * purpose, a "What is in / What is out" card from the scope, a card with the project owner, and tiles for the
+                    * sub-projects, if any.
+                    */
+            :>> create_prompt = "Create an attractive one-page overview of the exposed project for readers who do not know SysML, like the first page of a project brochure. Use only the information of the exposed elements and their documentation; add nothing, invent no figures, dates, or names. Layout: (1) A title banner across the top with the project name in large letters and the purpose, shortened to one sentence, as tagline. (2) A card 'Why' with the purpose in plain words. (3) A card 'What is in / What is out' that splits the scope into two short bullet lists with check marks for what the project covers and crosses for what it does not cover; if the scope names no exclusions, show only the first list. (4) A card 'Project owner' with a person icon, the name of the project owner, the role in everyday words (e.g., 'Product Owner' instead of 'ProductOwner'), and one sentence from the owner's documentation. (5) If there are sub-projects, a row of tiles 'Sub-projects', one per sub-project with its name in everyday words (e.g., 'Control Station' instead of 'controlStationProject') and one sentence from its documentation. Use a calm color scheme, rounded cards, simple icons, and generous white space. Use no SysML notation, no keywords, no stereotypes, and no technical identifiers.";
         }
         view def SYSMODMapView :> ProjectView {
             doc /* Product "The Project" as SYSMOD Map: the features of the exposed Project on one sheet with grid references,
@@ -2102,7 +2120,7 @@ library package SYSMODMethodology {
             attribute :>> name default "SYSMOD Map";
             render asSYSMODMap;
         }
-        rendering asSYSMODMap :> Views::renderings {
+        rendering asSYSMODMap : AIRendering :> Views::renderings {
             doc /* Rendering of the exposed Project as SYSMOD Map. The cells, their Project features, and the steps that create them:
                     * Title block: purpose, projectOwner, defaultProcess (setupProject), subProjects (modelSubProject).
                     * A1: problemStatement, projectStakeholders, stakeholderNeeds (describeProblemStatement, identifyStakeholders, identifyStakeholderNeeds).
@@ -2123,6 +2141,7 @@ library package SYSMODMethodology {
                     * tradeStudies and makes the context of their cell a variation whose variants are the alternatives.
                     * Optional features the Project does not define, e.g., the functional context, are shown as empty cells.
                     */
+            :>> create_prompt = "Create the SYSMOD Map of the exposed project: one landscape sheet with a grid like a city map. At the top, a title block with the project name, the purpose in one sentence, the name of the project owner, the sub-projects (if any), and the status of the step setupProject. Below it, a grid with the column headers 1 Brownfield, 2 System idea, 3 Specification, 4 Functional, 5 Logical, 6 Product, 7 Verification and validation, and the row headers A Concerns, B Black box, C White box. Fill the cells with these features of the project: A1 problemStatement, projectStakeholders, and stakeholderNeeds; A2 systemObjectives; A3 systemRequirementSpecification and the verification cases of verificationContext; A4 the #refinement dependencies from the functional elements to the system requirements; A5 the #refinement dependencies from the logical elements to the system requirements; A6 productSystemImpl satisfies systemRequirementSpecification; A7 the verification cases bound to the system under verification; B1 brownfieldContext; C1 brownfieldContextImpl; B2 systemIdeaContext; C2 systemIdeaContextImpl; B3 specificationContext with the system use cases; C3 specificationContextImpl; B4 functionalContext; C4 functionalContextImpl; B5 logicalContext and functional2logical; C5 logicalContextImpl and functionalImpl2logicalImpl; B6 productContext and logical2product; C6 productContextImpl and logicalImpl2productImpl; one cell spanning B7 and C7 with verificationContext and its verificationReports. In each cell, write its grid reference, a short title in plain words (e.g., 'Problem and needs', 'System idea'), and the names of the features it contains; if the project does not define a feature, e.g., no functional architecture, leave the cell empty and gray. Show the status of each cell from the StepStatus of the step of the project's defaultProcess that creates its features, including nested steps, e.g., modelFunctionalArchitecture for column 4: a status line with the status and the percentage (e.g., 'done · 100 %', 'in progress · 20 %'), and a cell color: green for done, amber for in progress, light gray for open, and hatched gray for skipped. If several steps create the features of a cell, e.g., specifyVerificationContext and performVerification in B7 to C7, show one status line per step. Add a small legend for the status colors. Use only the information of the exposed project; add nothing.";
         }
 
         view def ProblemStatementView :> StandardViewDefinitions::GeneralView, SYSMODView {
@@ -2420,7 +2439,7 @@ library package SYSMODMethodology {
         :>> annotatedElement : SysML::Dependency;
     }
 
-    #viewedArtifact dependency ViewDefinitions::ProjectView to Project;
+    #viewedArtifact dependency ViewDefinitions::ProjectView to Project, Project::purpose, Project::scope, Project::projectOwner, Project::subProjects;
     #viewedArtifact dependency ViewDefinitions::ProblemStatementView to Project::problemStatement;
     #viewedArtifact dependency ViewDefinitions::StakeholdersView to Project::projectStakeholders;
     #viewedArtifact dependency ViewDefinitions::StakeholderNeedsView to Project::stakeholderNeeds;

@@ -82,7 +82,7 @@ for (const mode of ["passthrough", "closure"]) {
     });
     check(`${mode}: AI renderings: prompts of the AI views and the request with the model content`, () => {
         const envAI = env.views.find((x) => x.name === "mbseEnvironmentAIView"), projAI = v.views.find((x) => x.name === "projectAIView");
-        same([envAI?.ai?.rendering, projAI?.ai?.rendering], ["asEnvironmentMap", "asProjectFacts"], "AI renderings");
+        same([envAI?.ai?.rendering, projAI?.ai?.rendering], ["asEnvironmentMap", "asProjectOverview"], "AI renderings");
         assert(!env.views.find((x) => x.name === "mbseEnvironmentView").ai, "an interconnection view is no AI view");
         const req = core.aiRequest(M, envAI, env.id);
         for (const t of ["asEnvironmentMap", "droneCompany", "requirementsTool -> sysmod.systemRequirementsDescription", "assignedRoles", "projectManager -> sysmod"]) assert(req.user.includes(t), "request contains " + t);
@@ -108,7 +108,7 @@ for (const mode of ["passthrough", "closure"]) {
         assert(a.PS.views.some((x) => x.name === "problemStatementAIView" && x.ai), "AI view of the problem statement");
         same(a.PS.subjectId, v.problemStatement.id, "the problem statement is the subject of its views");
         assert([...env.views, ...v.views, ...a.PS.views].every((x) => x.label), "every view has a name to show");
-        same(v.views.map((x) => x.label), ["Project Cover", "Project Summary", "SYSMOD Map"], "names of the project views (attribute name)");
+        same(v.views.map((x) => x.label), ["Project Cover", "Project Overview", "SYSMOD Map"], "names of the project views (attribute name)");
         same(env.views.map((x) => x.label), ["MBSE Environment", "MBSE Environment Map"], "names of the environment views");
     });
 }

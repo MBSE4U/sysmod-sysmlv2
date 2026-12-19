@@ -1,38 +1,91 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="480" viewBox="0 0 1000 480" font-family="Segoe UI, Helvetica, Arial, sans-serif">
-  <!-- Rendering of DD::PRJ::projectCoverAIView : SYSMODMethodology::ViewDefinitions::ProjectAIView (render asProjectFacts).
-       Exposed: DD::PRJ ('Delivery Drone Project') via "expose this" (inherited from SYSMOD::Project), filtered by @ProjectMetadata.
-       The card follows the create_prompt of asProjectFacts: # Project <name>, 'Project owner: <name>', ## Documentation, ## Purpose.
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="630" viewBox="0 0 1000 630" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <!-- Rendering of DD::PRJ::projectCoverAIView : SYSMODMethodology::ViewDefinitions::ProjectAIView (render asProjectOverview).
+       Exposed: DD::PRJ ('Delivery Drone Project') with its purpose, scope, project owner johnFinch, and sub-project controlStationProject,
+       filtered as in ProjectView. The overview follows the create_prompt of asProjectOverview: title banner with tagline, 'Why',
+       'What is in / What is out', 'Project owner', and 'Sub-projects', without SYSMOD or SysML notation.
        Illustrative example of an AI rendering. -->
-  <rect width="1000" height="480" fill="#ffffff"/>
+  <defs>
+    <linearGradient id="banner" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#1f4e79"/>
+      <stop offset="1" stop-color="#3a7bbf"/>
+    </linearGradient>
+  </defs>
+  <rect width="1000" height="630" fill="#f4f6f9"/>
 
-  <text x="20" y="28" font-size="15" font-weight="600" fill="#333">[view] projectCoverAIView : ProjectAIView — Delivery Drone Project management summary</text>
+  <text x="20" y="28" font-size="15" font-weight="600" fill="#333">[view] projectCoverAIView : ProjectAIView — Delivery Drone Project overview</text>
 
-  <!-- Rendered markdown card -->
-  <rect x="20" y="46" width="960" height="400" rx="8" fill="#ffffff" stroke="#333" stroke-width="1.5"/>
-  <text x="966" y="64" font-size="11" fill="#555" text-anchor="end">rendered markdown · asProjectFacts</text>
+  <!-- Title banner -->
+  <rect x="20" y="44" width="960" height="104" rx="12" fill="url(#banner)"/>
+  <g transform="translate(908 96)" fill="none" stroke="#ffffff" stroke-width="2" opacity="0.85">
+    <line x1="-26" y1="-14" x2="26" y2="14"/>
+    <line x1="-26" y1="14" x2="26" y2="-14"/>
+    <circle cx="-26" cy="-14" r="8"/>
+    <circle cx="26" cy="-14" r="8"/>
+    <circle cx="-26" cy="14" r="8"/>
+    <circle cx="26" cy="14" r="8"/>
+    <rect x="-8" y="-6" width="16" height="12" rx="3" fill="#ffffff"/>
+  </g>
+  <text x="48" y="92" font-size="30" font-weight="700" fill="#ffffff">Delivery Drone Project</text>
+  <text x="48" y="124" font-size="15" fill="#dbe8f6">Autonomous drones for remote last-mile deliveries, faster and cheaper than ground-based delivery.</text>
 
-  <text x="44" y="98" font-size="24" font-weight="600" fill="#111">Project Delivery Drone Project</text>
-  <line x1="44" y1="110" x2="956" y2="110" stroke="#eef2f7" stroke-width="2"/>
-
-  <text x="44" y="138" font-size="14" fill="#222">Project owner: <tspan fill="#2f6fb0">John Finch</tspan></text>
-
-  <text x="44" y="178" font-size="18" font-weight="600" fill="#111">Documentation</text>
-  <line x1="44" y1="187" x2="956" y2="187" stroke="#eef2f7" stroke-width="2"/>
+  <!-- Card: Why -->
+  <rect x="20" y="166" width="280" height="290" rx="12" fill="#ffffff" stroke="#d6dde6"/>
+  <circle cx="50" cy="196" r="14" fill="#e3effa"/>
+  <text x="50" y="201" font-size="15" font-weight="700" fill="#2f6fb0" text-anchor="middle">?</text>
+  <text x="74" y="202" font-size="17" font-weight="600" fill="#1f4e79">Why</text>
   <g font-size="14" fill="#222">
-    <text x="44" y="212">Project Charter: Delivery Drone</text>
-    <text x="44" y="238">Client: A logistics company wants to speed up last-mile deliveries to remote places and reduce delivery costs.</text>
-    <text x="44" y="264">Contractor: Our company Quite Remote Deliveries, an established drone manufacturer, will design and develop the</text>
-    <text x="44" y="283">delivery drone system.</text>
-    <text x="44" y="309">Goal: An autonomous drone system that delivers small packages faster and cheaper than the client's current</text>
-    <text x="44" y="328">ground-based delivery.</text>
+    <text x="38" y="240">Develop an autonomous delivery</text>
+    <text x="38" y="260">drone system for remote last-mile</text>
+    <text x="38" y="280">deliveries that is faster and</text>
+    <text x="38" y="300">cheaper than the client's</text>
+    <text x="38" y="320">ground-based delivery.</text>
   </g>
 
-  <text x="44" y="370" font-size="18" font-weight="600" fill="#111">Purpose</text>
-  <line x1="44" y1="379" x2="956" y2="379" stroke="#eef2f7" stroke-width="2"/>
-  <g font-size="14" fill="#222">
-    <text x="44" y="404">Develop an autonomous delivery drone system that delivers small packages to remote places faster and cheaper</text>
-    <text x="44" y="423">than the client's current ground-based delivery.</text>
+  <!-- Card: What is in / What is out -->
+  <rect x="316" y="166" width="410" height="290" rx="12" fill="#ffffff" stroke="#d6dde6"/>
+  <text x="336" y="202" font-size="17" font-weight="600" fill="#1f4e79">What is in / What is out</text>
+  <g font-size="13" fill="#222">
+    <text x="336" y="232"><tspan fill="#2e8b57" font-weight="700">✓</tspan>  Model of the existing system</text>
+    <text x="336" y="254"><tspan fill="#2e8b57" font-weight="700">✓</tspan>  Problem statement, stakeholders, and their needs</text>
+    <text x="336" y="276"><tspan fill="#2e8b57" font-weight="700">✓</tspan>  System idea and system specification</text>
+    <text x="352" y="294" fill="#555">with the verification cases</text>
+    <text x="336" y="316"><tspan fill="#2e8b57" font-weight="700">✓</tspan>  Functional, logical, and product architectures,</text>
+    <text x="352" y="334" fill="#555">with in-flight recharging between drones</text>
+    <text x="336" y="356"><tspan fill="#2e8b57" font-weight="700">✓</tspan>  A flying prototype for a first test flight</text>
+  </g>
+  <line x1="336" y1="372" x2="706" y2="372" stroke="#e6ebf1"/>
+  <g font-size="13" fill="#222">
+    <text x="336" y="394"><tspan fill="#c0392b" font-weight="700">✗</tspan>  Detailed design for series production</text>
+    <text x="336" y="416"><tspan fill="#c0392b" font-weight="700">✗</tspan>  Series production</text>
+    <text x="336" y="438"><tspan fill="#c0392b" font-weight="700">✗</tspan>  Running the delivery service for the client</text>
   </g>
 
-  <text x="20" y="472" font-size="11" fill="#777">Illustrative AI rendering based on the Delivery Drone example model.</text>
+  <!-- Card: Project owner -->
+  <rect x="742" y="166" width="238" height="290" rx="12" fill="#ffffff" stroke="#d6dde6"/>
+  <text x="762" y="202" font-size="17" font-weight="600" fill="#1f4e79">Project owner</text>
+  <circle cx="861" cy="250" r="30" fill="#e3effa"/>
+  <circle cx="861" cy="241" r="10" fill="#2f6fb0"/>
+  <path d="M843 268 a18 14 0 0 1 36 0 z" fill="#2f6fb0"/>
+  <text x="861" y="304" font-size="16" font-weight="600" fill="#111" text-anchor="middle">John Finch</text>
+  <text x="861" y="324" font-size="13" fill="#2f6fb0" text-anchor="middle">Product Owner</text>
+  <g font-size="13" fill="#444" text-anchor="middle">
+    <text x="861" y="356">Head of drone engineering at</text>
+    <text x="861" y="374">the contractor and accountable</text>
+    <text x="861" y="392">for the Delivery Drone project.</text>
+  </g>
+
+  <!-- Sub-projects -->
+  <text x="20" y="490" font-size="17" font-weight="600" fill="#1f4e79">Sub-projects</text>
+  <rect x="20" y="504" width="460" height="86" rx="12" fill="#ffffff" stroke="#d6dde6"/>
+  <rect x="20" y="504" width="8" height="86" rx="4" fill="#3a7bbf"/>
+  <g transform="translate(64 547)" fill="none" stroke="#2f6fb0" stroke-width="2">
+    <rect x="-18" y="-14" width="36" height="24" rx="3"/>
+    <line x1="-8" y1="16" x2="8" y2="16"/>
+    <line x1="0" y1="10" x2="0" y2="16"/>
+  </g>
+  <text x="98" y="538" font-size="15" font-weight="600" fill="#111">Control Station</text>
+  <text x="98" y="562" font-size="13" fill="#444">The control station is developed in a sub-project</text>
+  <text x="98" y="580" font-size="13" fill="#444">of its own.</text>
+
+  <text x="20" y="618" font-size="11" fill="#777">Illustrative AI rendering based on the Delivery Drone example model.</text>
 </svg>

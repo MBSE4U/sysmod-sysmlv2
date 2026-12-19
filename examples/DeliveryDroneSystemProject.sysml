@@ -408,13 +408,21 @@ package <DD> DeliveryDrone {
 
         view projectCoverView : ViewDefinitions::ProjectView { 
             doc
-            /* The Project Cover view shows the project with its purpose, project owner, and the main engineering artifacts. */
+            /* The Project Cover view shows the project with its purpose, scope, project owner, and sub-project. */
             expose this;
+            expose purpose;
+            expose scope;
+            expose johnFinch;
+            expose controlStationProject;
         }
         view projectCoverAIView : ViewDefinitions::ProjectAIView {
             doc
-            /* The Project Cover view is an AI-generated management summary of the project. It exposes the project itself, i.e., its purpose, project owner, and the main engineering artifacts. */
+            /* The Project Overview is an AI-generated one-page overview of the project without SysML notation. It exposes the project with its purpose, scope, project owner, and sub-project. */
             expose this;
+            expose purpose;
+            expose scope;
+            expose johnFinch;
+            expose controlStationProject;
         }
         view sysmodMapView : ViewDefinitions::SYSMODMapView {
             doc

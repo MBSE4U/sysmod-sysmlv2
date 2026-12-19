@@ -865,6 +865,13 @@ def read_artifacts(sysmod_elements):
             a = artifact("this")
             a.step = step
             add_inputs(a, ins)
+            # the assigned Project features, e.g., 'assign project.purpose := ...' creates the artifact 'purpose'
+            for c in definition.children:
+                if c.words[:3] == ["assign", "project", "."] and len(c.words) > 3:
+                    f = artifact(c.words[3])
+                    if not f.step:
+                        f.step = step
+                        add_inputs(f, ins)
 
     # relationships between the Project features
     project = next(element for name, element in project_defs(sysmod_elements) if name == "Project")

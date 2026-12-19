@@ -1035,7 +1035,9 @@ view def MBSEEnvironmentView :> StandardViewDefinitions::InterconnectionView {
 
 **Example**
 
-_No example yet._
+![MBSEEnvironmentView example](examples/views/mbseEnvironmentView.svg)
+
+_Illustrative example based on the Delivery Drone example model ([mbseEnvironmentView.svg](examples/views/mbseEnvironmentView.svg))._
 
 <a id="view-mbseenvironmentaiview"></a>
 
@@ -1084,7 +1086,9 @@ rendering asEnvironmentMap : AIRendering :> Views::renderings {
 
 **Example**
 
-_No example yet._
+![MBSEEnvironmentAIView example](examples/views/mbseEnvironmentAIView.svg)
+
+_Illustrative example based on the Delivery Drone example model ([mbseEnvironmentAIView.svg](examples/views/mbseEnvironmentAIView.svg))._
 
 <a id="view-systemcontextview"></a>
 

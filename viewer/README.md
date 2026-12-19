@@ -43,7 +43,21 @@ Then open <http://localhost:8000/viewer/>. The example reads the `.sysml` files 
 | `dist/sysmod-viewer.html` | the single-file build (generated) |
 | `tools/fetch-engine.mjs` | puts the engine into `vendor/engine/` |
 | `tools/build.mjs` | writes `example.json` and `dist/sysmod-viewer.html` |
+| `tools/ai-renderings.mjs` | generates the AI renderings of the example views in advance (`examples/views/<view>.svg` or `.md`) |
 | `test/smoke.mjs` | reads the Delivery Drone example with the engine and checks what the viewer shows |
+
+## AI views
+
+A view whose rendering is an `AIRendering` (e.g. `mbseEnvironmentAIView` with `asEnvironmentMap`, `projectAIView` with `asProjectFacts`) has the tag **AI** and, when opened, the part *AI rendering*: its `create_prompt` and the button **Generate with AI**.
+
+- **With your own Anthropic API key.** The first click asks for the key. The browser sends the prompt of the view, the view's documentation and what it exposes, and an outline of the element it is shown for (the environment or the project: features, values, documentation, connections) directly to the Anthropic API. The answer is shown as text (markdown) or as picture (SVG, shown as image, so it runs no scripts). The key stays in the page unless you tick *Remember in this browser*; *Forget the API key* removes it. Results are kept in the browser for the same request, so opening the view again costs nothing. This works for your own models too, from files or from a server.
+- **Generated in advance for the example.** `tools/ai-renderings.mjs` sends the same requests for the AI views of the example and writes the results to `examples/views/`, which the build packs into the single file:
+
+```sh
+cd viewer
+ANTHROPIC_API_KEY=sk-ant-... node tools/ai-renderings.mjs     # --view <name>, --model <model>, --dry-run shows the requests
+node tools/build.mjs
+```
 
 ## Build and test
 

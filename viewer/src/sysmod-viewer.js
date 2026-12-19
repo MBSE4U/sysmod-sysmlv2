@@ -258,7 +258,7 @@ function projectHead(v, sourceLabel, size, ms) {
     v.scope ? h('p', { class: 'sv-purpose' }, h('span', { class: 'ui font-semibold' }, 'Scope: '), v.scope) : null,
     v.owner ? h('p', { class: 'ui m-0' }, h('span', { class: 'font-semibold' }, 'Project owner: '), v.owner) : null,
     // the views of the step SetupProject: the project cover, its management summary and the SYSMOD Map
-    viewsBlock(v.views));
+    viewsBlock(v.views, v.id));
 }
 
 function problemSection(v) {
@@ -455,34 +455,228 @@ function diagram(c) {
  * default <example dir>views/, or the map cfg.example.renderings of a single-file build); other models have none */
 let renderingOf = () => null;
 
-/** A view: name, view definition, stakeholders; opened: its documentation, what it exposes and, if there is one, its rendering */
-function viewCard(view) {
+// ---------- AI renderings: generated in the browser with the visitor's own Anthropic API key ----------
+
+/** The model and core module for the AI renderings of the shown project (set by render) */
+let aiModel = null, aiCore = null;
+const AI_KEY = 'sysmod-viewer.anthropic-key', AI_CACHE = 'sysmod-viewer.ai.', AI_MODEL_KEY = 'sysmod-viewer.ai-model';
+/** The API key: in memory for this page; in the browser's local storage only if the visitor chose "Remember" */
+let aiKey = '';
+const store = {
+  get(k) { try { return localStorage.getItem(k) || ''; } catch { return ''; } },
+  set(k, v) { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); return true; } catch { return false; } },
+};
+const apiKey = () => aiKey || store.get(AI_KEY);
+const aiModelName = () => store.get(AI_MODEL_KEY) || aiCore?.AI_MODEL || 'claude-sonnet-5-5';
+
+/** Calls the Anthropic Messages API from the browser (CORS: anthropic-dangerous-direct-browser-access) */
+async function callClaude(key, model, { system, user }) {
+  let r;
+  try {
+    r = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+      body: JSON.stringify({ model, max_tokens: 16000, system, messages: [{ role: 'user', content: user }] }),
+    });
+  } catch {
+    throw new Error('The Anthropic API is not reachable from this page (network, firewall or browser extension).');
+  }
+  const body = await r.json().catch(() => null);
+  if (!r.ok) {
+    const msg = body?.error?.message || r.statusText;
+    if (r.status === 401) throw new Error('The API key was not accepted: ' + msg);
+    throw new Error(`The Anthropic API answered ${r.status}: ${msg}`);
+  }
+  return (body?.content || []).filter((c) => c.type === 'text').map((c) => c.text).join('');
+}
+
+/** A data: URL of an SVG text. An SVG shown as <img> runs no scripts and loads nothing. */
+function svgDataUrl(svg) {
+  const bytes = new TextEncoder().encode(svg);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return 'data:image/svg+xml;base64,' + btoa(bin);
+}
+
+/** Inline markdown (bold, italic, code, links) as nodes; text stays text, so nothing from the answer becomes HTML */
+function mdInline(text) {
+  const out = [];
+  const re = /(\*\*([^*]+)\*\*|__([^_]+)__|\*([^*\s][^*]*)\*|_([^_\s][^_]*)_|`([^`]+)`|\[([^\]]+)\]\((https?:\/\/[^)\s]+)\))/g;
+  let last = 0, m;
+  while ((m = re.exec(text))) {
+    if (m.index > last) out.push(text.slice(last, m.index));
+    if (m[2] || m[3]) out.push(h('strong', {}, m[2] || m[3]));
+    else if (m[4] || m[5]) out.push(h('em', {}, m[4] || m[5]));
+    else if (m[6]) out.push(h('code', {}, m[6]));
+    else out.push(h('a', { href: m[8], rel: 'noopener noreferrer', target: '_blank' }, m[7]));
+    last = re.lastIndex;
+  }
+  if (last < text.length) out.push(text.slice(last));
+  return out;
+}
+
+/** Markdown as DOM nodes: headings (also "#Title" without a space), lists, tables, quotes, rules, paragraphs */
+function markdownNodes(md) {
+  const lines = String(md).replace(/<!-{2}[\s\S]*?-{2}>/g, '').replace(/\r\n?/g, '\n').split('\n');
+  const out = [];
+  let para = [], list = null;
+  const flush = () => {
+    if (para.length) { out.push(h('p', {}, mdInline(para.join(' ')))); para = []; }
+    if (list) { out.push(list); list = null; }
+  };
+  const cells = (l) => l.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i];
+    let m;
+    if (!l.trim()) { flush(); continue; }
+    if ((m = l.match(/^\s*(#{1,6})\s*(.+?)\s*#*\s*$/))) { flush(); out.push(h('h' + Math.min(6, m[1].length + 2), { class: 'sv-ai-h' }, mdInline(m[2]))); continue; }
+    if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(l)) { flush(); out.push(h('hr')); continue; }
+    if (/^\s*\|/.test(l) && /^\s*\|?\s*:?-{2,}/.test(lines[i + 1] || '')) {
+      flush();
+      const head = cells(l), rows = [];
+      i += 2;
+      while (i < lines.length && /^\s*\|/.test(lines[i])) rows.push(cells(lines[i++]));
+      i--;
+      out.push(h('table', { class: 'sv-table' }, h('thead', {}, h('tr', {}, head.map((c) => h('th', {}, mdInline(c))))),
+        h('tbody', {}, rows.map((r) => h('tr', {}, r.map((c) => h('td', {}, mdInline(c))))))));
+      continue;
+    }
+    if ((m = l.match(/^\s*(?:[-*+]|(\d+)[.)])\s+(.*)$/))) {
+      if (para.length) { out.push(h('p', {}, mdInline(para.join(' ')))); para = []; }
+      const tagName = m[1] ? 'ol' : 'ul';
+      if (!list || list.tagName.toLowerCase() !== tagName) { if (list) out.push(list); list = h(tagName); }
+      list.append(h('li', {}, mdInline(m[2])));
+      continue;
+    }
+    if ((m = l.match(/^\s*>\s?(.*)$/))) { flush(); out.push(h('blockquote', {}, mdInline(m[1]))); continue; }
+    if (list) { out.push(list); list = null; }
+    para.push(l.trim());
+  }
+  flush();
+  return out;
+}
+
+/** The result of an AI rendering in a card: an SVG as image, markdown as text */
+function aiOutput(result, note) {
+  return h('div', { class: 'sv-ai-out' },
+    result.kind === 'svg' ? h('img', { class: 'sv-view-img', src: svgDataUrl(result.text), alt: 'AI rendering' }) : h('div', { class: 'sv-ai-md' }, markdownNodes(result.text)),
+    note ? h('p', { class: 'ui text-muted sv-ai-note m-0' }, note) : null);
+}
+
+/**
+ * The AI part of a view card with an AI rendering: the prompt, a button that generates the rendering with the visitor's API
+ * key, and what was generated before for the same request (cache in the browser). Before the first call, a short form asks
+ * for the key and says what is sent where.
+ */
+function aiPanel(view, subjectId, card) {
+  const panel = h('div', { class: 'sv-ai' });
+  const out = h('div', { class: 'sv-ai-result' });
+  const status = h('p', { class: 'ui text-muted sv-ai-status m-0', 'aria-live': 'polite' });
+  const btn = h('button', { type: 'button', class: 'btn btn-ghost sv-ai-btn' }, 'Generate with AI');
+  const keyIn = h('input', { type: 'password', class: 'sv-ai-key', placeholder: 'sk-ant-…', autocomplete: 'off', 'aria-label': 'Anthropic API key' });
+  const remember = h('input', { type: 'checkbox' });
+  const modelIn = h('input', { type: 'text', class: 'sv-ai-model notation', value: aiModelName(), 'aria-label': 'Model', spellcheck: 'false' });
+  const form = h('div', { class: 'sv-ai-form ui', hidden: true },
+    h('p', { class: 'm-0' }, 'The AI rendering runs with your own Anthropic API key. The prompt of the view and an outline of ',
+      h('strong', {}, (aiModel && aiCore.nameOf(aiModel.get(subjectId))) || 'the element'),
+      ' are sent from your browser to Anthropic; the costs go to your API account. The key stays in this page unless you choose to remember it in this browser.'),
+    h('label', {}, 'API key ', keyIn),
+    h('label', { class: 'sv-ai-check' }, remember, ' Remember in this browser'),
+    h('label', {}, 'Model ', modelIn));
+  const forget = h('button', { type: 'button', class: 'sv-ai-link ui', hidden: !apiKey() }, 'Forget the API key');
+  forget.addEventListener('click', () => { aiKey = ''; store.set(AI_KEY, ''); forget.hidden = true; status.textContent = 'The API key is forgotten.'; });
+  panel.append(h('p', { class: 'ui m-0' }, h('span', { class: 'font-semibold' }, 'AI rendering '), h('span', { class: 'notation text-muted' }, view.ai.rendering)),
+    h('details', { class: 'sv-ai-prompt ui' }, h('summary', {}, 'Prompt'), h('p', { class: 'm-0' }, view.ai.prompt)),
+    out, form, h('div', { class: 'sv-ai-actions' }, btn, forget), status);
+
+  let req = null;
+  const request = () => (req ||= aiCore.aiRequest(aiModel, view, subjectId));
+  const cached = () => { try { return JSON.parse(store.get(AI_CACHE + request().key) || 'null'); } catch { return null; } };
+  const show = (c) => {
+    out.replaceChildren(aiOutput(c.result, `Generated with ${c.model} on ${new Date(c.at).toLocaleString()} in this browser.`));
+    btn.textContent = 'Generate again';
+  };
+  card.addEventListener('toggle', () => { if (card.open && aiModel && !out.childNodes.length) { const c = cached(); if (c) show(c); } });
+
+  btn.addEventListener('click', async () => {
+    if (!aiModel) return;
+    let key = apiKey();
+    if (!key) {
+      if (form.hidden) { form.hidden = false; keyIn.focus(); status.textContent = 'Enter your API key, then click Generate with AI.'; return; }
+      key = keyIn.value.trim();
+      if (!key) { keyIn.focus(); return; }
+    }
+    const model = modelIn.value.trim() || aiModelName();
+    btn.disabled = true;
+    status.textContent = `Generating with ${model} … this can take a minute.`;
+    try {
+      const text = await callClaude(key, model, request());
+      const entry = { result: aiCore.aiResult(text), model, at: Date.now() };
+      // the key worked: keep it for this page, and in the browser if the visitor chose so
+      aiKey = key;
+      if (remember.checked) store.set(AI_KEY, key);
+      if (model !== aiModelName()) store.set(AI_MODEL_KEY, model);
+      forget.hidden = false;
+      form.hidden = true;
+      store.set(AI_CACHE + request().key, JSON.stringify(entry));
+      show(entry);
+      status.textContent = '';
+    } catch (e) {
+      status.textContent = e.message;
+      if (/not accepted/.test(e.message)) { aiKey = ''; store.set(AI_KEY, ''); form.hidden = false; }
+    } finally {
+      btn.disabled = false;
+    }
+  });
+  return panel;
+}
+
+/** A view: name, view definition, stakeholders and documentation; opened: what it exposes, its rendering if there is one, and for an AI view the AI panel */
+function viewCard(view, subjectId) {
   const st = view.stakeholders;
   const card = h('details', { class: 'sv-view', 'data-stakeholders': ' ' + st.map((x) => x.name).join(' ') + ' ' },
     h('summary', { class: 'ui' },
       h('span', { class: 'font-semibold' }, view.name), h('span', { class: 'notation text-muted' }, typesText(view.definitions)),
+      view.ai ? h('span', { class: 'sv-tag sv-ai-tag' }, 'AI') : null,
       st.length ? h('span', { class: 'text-muted sv-view-for' }, ' · for ' + st.map((x) => x.label).join(', ')) : null,
       // the documentation of the view, readable without opening it
       h('span', { class: 'sv-view-doc' }, view.doc || 'No documentation.')),
     h('div', { class: 'sv-view-body' },
       view.exposes.length ? h('p', { class: 'ui text-muted m-0' }, 'Exposes ', h('span', { class: 'notation' }, view.exposes.join(', '))) : null,
       h('p', { class: 'notation text-muted m-0' }, view.qualifiedName)));
-  const urls = view.renderings.map((f) => renderingOf(f)).filter(Boolean);
-  if (urls.length) {
-    // the rendering loads when the view is opened; the next candidate name if one is missing, nothing if none exists
-    let tried = 0;
-    const img = h('img', { class: 'sv-view-img', alt: 'Rendering of the view ' + view.name, hidden: true });
-    img.addEventListener('load', () => { img.hidden = false; });
-    img.addEventListener('error', () => { if (++tried < urls.length) img.src = urls[tried]; else img.remove(); });
-    card.querySelector('.sv-view-body').append(img);
-    card.addEventListener('toggle', () => { if (card.open && !img.getAttribute('src')) img.src = urls[0]; });
+  const body = card.querySelector('.sv-view-body');
+  // a rendering of the example (examples/views/<name>.svg or .md), loaded when the view is opened; the next candidate if one is missing
+  const files = view.renderings.map((f) => [f, renderingOf(f)]).filter(([, u]) => u);
+  if (files.length) {
+    const slot = h('div', { class: 'sv-view-rendering' });
+    body.append(slot);
+    let loaded = false;
+    const tryAt = async (i) => {
+      if (i >= files.length) return;
+      const [f, url] = files[i];
+      if (f.endsWith('.md')) {
+        try {
+          const r = await fetch(url);
+          if (!r.ok) throw new Error();
+          slot.replaceChildren(aiOutput({ kind: 'markdown', text: await r.text() }, view.ai ? 'AI rendering of the example, generated in advance.' : ''));
+        } catch { await tryAt(i + 1); }
+        return;
+      }
+      const img = h('img', { class: 'sv-view-img', alt: 'Rendering of the view ' + view.name, hidden: true });
+      img.addEventListener('load', () => { img.hidden = false; });
+      img.addEventListener('error', () => { img.remove(); void tryAt(i + 1); });
+      img.src = url;
+      slot.replaceChildren(img);
+    };
+    card.addEventListener('toggle', () => { if (card.open && !loaded) { loaded = true; void tryAt(0); } });
   }
+  if (view.ai && subjectId) body.append(aiPanel(view, subjectId, card));
   return card;
 }
 
 /** The views of an element: one card per view, without a heading; nothing if the element has no views */
-function viewsBlock(views) {
-  return views?.length ? h('div', { class: 'sv-views sv-view-list' }, views.map(viewCard)) : null;
+function viewsBlock(views, subjectId) {
+  return views?.length ? h('div', { class: 'sv-views sv-view-list' }, views.map((v) => viewCard(v, subjectId))) : null;
 }
 
 const facts = (label, list) => (list?.length
@@ -502,7 +696,7 @@ function environmentSection(e) {
       m ? h('p', { class: 'ui m-0' }, h('span', { class: 'font-semibold' }, 'Methodology: '), m.name, h('span', { class: 'notation text-muted' }, typesText(m.types))) : null,
       e.rootProduct ? h('p', { class: 'ui m-0' }, h('span', { class: 'font-semibold' }, 'Root product: '), e.rootProduct.name, h('span', { class: 'notation text-muted' }, typesText(e.rootProduct.types))) : null,
       facts('Tools', e.tools), facts('Roles', e.roles), facts('Organization units', e.orgUnits)),
-    viewsBlock(e.views));
+    viewsBlock(e.views, e.id));
 }
 
 /** All sections of a project */
@@ -623,6 +817,7 @@ async function start(root, cfg) {
 
   function render(projectId, ms) {
     const v = core.readProject(model, projectId);
+    aiModel = model; aiCore = core;
     if (source?.kind === 'server') setParams({ server: source.server, project: source.project, commit: source.commit, sysmod: projectId });
     const sections = projectSections(v, core.CONTEXTS);
     const holder = h('div', {}, sections);

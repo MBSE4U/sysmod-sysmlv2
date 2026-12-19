@@ -606,9 +606,10 @@ export const SECTION_VIEWS = {
   'sv-ctx-BFAC': ['BrownfieldArchitectureView'],
   'sv-ctx-SIC': ['SystemIdeaView'],
   'sv-ctx-SC': ['SpecificationSystemView'],
-  'sv-ctx-FUC': ['ArchitectureView'],
-  'sv-ctx-LAC': ['ArchitectureView'],
-  'sv-ctx-PAC': ['ArchitectureView'],
+  // ArchitectureView since SYSMOD 5.1.9; the view definitions per architecture of earlier versions (a missing name is skipped)
+  'sv-ctx-FUC': ['ArchitectureView', 'FunctionalArchitectureView'],
+  'sv-ctx-LAC': ['ArchitectureView', 'LogicalArchitectureView'],
+  'sv-ctx-PAC': ['ArchitectureView', 'ProductArchitectureView'],
 };
 
 /** A view definition of the SYSMOD library by its name (SYSMODMethodology::ViewDefinitions::<name>, else any library view definition of that name) */
@@ -702,10 +703,181 @@ function viewDoc(M, view, seen = new Set()) {
   return '';
 }
 
+// ---------- AI renderings (SYSMODMethodology::AIRendering): the prompt of a view and the model content it is about ----------
+
+/** The rendering of a view: the nearest render of the view, of its view definitions, or of their general view definitions */
+function renderingUsageOf(M, view) {
+  const order = [], seen = new Set();
+  const visit = (el) => { if (el && !seen.has(el['@id'])) { seen.add(el['@id']); order.push(el); } };
+  visit(view);
+  for (let i = 0; i < order.length; i++) {
+    for (const d of definitionsOf(M, order[i])) visit(d);
+    for (const g of generals(M, order[i])) visit(M.get(g));
+  }
+  for (const el of order) {
+    for (const r of M.all(el.ownedRelationship)) {
+      if (r['@type'] !== 'ViewRenderingMembership') continue;
+      const u = M.all(r.ownedRelatedElement).find((x) => x['@type'] === 'RenderingUsage');
+      if (u) return u;
+    }
+  }
+  return null;
+}
+
+/**
+ * The AI rendering of a view: { rendering, prompt, title } if the view renders with an AIRendering (e.g. render
+ * asEnvironmentMap, or render asAIGenerated { :>> create_prompt = "..."; }), else null. The prompt is the create_prompt of
+ * the rendering, the nearest one wins; '<title>' in it is replaced by the attribute title of the rendering (asMarkdown).
+ */
+export function aiRenderingOf(M, view) {
+  const u = renderingUsageOf(M, view);
+  if (!u) return null;
+  // the rendering usage of the view and the renderings it refers to (render asEnvironmentMap refers to asEnvironmentMap)
+  const chain = [], seen = new Set();
+  for (let x = u; x && !seen.has(x['@id']);) {
+    seen.add(x['@id']);
+    chain.push(x);
+    const rs = M.all(x.ownedRelationship).find((r) => r['@type'] === 'ReferenceSubsetting') || M.all(x.ownedReferenceSubsetting)[0];
+    x = rs ? M.get(ref(rs.referencedFeature ?? rs.general)) : null;
+  }
+  const attr = (n) => {
+    for (const c of chain) { const v = valueOf(M, ownedFeaturesOf(M, c).find((f) => nameOf(f) === n)); if (v) return v; }
+    for (const c of chain) { const v = valueOf(M, featureNamed(M, c, n)); if (v) return v; }
+    return '';
+  };
+  const ai = M.byQName('SYSMODMethodology::AIRendering');
+  const prompt = attr('create_prompt');
+  if (!prompt || (ai && !chain.some((c) => specializes(M, c, ai)))) return null;
+  const title = attr('title');
+  return { rendering: chain.map(nameOf).filter((n) => n && n !== 'viewRendering').pop() || nameOf(u), prompt: title ? prompt.replaceAll('<title>', title) : prompt, title };
+}
+
+/** The text of a connector end: the feature it refers to, as a chain (e.g. sysmod.systemRequirementsDescription) */
+function endText(M, e) {
+  for (let i = 0; e && i < 8; i++) {
+    const chain = M.all(e.chainingFeature);
+    if (chain.length) return chain.map(nameOf).join('.');
+    const rs = M.all(e.ownedSpecialization).find((x) => x['@type'] === 'ReferenceSubsetting') || M.all(e.ownedReferenceSubsetting)[0];
+    const next = rs ? M.get(rs.referencedFeature ?? rs.general) : null;
+    if (!next) return nameOf(e);
+    e = next;
+  }
+  return '';
+}
+
+/** An element of the SysML or KerML standard library (not of SYSMOD or of a library of the model, e.g. SYSMODMethodology) */
+const STANDARD = /^(Base|Links|Occurrences|Objects|Performances|Transfers|FeatureReferencingPerformances|ControlPerformances|StatePerformances|TransitionPerformances|Clocks|Observation|Triggers|SpatialFrames|KerML|SysML|ScalarValues|Collections|VectorValues|BaseFunctions|DataFunctions|ScalarFunctions|NumericalFunctions|IntegerFunctions|RealFunctions|NaturalFunctions|BooleanFunctions|StringFunctions|ControlFunctions|OccurrenceFunctions|SequenceFunctions|CollectionFunctions|VectorFunctions|TrigFunctions|ComplexFunctions|RationalFunctions|Items|Parts|Ports|Connections|Interfaces|Allocations|Actions|Calculations|Constraints|Requirements|Cases|AnalysisCases|VerificationCases|UseCases|Views|Metadata|States|Flows|StandardViewDefinitions|ModelingMetadata|RiskMetadata|ParametersOfInterestMetadata|ImageMetadata|SI|ISQ[A-Za-z]*|USCustomaryUnits|Quantities|MeasurementReferences|UnitsAndScales|TensorCalculations|VectorCalculations|SampledFunctions|Time|ShapeItems|SpatialItems|Geometry|CauseAndEffect|Requirement[A-Za-z]*|TradeStudies|AnalysisTooling|StateSpaceRepresentation)::/;
+const isStandard = (M, f) => {
+  if (f.isLibraryElement !== true) return false;
+  // an anonymous feature (e.g. a connection) has no qualified name: its owner decides
+  const qn = f.qualifiedName || M.get(f.owningType ?? f.owner)?.qualifiedName || '';
+  return !qn || STANDARD.test(qn);
+};
+
+const CONNECTORS = ['ConnectionUsage', 'InterfaceUsage', 'FlowUsage', 'SuccessionFlowUsage', 'AllocationUsage'];
+
+/**
+ * A plain outline of an element of the model for an AI prompt: its kind, name, types, values and documentation, and its
+ * features (inherited ones included, without those of the SysML standard library) down to the given depth, unfolding only
+ * features the model declares, not those of a library; connections as "a -> b". The same text for a model from files, from the example or from a server.
+ */
+export function outlineOf(M, el, depth = 3, budget = 5000) {
+  const kind = (x) => (x['@type'] || '').replace(/Usage$/, '').replace(/Definition$/, ' def').replace(/AsUsage$/, '')
+    .replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase();
+  const head = (x) => {
+    const types = definitionsOf(M, x).map(nameOf).filter(Boolean);
+    const v = valueOf(M, x);
+    return `${kind(x)} ${nameOf(x) || ''}`.trim() + (types.length ? ' : ' + types.join(', ') : '') + (v ? ' = ' + v : '');
+  };
+  // the lines below an element; a top-level feature keeps at most `budget` characters of its subtree, so that one large
+  // feature (e.g. the methodology with its process) does not crowd out the others
+  const walk = (x, ind, d, seen) => {
+    const lines = [];
+    const doc = docOf(M, x, false);
+    if (doc) lines.push(`${ind}  doc: ${doc.replace(/\s+/g, ' ').slice(0, 600)}`);
+    if (d >= depth) return lines;
+    for (const f of featuresOf(M, x)) {
+      // without the standard library and the generic features of MBSEMethodology (tools, roles, views, ...)
+      if (isStandard(M, f) || isBaseFeature(f) || seen.has(f['@id'])) continue;
+      if (CONNECTORS.includes(f['@type'])) {
+        const ends = M.all(f.ownedEndFeature).length ? M.all(f.ownedEndFeature) : M.all(f.connectorEnd);
+        const t = ends.map((e) => endText(M, e)).filter(Boolean);
+        const types = definitionsOf(M, f).map(nameOf).filter(Boolean);
+        if (t.length >= 2) lines.push(`${ind}  ${kind(f)}${nameOf(f) ? ' ' + nameOf(f) : ''}${types.length ? ' : ' + types.join(', ') : ''}: ${t.join(' -> ')}`);
+        continue;
+      }
+      if (!nameOf(f) || /^(BindingConnectorAsUsage|Expression|ConstraintUsage)$/.test(f['@type'])) continue;
+      // deeper only into what the model itself declares; what a library brings is listed, not unfolded
+      let sub = [`${ind}  ${head(f)}`, ...(f.isLibraryElement !== true ? walk(f, ind + '  ', d + 1, new Set([...seen, f['@id']])) : [])];
+      if (d === 0) {
+        let n = 0;
+        const cut = sub.findIndex((l) => (n += l.length + 1) > budget);
+        if (cut > 0) sub = [...sub.slice(0, cut), `${ind}    …`];
+      }
+      lines.push(...sub);
+    }
+    return lines;
+  };
+  return [head(el) + (el.qualifiedName ? `  (${el.qualifiedName})` : ''), ...walk(el, '', 0, new Set([el['@id']]))].join('\n');
+}
+
+/** The default model for AI renderings, and the limit of the model content in a request (characters) */
+export const AI_MODEL = 'claude-sonnet-5-5';
+const AI_CONTENT_LIMIT = 30000;
+
+/**
+ * The request for the AI rendering of a view (see aiRenderingOf) shown for an element of the model (the environment or the
+ * project that has the view): { system, user, key }. user holds the view, its documentation, what it exposes, the
+ * create_prompt, and an outline of the element (outlineOf). key identifies the request for a cache: the same view, prompt and
+ * model content give the same key.
+ */
+export function aiRequest(M, view, subjectId) {
+  const subject = M.get(subjectId);
+  let outline = subject ? outlineOf(M, subject) : '';
+  if (outline.length > AI_CONTENT_LIMIT) outline = outline.slice(0, AI_CONTENT_LIMIT) + '\n…';
+  const system = 'You render views of SysML v2 models that follow the SYSMOD methodology. You get a view, the instruction of its AI '
+    + 'rendering, and the model content the view shows, as a plain outline of the model. Follow the instruction exactly and use only '
+    + 'facts from the model content; do not invent elements. Answer with the result only: markdown text if the instruction asks for '
+    + 'text, otherwise exactly one standalone SVG document (with a viewBox, at most 1000 units wide, system fonts, no scripts, no '
+    + 'external images or fonts). No code fences and no explanations around the result.';
+  const user = [
+    `View: ${view.name}${view.definitions?.length ? ' : ' + view.definitions.join(', ') : ''}`,
+    view.doc ? `Documentation of the view: ${view.doc}` : '',
+    view.exposes?.length ? `The view exposes: ${view.exposes.join(', ')}` : '',
+    subject ? `The view is shown for: ${nameOf(subject)} (${subject.qualifiedName || subject['@type']})` : '',
+    '',
+    `Instruction (create_prompt of the rendering ${view.ai.rendering}):`,
+    view.ai.prompt,
+    '',
+    'Model content:',
+    outline,
+  ].filter((x, i, all) => x !== '' || all[i - 1] !== '').join('\n');
+  return { system, user, key: hashText(system + '\n' + user) };
+}
+
+/** The result of an AI rendering from the text of the answer: { kind: 'svg'|'markdown', text } */
+export function aiResult(answer) {
+  const t = String(answer || '').trim();
+  const i = t.search(/<svg[\s>]/i), j = t.toLowerCase().lastIndexOf('</svg>');
+  if (i >= 0 && j > i) return { kind: 'svg', text: t.slice(i, j + 6) };
+  return { kind: 'markdown', text: t.replace(/^```(?:markdown|md)?\s*\n/i, '').replace(/\n```\s*$/, '').trim() };
+}
+
+/** A short hash of a text (FNV-1a, 2 x 32 bit), e.g. for cache keys */
+export function hashText(text) {
+  let a = 0x811c9dc5, b = 0x01000193 ^ text.length;
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    a = Math.imul(a ^ c, 0x01000193) >>> 0;
+    b = Math.imul(b ^ c ^ (a >>> 7), 0x5bd1e995) >>> 0;
+  }
+  return a.toString(16).padStart(8, '0') + b.toString(16).padStart(8, '0');
+}
+
 /**
  * A view usage for the viewer: name, view definitions, documentation, what it exposes, and its stakeholders (viewpoints ->
  * concerns -> stakeholders, see viewStakeholders). renderings: file names a rendering of the view could have (the example
- * model keeps them as views/<viewName>.svg).
+ * model keeps them as views/<viewName>.svg, or views/<viewName>.md for an AI rendering in markdown). ai: see aiRenderingOf.
  */
 export function readView(M, view) {
   const defs = definitionsOf(M, view);
@@ -719,7 +891,9 @@ export function readView(M, view) {
     doc: viewDoc(M, view) || defs.map((d) => docOf(M, d, false)).find(Boolean) || '',
     exposes: exposedOf(M, view),
     stakeholders: [...st.values()].sort((a, b) => a.name.localeCompare(b.name)),
-    renderings: [...new Set([nameOf(view), ...defs.map((d) => lowerFirst(nameOf(d)))].filter(Boolean))].map((n) => n + '.svg'),
+    renderings: [...new Set([nameOf(view), ...defs.map((d) => lowerFirst(nameOf(d)))].filter(Boolean))].flatMap((n) => [n + '.svg', n + '.md']),
+    // the AI rendering of the view (prompt), null if it renders with a fixed notation
+    ai: aiRenderingOf(M, view),
   };
 }
 

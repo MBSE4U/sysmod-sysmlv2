@@ -4,7 +4,7 @@
 //   dist/sysmod-viewer.html  the viewer as one self-contained file that works when opened from disk (file://), without a web
 //                            server and without network access: the viewer code, the stylesheet, the SysML v2 engine with the
 //                            prepared standard library (vendor/engine/, tools/fetch-engine.mjs), the library and examples of
-//                            this repository and the renderings of the example views (examples/views/*.svg)
+//                            this repository and the renderings of the example views (examples/views/*.svg, *.md)
 //
 // Usage (from the folder viewer/):  node tools/build.mjs [--check]
 //   --check  writes nothing; fails if example.json or dist/sysmod-viewer.html is not up to date with the repository
@@ -60,7 +60,8 @@ for (const [name, hash] of Object.entries(engine.files)) {
     if (sha256(bytes) !== hash) throw new Error(`vendor/engine/${name}: wrong SHA-256 hash; run node tools/fetch-engine.mjs again`);
     engineFiles[name] = bytes;
 }
-const views = (await readdir(resolve(repo, "examples/views"))).filter((n) => n.endsWith(".svg")).sort();
+// the renderings of the example views: pictures (.svg) and AI renderings in markdown (.md)
+const views = (await readdir(resolve(repo, "examples/views"))).filter((n) => /\.(svg|md)$/.test(n)).sort();
 const renderings = {};
 for (const n of views) renderings[n] = await readFile(resolve(repo, "examples/views", n), "utf8");
 
@@ -97,7 +98,7 @@ const data = {
     engine: Object.fromEntries(["wasm", "bundle", "snapshot"].map((k) => [k, dataUrl("application/gzip", engineFiles[engine[k]])])),
     manifest: { ...manifest, files: manifest.files.map(({ name, role }) => ({ name, role })) },
     texts,
-    renderings: Object.fromEntries(Object.entries(renderings).map(([n, svg]) => [n, dataUrl("image/svg+xml", Buffer.from(svg, "utf8"))])),
+    renderings: Object.fromEntries(Object.entries(renderings).map(([n, text]) => [n, dataUrl(n.endsWith(".md") ? "text/markdown" : "image/svg+xml", Buffer.from(text, "utf8"))])),
     licenses: Object.fromEntries(["LICENSE-sysml-toolkit.txt", "LICENSE-EPL-2.0.txt", "THIRD-PARTY-NOTICES.md"].map((n) => [n, engineFiles[n].toString("utf8")])),
 };
 // inside <script>: no "</script" and no "<!--" may appear, so every "<" is escaped in the JSON

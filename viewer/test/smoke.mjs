@@ -80,6 +80,16 @@ for (const mode of ["passthrough", "closure"]) {
         const ids = v.checks.map((c) => c.id + ":" + c.status);
         for (const id of ["SYSMOD-010", "SYSMOD-011", "SYSMOD-012", "SYSMOD-013", "SYSMOD-014", "SYSMOD-015"]) assert(ids.includes(id + ":passed"), id + " passed");
     });
+    check(`${mode}: AI renderings: prompts of the AI views and the request with the model content`, () => {
+        const envAI = env.views.find((x) => x.name === "mbseEnvironmentAIView"), projAI = v.views.find((x) => x.name === "projectAIView");
+        same([envAI?.ai?.rendering, projAI?.ai?.rendering], ["asEnvironmentMap", "asProjectFacts"], "AI renderings");
+        assert(!env.views.find((x) => x.name === "mbseEnvironmentView").ai, "an interconnection view is no AI view");
+        const req = core.aiRequest(M, envAI, env.id);
+        for (const t of ["asEnvironmentMap", "droneCompany", "requirementsTool -> sysmod.systemRequirementsDescription", "assignedRoles", "projectManager -> sysmod"]) assert(req.user.includes(t), "request contains " + t);
+        same(core.aiRequest(M, envAI, env.id).key, req.key, "same request, same cache key");
+        same(core.aiResult("Here:\n<svg viewBox='0 0 1 1'><rect/></svg>\nDone").kind, "svg", "SVG answer");
+        same(core.aiResult("```markdown\n# Project X\n```").text, "# Project X", "markdown answer without fences");
+    });
 }
 
 console.log(`\nSYSMOD viewer: ${passed} passed, ${failed} failed`);

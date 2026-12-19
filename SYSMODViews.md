@@ -661,11 +661,11 @@ View definitions of the SYSMODMethodology library with their backward traceabili
 | View | SYSMOD steps | Viewpoints | Concerns | Stakeholders |
 |---|---|---|---|---|
 | [SYSMODView](#view-sysmodview) | — | — | — | — |
-| [ProjectView](#view-projectview) | `SetupProject`, `ModelSubProject` | [ProjectViewpoint](#viewpoint-projectviewpoint) | [ProjectStatus](#concern-projectstatus), [ProblemSolutionIntegration](#concern-problemsolutionintegration) | [ProjectManager](#stakeholder-projectmanager), [PortfolioManager](#stakeholder-portfoliomanager), [SystemArchitect](#stakeholder-systemarchitect) |
-| [ProjectAIView](#view-projectaiview) | `SetupProject`, `ModelSubProject` | [ProjectViewpoint](#viewpoint-projectviewpoint) | [ProjectStatus](#concern-projectstatus), [ProblemSolutionIntegration](#concern-problemsolutionintegration) | [ProjectManager](#stakeholder-projectmanager), [PortfolioManager](#stakeholder-portfoliomanager), [SystemArchitect](#stakeholder-systemarchitect) |
-| [SYSMODMapView](#view-sysmodmapview) | `SetupProject` | [ProjectViewpoint](#viewpoint-projectviewpoint) | [ProjectStatus](#concern-projectstatus), [ProblemSolutionIntegration](#concern-problemsolutionintegration) | [ProjectManager](#stakeholder-projectmanager), [PortfolioManager](#stakeholder-portfoliomanager), [SystemArchitect](#stakeholder-systemarchitect) |
-| [ProblemStatementView](#view-problemstatementview) | `DescribeProblemStatement` | [ProblemSolutionViewpoint](#viewpoint-problemsolutionviewpoint) | [ProblemSolutionPitch](#concern-problemsolutionpitch), [MissionGoalsAndMeasures](#concern-missiongoalsandmeasures) | [ProductManager](#stakeholder-productmanager), [Acquirer](#stakeholder-acquirer) |
-| [ProblemStatementAIView](#view-problemstatementaiview) | `DescribeProblemStatement` | [ProblemSolutionViewpoint](#viewpoint-problemsolutionviewpoint) | [ProblemSolutionPitch](#concern-problemsolutionpitch), [MissionGoalsAndMeasures](#concern-missiongoalsandmeasures) | [ProductManager](#stakeholder-productmanager), [Acquirer](#stakeholder-acquirer) |
+| [ProjectView](#view-projectview) | — | [ProjectViewpoint](#viewpoint-projectviewpoint) | [ProjectStatus](#concern-projectstatus), [ProblemSolutionIntegration](#concern-problemsolutionintegration) | [ProjectManager](#stakeholder-projectmanager), [PortfolioManager](#stakeholder-portfoliomanager), [SystemArchitect](#stakeholder-systemarchitect) |
+| [ProjectAIView](#view-projectaiview) | — | [ProjectViewpoint](#viewpoint-projectviewpoint) | [ProjectStatus](#concern-projectstatus), [ProblemSolutionIntegration](#concern-problemsolutionintegration) | [ProjectManager](#stakeholder-projectmanager), [PortfolioManager](#stakeholder-portfoliomanager), [SystemArchitect](#stakeholder-systemarchitect) |
+| [SYSMODMapView](#view-sysmodmapview) | — | [ProjectViewpoint](#viewpoint-projectviewpoint) | [ProjectStatus](#concern-projectstatus), [ProblemSolutionIntegration](#concern-problemsolutionintegration) | [ProjectManager](#stakeholder-projectmanager), [PortfolioManager](#stakeholder-portfoliomanager), [SystemArchitect](#stakeholder-systemarchitect) |
+| [ProblemStatementView](#view-problemstatementview) | — | [ProblemSolutionViewpoint](#viewpoint-problemsolutionviewpoint) | [ProblemSolutionPitch](#concern-problemsolutionpitch), [MissionGoalsAndMeasures](#concern-missiongoalsandmeasures) | [ProductManager](#stakeholder-productmanager), [Acquirer](#stakeholder-acquirer) |
+| [ProblemStatementAIView](#view-problemstatementaiview) | — | [ProblemSolutionViewpoint](#viewpoint-problemsolutionviewpoint) | [ProblemSolutionPitch](#concern-problemsolutionpitch), [MissionGoalsAndMeasures](#concern-missiongoalsandmeasures) | [ProductManager](#stakeholder-productmanager), [Acquirer](#stakeholder-acquirer) |
 | [BrownfieldArchitectureView](#view-brownfieldarchitectureview) | — | [ProblemSolutionViewpoint](#viewpoint-problemsolutionviewpoint) | [ProblemSolutionPitch](#concern-problemsolutionpitch), [MissionGoalsAndMeasures](#concern-missiongoalsandmeasures) | [ProductManager](#stakeholder-productmanager), [Acquirer](#stakeholder-acquirer) |
 | [MBSEEnvironmentView](#view-mbseenvironmentview) | — | [MBSEEnvironmentViewpoint](#viewpoint-mbseenvironmentviewpoint) | [MBSEEnvironmentSetup](#concern-mbseenvironmentsetup) | [ProcessEngineer](#stakeholder-processengineer), [InfrastructureManager](#stakeholder-infrastructuremanager), [ProjectManager](#stakeholder-projectmanager) |
 | [MBSEEnvironmentAIView](#view-mbseenvironmentaiview) | — | [MBSEEnvironmentViewpoint](#viewpoint-mbseenvironmentviewpoint) | [MBSEEnvironmentSetup](#concern-mbseenvironmentsetup) | [ProcessEngineer](#stakeholder-processengineer), [InfrastructureManager](#stakeholder-infrastructuremanager), [ProjectManager](#stakeholder-projectmanager) |
@@ -675,7 +675,7 @@ View definitions of the SYSMODMethodology library with their backward traceabili
 | [StakeholdersView](#view-stakeholdersview) | — | [RequirementsViewpoint](#viewpoint-requirementsviewpoint) | [StakeholderNeedsCoverage](#concern-stakeholderneedscoverage) | [RequirementsEngineer](#stakeholder-requirementsengineer), [ProductManager](#stakeholder-productmanager) |
 | [StakeholderNeedsView](#view-stakeholderneedsview) | — | [RequirementsViewpoint](#viewpoint-requirementsviewpoint) | [StakeholderNeedsCoverage](#concern-stakeholderneedscoverage) | [RequirementsEngineer](#stakeholder-requirementsengineer), [ProductManager](#stakeholder-productmanager) |
 | [SystemIdeaView](#view-systemideaview) | — | [ProblemSolutionViewpoint](#viewpoint-problemsolutionviewpoint) | [ProblemSolutionPitch](#concern-problemsolutionpitch), [MissionGoalsAndMeasures](#concern-missiongoalsandmeasures) | [ProductManager](#stakeholder-productmanager), [Acquirer](#stakeholder-acquirer) |
-| [SystemObjectivesView](#view-systemobjectivesview) | `DefineSystemObjectives` | [ProblemSolutionViewpoint](#viewpoint-problemsolutionviewpoint) | [ProblemSolutionPitch](#concern-problemsolutionpitch), [MissionGoalsAndMeasures](#concern-missiongoalsandmeasures) | [ProductManager](#stakeholder-productmanager), [Acquirer](#stakeholder-acquirer) |
+| [SystemObjectivesView](#view-systemobjectivesview) | — | [ProblemSolutionViewpoint](#viewpoint-problemsolutionviewpoint) | [ProblemSolutionPitch](#concern-problemsolutionpitch), [MissionGoalsAndMeasures](#concern-missiongoalsandmeasures) | [ProductManager](#stakeholder-productmanager), [Acquirer](#stakeholder-acquirer) |
 | [SpecificationSystemView](#view-specificationsystemview) | — | [InterfaceViewpoint](#viewpoint-interfaceviewpoint) | [InterfaceIntegration](#concern-interfaceintegration) | [IntegrationEngineer](#stakeholder-integrationengineer), [DesignEngineer](#stakeholder-designengineer) |
 | [UseCasesView](#view-usecasesview) | — | [UseCaseViewpoint](#viewpoint-usecaseviewpoint) | [SystemOperation](#concern-systemoperation) | [Operator](#stakeholder-operator) |
 | [UseCaseFlowView](#view-usecaseflowview) | — | [UseCaseViewpoint](#viewpoint-usecaseviewpoint) | [SystemOperation](#concern-systemoperation) | [Operator](#stakeholder-operator) |
@@ -683,10 +683,10 @@ View definitions of the SYSMODMethodology library with their backward traceabili
 | [ArchitectureView](#view-architectureview) | — | [ArchitectureViewpoint](#viewpoint-architectureviewpoint) | [ProblemSolutionIntegration](#concern-problemsolutionintegration), [DesignConsistency](#concern-designconsistency) | [SystemArchitect](#stakeholder-systemarchitect), [DesignEngineer](#stakeholder-designengineer) |
 | [ArchitectureAIView](#view-architectureaiview) | — | [ArchitectureViewpoint](#viewpoint-architectureviewpoint) | [ProblemSolutionIntegration](#concern-problemsolutionintegration), [DesignConsistency](#concern-designconsistency) | [SystemArchitect](#stakeholder-systemarchitect), [DesignEngineer](#stakeholder-designengineer) |
 | [ArchitectureAllocationView](#view-architectureallocationview) | — | [ArchitectureViewpoint](#viewpoint-architectureviewpoint) | [ProblemSolutionIntegration](#concern-problemsolutionintegration), [DesignConsistency](#concern-designconsistency) | [SystemArchitect](#stakeholder-systemarchitect), [DesignEngineer](#stakeholder-designengineer) |
-| [SpecificationTreeView](#view-specificationtreeview) | `SetupProject`, `ModelSubProject` | [SpecificationTreeViewpoint](#viewpoint-specificationtreeviewpoint) | [ProblemSolutionIntegration](#concern-problemsolutionintegration), [ContractualAgreement](#concern-contractualagreement) | [SystemArchitect](#stakeholder-systemarchitect), [Acquirer](#stakeholder-acquirer), [Supplier](#stakeholder-supplier) |
+| [SpecificationTreeView](#view-specificationtreeview) | — | [SpecificationTreeViewpoint](#viewpoint-specificationtreeviewpoint) | [ProblemSolutionIntegration](#concern-problemsolutionintegration), [ContractualAgreement](#concern-contractualagreement) | [SystemArchitect](#stakeholder-systemarchitect), [Acquirer](#stakeholder-acquirer), [Supplier](#stakeholder-supplier) |
 | [VerificationAndValidationView](#view-verificationandvalidationview) | — | [VerificationViewpoint](#viewpoint-verificationviewpoint), [ValidationViewpoint](#viewpoint-validationviewpoint) | [VerificationCoverage](#concern-verificationcoverage), [OperationalSuitability](#concern-operationalsuitability) | [VerificationEngineer](#stakeholder-verificationengineer), [RequirementsEngineer](#stakeholder-requirementsengineer), [ValidationEngineer](#stakeholder-validationengineer), [Operator](#stakeholder-operator), [Acquirer](#stakeholder-acquirer) |
 | [VerificationMatrixView](#view-verificationmatrixview) | — | [VerificationViewpoint](#viewpoint-verificationviewpoint) | [VerificationCoverage](#concern-verificationcoverage) | [VerificationEngineer](#stakeholder-verificationengineer), [RequirementsEngineer](#stakeholder-requirementsengineer) |
-| [TradeStudyView](#view-tradestudyview) | `SpecifyTradeStudy` | [TradeOffViewpoint](#viewpoint-tradeoffviewpoint) | [TradeOffDecision](#concern-tradeoffdecision) | [SystemAnalyst](#stakeholder-systemanalyst), [SystemArchitect](#stakeholder-systemarchitect) |
+| [TradeStudyView](#view-tradestudyview) | — | [TradeOffViewpoint](#viewpoint-tradeoffviewpoint) | [TradeOffDecision](#concern-tradeoffdecision) | [SystemAnalyst](#stakeholder-systemanalyst), [SystemArchitect](#stakeholder-systemarchitect) |
 | [AIUseCaseView](#view-aiusecaseview) | — | — | — | — |
 | [AIUseCase4ManagersView](#view-aiusecase4managersview) | — | — | — | — |
 
@@ -736,7 +736,7 @@ Product "The Project": the project cover as tree diagram with the exposed SYSMOD
 
 **Backward traceability**
 
-- **SYSMOD steps:** `SetupProject` (`'Delivery Drone Project'::projectCoverView`), `ModelSubProject` (`'Delivery Drone Project'::projectCoverView`)
+- **SYSMOD steps:** —
 - **Viewpoints:** [ProjectViewpoint](#viewpoint-projectviewpoint)
 - **Concerns:** [ProjectStatus](#concern-projectstatus), [ProblemSolutionIntegration](#concern-problemsolutionintegration)
 - **Stakeholders:** [ProjectManager](#stakeholder-projectmanager), [PortfolioManager](#stakeholder-portfoliomanager), [SystemArchitect](#stakeholder-systemarchitect)
@@ -784,7 +784,7 @@ Product "The Project" as an AI-generated one-page overview for readers who do no
 
 **Backward traceability**
 
-- **SYSMOD steps:** `SetupProject` (`'Delivery Drone Project'::projectCoverAIView`), `ModelSubProject` (`'Delivery Drone Project'::projectCoverAIView`)
+- **SYSMOD steps:** —
 - **Viewpoints:** [ProjectViewpoint](#viewpoint-projectviewpoint) (inherited)
 - **Concerns:** [ProjectStatus](#concern-projectstatus), [ProblemSolutionIntegration](#concern-problemsolutionintegration)
 - **Stakeholders:** [ProjectManager](#stakeholder-projectmanager), [PortfolioManager](#stakeholder-portfoliomanager), [SystemArchitect](#stakeholder-systemarchitect)
@@ -843,7 +843,7 @@ Product "The Project" as SYSMOD Map: the features of the exposed Project on one 
 
 **Backward traceability**
 
-- **SYSMOD steps:** `SetupProject` (`'Delivery Drone Project'::sysmodMapView`)
+- **SYSMOD steps:** —
 - **Viewpoints:** [ProjectViewpoint](#viewpoint-projectviewpoint) (inherited)
 - **Concerns:** [ProjectStatus](#concern-projectstatus), [ProblemSolutionIntegration](#concern-problemsolutionintegration)
 - **Stakeholders:** [ProjectManager](#stakeholder-projectmanager), [PortfolioManager](#stakeholder-portfoliomanager), [SystemArchitect](#stakeholder-systemarchitect)
@@ -920,7 +920,7 @@ Product "Problem Statement": the problemStatement of the Project with its projec
 
 **Backward traceability**
 
-- **SYSMOD steps:** `DescribeProblemStatement` (`'Delivery Drone Project'::problemStatementView`)
+- **SYSMOD steps:** —
 - **Viewpoints:** [ProblemSolutionViewpoint](#viewpoint-problemsolutionviewpoint)
 - **Concerns:** [ProblemSolutionPitch](#concern-problemsolutionpitch), [MissionGoalsAndMeasures](#concern-missiongoalsandmeasures)
 - **Stakeholders:** [ProductManager](#stakeholder-productmanager), [Acquirer](#stakeholder-acquirer)
@@ -966,7 +966,7 @@ Product "Problem Statement" as an AI-generated summary: a short markdown text wi
 
 **Backward traceability**
 
-- **SYSMOD steps:** `DescribeProblemStatement` (`'Delivery Drone Project'::problemStatementAIView`)
+- **SYSMOD steps:** —
 - **Viewpoints:** [ProblemSolutionViewpoint](#viewpoint-problemsolutionviewpoint) (inherited)
 - **Concerns:** [ProblemSolutionPitch](#concern-problemsolutionpitch), [MissionGoalsAndMeasures](#concern-missiongoalsandmeasures)
 - **Stakeholders:** [ProductManager](#stakeholder-productmanager), [Acquirer](#stakeholder-acquirer)
@@ -1416,7 +1416,7 @@ Product "The System Idea": the systemObjectives of the Project, i.e., the measur
 
 **Backward traceability**
 
-- **SYSMOD steps:** `DefineSystemObjectives` (`'Delivery Drone Project'::systemObjectivesView`)
+- **SYSMOD steps:** —
 - **Viewpoints:** [ProblemSolutionViewpoint](#viewpoint-problemsolutionviewpoint)
 - **Concerns:** [ProblemSolutionPitch](#concern-problemsolutionpitch), [MissionGoalsAndMeasures](#concern-missiongoalsandmeasures)
 - **Stakeholders:** [ProductManager](#stakeholder-productmanager), [Acquirer](#stakeholder-acquirer)
@@ -1802,7 +1802,7 @@ Product "Sub-Projects": the specification tree of the exposed Project, i.e., the
 
 **Backward traceability**
 
-- **SYSMOD steps:** `SetupProject` (`'Delivery Drone Project'::specificationTreeView`), `ModelSubProject` (`'Delivery Drone Project'::specificationTreeView`)
+- **SYSMOD steps:** —
 - **Viewpoints:** [SpecificationTreeViewpoint](#viewpoint-specificationtreeviewpoint)
 - **Concerns:** [ProblemSolutionIntegration](#concern-problemsolutionintegration), [ContractualAgreement](#concern-contractualagreement)
 - **Stakeholders:** [SystemArchitect](#stakeholder-systemarchitect), [Acquirer](#stakeholder-acquirer), [Supplier](#stakeholder-supplier)
@@ -1944,7 +1944,7 @@ Product "Trade Studies": a trade study of the Project as a decision matrix with 
 
 **Backward traceability**
 
-- **SYSMOD steps:** `SpecifyTradeStudy` (`'Delivery Drone Project'::tradeStudyView`)
+- **SYSMOD steps:** —
 - **Viewpoints:** [TradeOffViewpoint](#viewpoint-tradeoffviewpoint)
 - **Concerns:** [TradeOffDecision](#concern-tradeoffdecision)
 - **Stakeholders:** [SystemAnalyst](#stakeholder-systemanalyst), [SystemArchitect](#stakeholder-systemarchitect)

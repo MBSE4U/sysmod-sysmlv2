@@ -169,6 +169,16 @@ button, input, select { font: inherit; color: inherit; }
 .sv-view-doc { display: block; margin: 0.25rem 0 0 1.1rem; font-family: var(--font-text); font-size: 0.9375rem; line-height: 1.5; color: var(--ink); white-space: pre-line; }
 .sv-view-body { display: grid; gap: 0.45rem; padding: 0.5rem 0 0.35rem; }
 .sv-view-img { max-width: 100%; height: auto; border: 1px solid color-mix(in oklab, var(--line) 35%, transparent); border-radius: 4px; background: #fff; }
+.sv-doc { display: grid; gap: 0.45rem; margin: 0 0 1.5rem; padding: 0.7rem 0.9rem; border: 1.5px solid var(--line); border-radius: 6px; background: #fff; font-size: 0.9375rem; }
+.sv-doc-row { display: flex; align-items: center; gap: 0.5rem 1rem; flex-wrap: wrap; }
+.sv-doc-btn { padding: 0.3rem 0.8rem; font-size: 0.875rem; }
+.sv-doc-progress, .sv-ai-progress { width: 14rem; height: 0.6rem; accent-color: var(--line); }
+.sv-doc-progress[hidden] { display: none; }
+.sv-doc-status { font-size: 0.875rem; }
+.sv-doc-toc > summary { cursor: pointer; }
+.sv-doc-toc ul { margin: 0.25rem 0 0.25rem 1.1rem; padding: 0; columns: 2 18rem; column-gap: 2rem; }
+.sv-doc-toc ul ul { columns: 1; margin-left: 0.9rem; font-size: 0.875rem; }
+.sv-doc-toc li { break-inside: avoid; }
 .sv-ai-tag { margin-left: 0.4rem; font-size: 0.6875rem; vertical-align: 0.1em; }
 .sv-ai { display: grid; gap: 0.45rem; border-top: 1px solid color-mix(in oklab, var(--line) 35%, transparent); padding-top: 0.55rem; }
 .sv-ai-prompt { font-size: 0.875rem; }

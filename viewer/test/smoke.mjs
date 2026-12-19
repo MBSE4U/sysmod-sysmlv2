@@ -98,6 +98,16 @@ for (const mode of ["passthrough", "closure"]) {
         assert(local.url === "http://localhost:11434/v1/chat/completions" && !local.init.headers.authorization, "local server without key");
         same(core.aiAnswerText(core.aiProvider("gemini"), { choices: [{ message: { content: "# A" } }] }), "# A", "OpenAI-style answer");
         same(core.aiModelNames({ data: [{ id: "models/b" }, { id: "a" }] }), ["a", "b"], "model list");
+        same(core.aiStreamEvent(core.aiProvider("anthropic"), { type: "content_block_delta", delta: { type: "text_delta", text: "Hi" } }).text, "Hi", "Anthropic stream event");
+        same(core.aiStreamEvent(core.aiProvider("openai"), { choices: [{ delta: { content: "Hi" } }] }).text, "Hi", "OpenAI-style stream event");
+        assert(JSON.parse(core.aiHttp(core.aiProvider("openai"), { key: "k", model: "m" }, req, { stream: true }).init.body).stream === true, "stream request");
+    });
+    check(`${mode}: the views of the artifacts behind the SYSMOD Map Navigator, and the names of the views`, () => {
+        const a = v.artifacts;
+        for (const k of ["STAKE", "PS", "NE", "RE", "UC", "SC", "BFAC", "SIC", "FUC", "LAC", "PAC"]) assert(a[k]?.views.length > 0, "views of " + k);
+        assert(a.PS.views.some((x) => x.name === "problemStatementAIView" && x.ai), "AI view of the problem statement");
+        same(a.PS.subjectId, v.problemStatement.id, "the problem statement is the subject of its views");
+        assert([...env.views, ...v.views, ...a.PS.views].every((x) => x.label), "every view has a name to show");
     });
 }
 

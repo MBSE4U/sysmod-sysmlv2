@@ -241,7 +241,7 @@ function mapSection(v) {
   const checks = h('ul', { class: 'sv-checks' }, v.checks.map((c) => h('li', { class: 'sv-check ' + c.status },
     h('span', { class: 'sv-check-mark', 'aria-hidden': 'true' }, passed(c) ? '✓' : '!'),
     h('span', {}, h('strong', {}, c.title), ' ', h('span', { class: 'sr-only' }, passed(c) ? '(passed) ' : '(open) '), c.text))));
-  return section('sv-map', 'SYSMOD Map', h('p', { class: 'ui text-muted m-0 mb-3' }, 'Which SYSMOD artifacts the project has. Click one to go there.'), sysmodMap,
+  return section('sv-map', 'SYSMOD Map Navigator', h('p', { class: 'ui text-muted m-0 mb-3' }, 'Which SYSMOD artifacts the project has. Click one to go to it and its views.'), sysmodMap,
     h('details', { class: 'sv-details', open: true }, h('summary', { class: 'ui' }, 'Completeness: ' + v.checks.filter(passed).length + ' of ' + v.checks.length), checks));
 }
 
@@ -498,6 +498,61 @@ async function aiFetch(provider, { url, init }) {
 }
 const callAI = async (st, request) => aiCore.aiAnswerText(st.provider, await aiFetch(st.provider, aiCore.aiHttp(st.provider, st, request, { browser: true })));
 
+/**
+ * An AI rendering with the answer streamed piece by piece (server-sent events), so that the page can show the progress:
+ * onProgress({ text, thinking }) after each piece. Falls back to the whole answer if the provider does not stream.
+ * signal: an AbortSignal to stop.
+ */
+async function streamAI(st, request, onProgress, signal) {
+  const { url, init } = aiCore.aiHttp(st.provider, st, request, { browser: true, stream: true });
+  let r;
+  try {
+    r = await fetch(url, { ...init, signal });
+  } catch (e) {
+    if (e?.name === 'AbortError') throw e;
+    return callAI(st, request);   // the provider may refuse streaming from a page; the plain call explains what is wrong
+  }
+  if (!r.ok) {
+    const body = await r.json().catch(() => null);
+    throw Object.assign(new Error(aiCore.aiErrorText(st.provider, r.status, body, r.statusText)), { status: r.status });
+  }
+  if (!(r.headers.get('content-type') || '').includes('event-stream') || !r.body) {
+    return aiCore.aiAnswerText(st.provider, await r.json());
+  }
+  const reader = r.body.getReader(), dec = new TextDecoder();
+  let buf = '', text = '', thinking = false;
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buf += dec.decode(value, { stream: true });
+    let i;
+    while ((i = buf.indexOf('\n')) >= 0) {
+      const line = buf.slice(0, i).trim();
+      buf = buf.slice(i + 1);
+      if (!line.startsWith('data:')) continue;
+      const data = line.slice(5).trim();
+      if (!data || data === '[DONE]') continue;
+      let ev;
+      try { ev = JSON.parse(data); } catch { continue; }
+      const e = aiCore.aiStreamEvent(st.provider, ev);
+      if (e.error) throw new Error(`${st.provider.label}: ${e.error}`);
+      if (e.thinking) thinking = true;
+      if (e.text) { text += e.text; thinking = false; }
+      if (e.text || e.thinking) onProgress?.({ text, thinking });
+    }
+  }
+  return text;
+}
+
+/** Elapsed seconds as "12 s" or "1 min 5 s" */
+const elapsed = (t0) => { const s = Math.round((Date.now() - t0) / 1000); return s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${s % 60} s`; };
+
+/**
+ * The AI views of the shown project, for "Generate all AI views": one entry per card, { card, view, label, has(), run() }.
+ * run() generates with the current settings; has() tells whether the browser already has a result.
+ */
+let aiJobs = [];
+
 /** A data: URL of an SVG text. An SVG shown as <img> runs no scripts and loads nothing. */
 function svgDataUrl(svg) {
   const bytes = new TextEncoder().encode(svg);
@@ -665,33 +720,83 @@ function aiPanel(view, subjectId, card) {
   };
   card.addEventListener('toggle', () => { if (card.open && aiModel && !out.childNodes.length) { const c = cached(); if (c) show(c); } });
 
-  btn.addEventListener('click', async () => {
-    if (!aiModel) return;
-    let st = form.hidden ? aiSettings() : take();
-    // before the first call: the settings, with what is sent where
-    if (form.hidden && ((!st.key && !st.provider.keyless) || !st.model || !st.baseUrl)) {
-      fill();
-      form.hidden = false;
-      (st.provider.keyless ? modelIn : keyIn).focus();
-      status.textContent = 'Choose your AI provider and enter your key, then click Generate with AI.';
-      return;
-    }
-    if (!st.key && !st.provider.keyless) { keyIn.focus(); status.textContent = 'The API key is missing.'; return; }
+  /** the settings are complete for a call (a key unless the provider needs none, a model, an address) */
+  const ready = (st) => (st.key || st.provider.keyless) && st.model && st.baseUrl;
+  const openSettings = (msg) => {
+    fill();
+    form.hidden = false;
+    (aiSettings().provider.keyless ? modelIn : keyIn).focus();
+    status.textContent = msg;
+  };
+
+  /**
+   * Generates the rendering with the settings st: a progress bar and progress messages (seconds, "thinking", characters
+   * received) and, for text, the answer as it arrives. Returns true if a result was made.
+   */
+  let running = null;
+  async function generate(st, signal) {
+    const bar = h('progress', { class: 'sv-ai-progress', 'aria-label': 'AI rendering in progress' });
+    const t0 = Date.now();
+    let chars = 0, thinking = false, preview = '';
+    const tick = () => {
+      status.textContent = `Generating with ${st.model} (${st.provider.label}) · ${elapsed(t0)}`
+        + (thinking ? ' · the model is thinking …' : chars ? ` · ${nf.format(chars)} characters received` : ' · waiting for the first words …');
+    };
+    const timer = setInterval(tick, 1000);
+    tick();
+    status.before(bar);
     btn.disabled = true;
-    status.textContent = `Generating with ${st.model} (${st.provider.label}) … this can take a minute.`;
+    const ctl = new AbortController();
+    running = { abort: () => ctl.abort() };
+    const stop = () => ctl.abort();
+    signal?.addEventListener('abort', stop);
+    let lastPaint = 0;
     try {
-      const entry = { result: aiCore.aiResult(await callAI(st, request())), model: st.model, provider: st.provider.label, at: Date.now() };
+      const text = await streamAI(st, request(), (p) => {
+        chars = p.text.length; thinking = p.thinking; tick();
+        // text: show the answer as it arrives (at most every 400 ms); a picture only when it is complete
+        if (!/^\s*(<\?xml|<svg)/i.test(p.text) && Date.now() - lastPaint > 400) {
+          lastPaint = Date.now();
+          preview = p.text;
+          out.replaceChildren(aiOutput({ kind: 'markdown', text: preview }, 'Arriving …'));
+        }
+      }, ctl.signal);
+      const entry = { result: aiCore.aiResult(text), model: st.model, provider: st.provider.label, at: Date.now() };
       if (!entry.result.text) throw new Error('The answer was empty.');
       form.hidden = true;
       store.set(AI_CACHE + request().key, JSON.stringify(entry));
       show(entry);
-      status.textContent = '';
+      status.textContent = `Done in ${elapsed(t0)}.`;
+      return true;
     } catch (e) {
+      if (e?.name === 'AbortError') { status.textContent = 'Stopped.'; const c = cached(); if (c) show(c); else out.replaceChildren(); return false; }
       status.textContent = e.message;
       if (e.status === 401 || e.status === 403) { delete aiKeys[st.provider.id]; store.set(AI_SET + 'key.' + st.provider.id, ''); fill(st.provider.id); keyIn.value = ''; form.hidden = false; }
+      throw e;
     } finally {
+      clearInterval(timer);
+      bar.remove();
       btn.disabled = false;
+      running = null;
+      signal?.removeEventListener('abort', stop);
     }
+  }
+
+  btn.addEventListener('click', async () => {
+    if (!aiModel || running) return;
+    const st = form.hidden ? aiSettings() : take();
+    // before the first call: the settings, with what is sent where
+    if (form.hidden && !ready(st)) { openSettings('Choose your AI provider and enter your key, then click Generate with AI.'); return; }
+    if (!ready(st)) { status.textContent = st.model ? 'The API key is missing.' : 'The model is missing.'; return; }
+    try { await generate(st); } catch { /* the message is shown */ }
+  });
+
+  aiJobs.push({
+    card, view,
+    has: () => !!cached(),
+    ready: () => ready(aiSettings()),
+    openSettings: () => { card.open = true; openSettings('Choose your AI provider and enter your key, then click Generate all AI views again.'); card.scrollIntoView({ block: 'center' }); },
+    run: (signal) => generate(aiSettings(), signal),
   });
   return panel;
 }
@@ -699,9 +804,11 @@ function aiPanel(view, subjectId, card) {
 /** A view: name, view definition, stakeholders and documentation; opened: what it exposes, its rendering if there is one, and for an AI view the AI panel */
 function viewCard(view, subjectId) {
   const st = view.stakeholders;
-  const card = h('details', { class: 'sv-view', 'data-stakeholders': ' ' + st.map((x) => x.name).join(' ') + ' ' },
+  const card = h('details', { class: 'sv-view', id: 'sv-v-' + (aiCore ? aiCore.hashText(subjectId + ' ' + view.id) : view.name), 'data-stakeholders': ' ' + st.map((x) => x.name).join(' ') + ' ' },
     h('summary', { class: 'ui' },
-      h('span', { class: 'font-semibold' }, view.name), h('span', { class: 'notation text-muted' }, typesText(view.definitions)),
+      // the name to show (attribute name of the view); the view usage and its definition beside it
+      h('span', { class: 'font-semibold' }, view.label || view.name),
+      h('span', { class: 'notation text-muted' }, (view.label && view.label !== view.name ? ' ' + view.name : '') + typesText(view.definitions)),
       view.ai ? h('span', { class: 'sv-tag sv-ai-tag' }, 'AI') : null,
       st.length ? h('span', { class: 'text-muted sv-view-for' }, ' · for ' + st.map((x) => x.label).join(', ')) : null,
       // the documentation of the view, readable without opening it
@@ -771,6 +878,77 @@ function projectSections(v, contexts) {
     mapSection(v), problemSection(v), ideaSection(v), stakeholderSection(v), needsSection(v), requirementsSection(v), useCaseSection(v),
     ...v.contexts.map((c, i) => section('sv-ctx-' + contexts[i].key, contexts[i].title, c ? contextView(c) : empty('No ' + contexts[i].role + ' in the model.'))),
   ].filter(Boolean);
+}
+
+// ---------- the documentation bar: all views at a glance, and all AI views generated in one go ----------
+
+/**
+ * The bar at the top of the project: a table of contents of all views (by section), open or close all views, and
+ * "Generate all AI views" with a progress bar that goes through the AI views one after the other (those without a result
+ * in the browser, or all of them). Built after the views are in the page (root).
+ */
+function docBar(root) {
+  const cards = [...root.querySelectorAll('.sv-view')];
+  if (!cards.length) return null;
+  // the AI views in the order of the page
+  const jobs = aiJobs.filter((j) => root.contains(j.card)).sort((a, b) => (a.card.compareDocumentPosition(b.card) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
+  const status = h('span', { class: 'sv-doc-status', 'aria-live': 'polite' });
+  const bar = h('progress', { class: 'sv-doc-progress', max: 1, value: 0, hidden: true, 'aria-label': 'Progress of the AI views' });
+  const genBtn = h('button', { type: 'button', class: 'btn btn-ghost sv-doc-btn' }, `Generate all AI views (${jobs.length})`);
+  const stopBtn = h('button', { type: 'button', class: 'sv-ai-link ui', hidden: true }, 'Stop');
+  const again = h('input', { type: 'checkbox' });
+  const againLabel = h('label', { class: 'sv-ai-check' }, again, ' also those generated before');
+  const openAll = h('button', { type: 'button', class: 'sv-ai-link ui' }, 'Open all views');
+  const closeAll = h('button', { type: 'button', class: 'sv-ai-link ui' }, 'Close all views');
+  openAll.addEventListener('click', () => { for (const c of cards) if (!c.hidden) c.open = true; });
+  closeAll.addEventListener('click', () => { for (const c of cards) c.open = false; });
+
+  // the contents: the views grouped by the heading of their section
+  const groups = new Map();
+  for (const c of cards) {
+    const sec = c.closest('section, header');
+    const head = sec?.querySelector('h2, h3')?.textContent?.trim() || 'Views';
+    if (!groups.has(head)) groups.set(head, []);
+    groups.get(head).push(c);
+  }
+  const go = (c) => (e) => { e.preventDefault(); c.open = true; c.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+  const contents = h('details', { class: 'sv-doc-toc ui' }, h('summary', {}, `Contents: ${cards.length} views`),
+    h('ul', {}, [...groups].map(([head, cs]) => h('li', {}, h('span', { class: 'font-semibold' }, head),
+      h('ul', {}, cs.map((c) => h('li', {}, h('a', { href: '#' + c.id, onclick: go(c) }, c.querySelector('summary .font-semibold')?.textContent || c.id),
+        c.querySelector('.sv-ai-tag') ? h('span', { class: 'sv-tag sv-ai-tag' }, 'AI') : null)))))));
+
+  let ctl = null;
+  stopBtn.addEventListener('click', () => ctl?.abort());
+  genBtn.addEventListener('click', async () => {
+    if (ctl) return;
+    const visible = jobs.filter((j) => !j.card.hidden);
+    const todo = again.checked ? visible : visible.filter((j) => !j.has());
+    if (!todo.length) { status.textContent = 'All AI views have a result in this browser. Tick "also those generated before" to make them again.'; return; }
+    if (!todo[0].ready()) { status.textContent = 'First choose your AI provider and key in the AI settings of a view.'; todo[0].openSettings(); return; }
+    ctl = new AbortController();
+    genBtn.disabled = true; stopBtn.hidden = false; bar.hidden = false; bar.max = todo.length; bar.value = 0;
+    let ok = 0, failed = 0;
+    for (let i = 0; i < todo.length && !ctl.signal.aborted; i++) {
+      const j = todo[i];
+      status.textContent = `${i + 1} of ${todo.length}: ${j.view.label || j.view.name} …`;
+      j.card.open = true;
+      try { if (await j.run(ctl.signal)) ok++; } catch (e) {
+        failed++;
+        if (e.status === 401 || e.status === 403) { status.textContent = e.message; break; }
+      }
+      bar.value = i + 1;
+    }
+    const stopped = ctl.signal.aborted;
+    ctl = null;
+    genBtn.disabled = false; stopBtn.hidden = true; bar.hidden = true;
+    if (!/not accepted/.test(status.textContent)) status.textContent = `${stopped ? 'Stopped. ' : ''}${ok} of ${todo.length} AI views generated${failed ? `, ${failed} failed (see the views)` : ''}.`;
+  });
+
+  return h('div', { class: 'sv-doc ui' },
+    h('div', { class: 'sv-doc-row' }, h('span', { class: 'font-semibold' }, 'Documentation'), openAll, closeAll,
+      jobs.length ? [genBtn, againLabel, stopBtn] : null),
+    jobs.length ? h('div', { class: 'sv-doc-row' }, bar, status) : null,
+    contents);
 }
 
 // ---------- the stakeholder selection: only the views for the selected stakeholder ----------
@@ -882,7 +1060,7 @@ async function start(root, cfg) {
 
   function render(projectId, ms) {
     const v = core.readProject(model, projectId);
-    aiModel = model; aiCore = core;
+    aiModel = model; aiCore = core; aiJobs = [];
     if (source?.kind === 'server') setParams({ server: source.server, project: source.project, commit: source.commit, sysmod: projectId });
     const sections = projectSections(v, core.CONTEXTS);
     const holder = h('div', {}, sections);
@@ -891,8 +1069,18 @@ async function start(root, cfg) {
     renderingOf = source?.kind !== 'example' || !ex ? () => null
       : ex.renderings ? (f) => ex.renderings[f] || null
         : (f) => (ex.views ?? ex.dir + 'views/') + f;
+    // the views of the artifacts (the products of the SYSMOD steps) in the sections the SYSMOD Map Navigator leads to
+    for (const [k, a] of Object.entries(v.artifacts || {})) {
+      const sec = holder.querySelector('#' + targetOf(k));
+      const at = sec && (sec.querySelector(':scope > .sv-for') || sec.querySelector(':scope > h3'));
+      at?.after(viewsBlock(a.views, a.subjectId));
+    }
     const env = v.environment ? environmentSection(v.environment) : null;
-    out.replaceChildren(...(env ? [env] : []), projectHead(v, source?.label || '', model.size, ms), ...(filter ? [filter.el] : []), ...holder.childNodes);
+    const head = projectHead(v, source?.label || '', model.size, ms);
+    out.replaceChildren(...(env ? [env] : []), head, ...(filter ? [filter.el] : []), ...holder.childNodes);
+    // at the top: the documentation bar with all views
+    const doc = docBar(out);
+    if (doc) out.prepend(doc);
     filter?.apply();
     out.querySelector('h2')?.setAttribute('tabindex', '-1');
     out.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });

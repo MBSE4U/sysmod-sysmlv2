@@ -848,7 +848,7 @@ const trimUrl = (u) => String(u || '').trim().replace(/\/+$/, '');
  * The HTTP request of an AI rendering for a provider: { url, init } for fetch. settings: { key, model, baseUrl } (baseUrl
  * overrides the provider's). browser: the page calls the provider directly (Anthropic then needs its CORS header).
  */
-export function aiHttp(provider, settings, request, { browser = false, maxTokens = 16000 } = {}) {
+export function aiHttp(provider, settings, request, { browser = false, maxTokens = 16000, stream = false } = {}) {
   const base = trimUrl(settings.baseUrl || provider.baseUrl);
   if (!base) throw new Error('The address of the AI provider is missing.');
   const model = (settings.model || provider.model || '').trim();
@@ -856,12 +856,32 @@ export function aiHttp(provider, settings, request, { browser = false, maxTokens
   if (provider.protocol === 'anthropic') {
     const headers = { 'content-type': 'application/json', 'x-api-key': settings.key || '', 'anthropic-version': '2023-06-01' };
     if (browser) headers['anthropic-dangerous-direct-browser-access'] = 'true';
-    return { url: base + '/messages', init: { method: 'POST', headers, body: JSON.stringify({ model, max_tokens: maxTokens, system: request.system, messages: [{ role: 'user', content: request.user }] }) } };
+    return { url: base + '/messages', init: { method: 'POST', headers, body: JSON.stringify({ model, max_tokens: maxTokens, system: request.system, messages: [{ role: 'user', content: request.user }], ...(stream ? { stream: true } : {}) }) } };
   }
   const headers = { 'content-type': 'application/json' };
   if (settings.key) headers.authorization = 'Bearer ' + settings.key;
   if (provider.id === 'openrouter' && browser && globalThis.location?.origin?.startsWith('http')) { headers['HTTP-Referer'] = globalThis.location.origin; headers['X-Title'] = 'SYSMOD viewer'; }
-  return { url: base + '/chat/completions', init: { method: 'POST', headers, body: JSON.stringify({ model, [provider.tokens || 'max_tokens']: maxTokens, messages: [{ role: 'system', content: request.system }, { role: 'user', content: request.user }] }) } };
+  return { url: base + '/chat/completions', init: { method: 'POST', headers, body: JSON.stringify({ model, [provider.tokens || 'max_tokens']: maxTokens, messages: [{ role: 'system', content: request.system }, { role: 'user', content: request.user }], ...(stream ? { stream: true } : {}) }) } };
+}
+
+/**
+ * One event of a streamed AI answer (the JSON of a server-sent event): { text } with the next piece of the answer,
+ * { thinking: true } while the model reasons before it writes, { error } for an error event, or {} for other events.
+ */
+export function aiStreamEvent(provider, ev) {
+  if (!ev || typeof ev !== 'object') return {};
+  if (ev.error) return { error: ev.error.message || String(ev.error) };
+  if (provider.protocol === 'anthropic') {
+    if (ev.type === 'content_block_delta' && ev.delta?.type === 'text_delta') return { text: ev.delta.text || '' };
+    if (ev.type === 'content_block_delta' && ev.delta?.type === 'thinking_delta') return { thinking: true };
+    if (ev.type === 'content_block_start' && ev.content_block?.type === 'thinking') return { thinking: true };
+    return {};
+  }
+  const d = ev.choices?.[0]?.delta;
+  if (!d) return {};
+  if (d.content) return { text: Array.isArray(d.content) ? d.content.map((x) => x.text || '').join('') : String(d.content) };
+  if (d.reasoning || d.reasoning_content) return { thinking: true };
+  return {};
 }
 
 /** The text of an AI answer (the JSON body of the response), for both protocols */
@@ -946,6 +966,22 @@ export function hashText(text) {
  * concerns -> stakeholders, see viewStakeholders). renderings: file names a rendering of the view could have (the example
  * model keeps them as views/<viewName>.svg, or views/<viewName>.md for an AI rendering in markdown). ai: see aiRenderingOf.
  */
+/**
+ * The name of a view to show on the website: the attribute name of the view (e.g. attribute :>> name = "SYSMOD Map";), else
+ * that of the views it subsets or redefines, else that of its view definitions; '' if there is none.
+ */
+function viewLabel(M, view, seen = new Set()) {
+  if (!view || seen.has(view['@id'])) return '';
+  seen.add(view['@id']);
+  const own = valueOf(M, ownedFeaturesOf(M, view).find((f) => nameOf(f) === 'name' && f['@type'] === 'AttributeUsage'));
+  if (own) return own;
+  for (const s of M.all(view.ownedSpecialization)) {
+    const g = M.get(ref(s.general));
+    if (g && g['@type'] === 'ViewUsage' && !isBaseFeature(g)) { const t = viewLabel(M, g, seen); if (t) return t; }
+  }
+  return valueNamed(M, view, 'name') || definitionsOf(M, view).map((d) => valueNamed(M, d, 'name')).find(Boolean) || '';
+}
+
 export function readView(M, view) {
   const defs = definitionsOf(M, view);
   const st = new Map();
@@ -953,6 +989,8 @@ export function readView(M, view) {
   return {
     id: view['@id'],
     name: nameOf(view),
+    // the name to show (attribute name of the view), else the name of the view usage
+    label: viewLabel(M, view) || nameOf(view),
     qualifiedName: view.qualifiedName || '',
     definitions: defs.map(nameOf).filter(Boolean),
     doc: viewDoc(M, view) || defs.map((d) => docOf(M, d, false)).find(Boolean) || '',
@@ -1056,6 +1094,36 @@ function readSolution(M, project, contexts) {
 }
 
 /** Everything the viewer shows for one SYSMOD project. Plain data: strings, arrays, objects. */
+/**
+ * The products behind the cells of the SYSMOD Map Navigator (SYSMODMethodology::Products): their views
+ * (MBSEMethodology::Product::productViews) are shown in the section of the cell.
+ */
+export const ARTIFACT_PRODUCTS = {
+  STAKE: 'StakeholderList', PS: 'ProblemStatement', NE: 'StakeholderNeeds', RE: 'SystemRequirements', UC: 'SystemUseCases',
+  SC: 'SpecificationSystem', BFAC: 'BrownfieldSystem', SIC: 'SystemIdeaSystem', FUC: 'FunctionalArchitecture',
+  LAC: 'LogicalArchitecture', PAC: 'ProductArchitecture',
+};
+
+/**
+ * The views of the artifacts of a project, per cell of the SYSMOD Map Navigator: { key: { product, views, subjectId } }.
+ * subjectId: the element of the project the views are about (the problem statement, the white box or the context of an
+ * architecture, else the project); an AI rendering gets its outline.
+ */
+export function readArtifacts(M, project, v) {
+  const out = {};
+  const byKey = Object.fromEntries(v.contexts.filter(Boolean).map((c) => [c.key, c]));
+  for (const [key, name] of Object.entries(ARTIFACT_PRODUCTS)) {
+    const product = M.byQName(`SYSMODMethodology::Products::${name}`);
+    if (!product) continue;
+    const views = viewsOf(M, product, 'MBSEMethodology::Product::productViews');
+    if (!views.length) continue;
+    const ctx = byKey[key];
+    const subjectId = key === 'PS' && v.problemStatement ? v.problemStatement.id : ctx ? (ctx.impl?.id || ctx.context?.id) : project['@id'];
+    out[key] = { product: nameOf(product), views, subjectId: subjectId || project['@id'] };
+  }
+  return out;
+}
+
 export function readProject(M, projectId) {
   const project = M.get(projectId);
   if (!project) throw new Error('The SYSMOD project is not in the loaded model.');
@@ -1098,6 +1166,7 @@ export function readProject(M, projectId) {
     // the views of the project: those of the step SetupProject
     views: readProjectViews(M, project),
   };
+  view.artifacts = readArtifacts(M, project, view);
   view.map = mapOf(view);
   view.checks = checksOf(view);
   return view;

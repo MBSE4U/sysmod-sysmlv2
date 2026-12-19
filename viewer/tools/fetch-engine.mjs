@@ -11,6 +11,7 @@ import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import https from "node:https";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const engine = JSON.parse(await readFile(resolve(root, "engine.json"), "utf8"));
@@ -22,9 +23,29 @@ const mb = (n) => (n / 1048576).toFixed(1) + " MB";
 
 async function get(name) {
     if (from) return readFile(resolve(from, name));
-    const response = await fetch(engine.download + name);
-    if (!response.ok) throw new Error(`HTTP ${response.status} for ${engine.download + name}`);
-    return Buffer.from(await response.arrayBuffer());
+    return download(engine.download + name);
+}
+
+// The bytes as served: fetch() would unpack the .gz files, which mbse4u.com serves with Content-Encoding x-gzip,
+// and their hashes would not match.
+function download(url, redirects = 5) {
+    return new Promise((resolveBytes, reject) => {
+        https.get(url, { headers: { "Accept-Encoding": "identity" } }, (response) => {
+            const { statusCode, headers } = response;
+            if (statusCode >= 300 && statusCode < 400 && headers.location && redirects > 0) {
+                response.resume();
+                return resolveBytes(download(new URL(headers.location, url).href, redirects - 1));
+            }
+            if (statusCode !== 200) {
+                response.resume();
+                return reject(new Error(`HTTP ${statusCode} for ${url}`));
+            }
+            const chunks = [];
+            response.on("data", (chunk) => chunks.push(chunk));
+            response.on("end", () => resolveBytes(Buffer.concat(chunks)));
+            response.on("error", reject);
+        }).on("error", reject);
+    });
 }
 
 try {

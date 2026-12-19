@@ -281,7 +281,7 @@ library package SYSMODMethodology {
             * specifyVerificationContext, and performVerification, in this order. Between modelSubProject and integrateSubProjects, each
             * sub-project performs its own process. specifyTradeStudy has no succession: it is performed for any architecture decision
             * with alternatives.
-            * Verification is split into two parts: specifySystem specifies the verification cases against the black-box specification system
+            * Verification is split into two parts: specifySystem specifies the verification cases against the black box specification system
             * (nested step specifyVerificationCases) before any solution architecture is modeled and returns the verification context with them,
             * and specifyVerificationContext completes the verification context with the test systems and the system of interest, which can be
             * any specialization of the specification system, e.g., a simulation model, a prototype, and finally the product system. Verification engineers thus take part from the specification on.
@@ -695,7 +695,7 @@ library package SYSMODMethodology {
         action specifyTradeStudy : Methods::SpecifyTradeStudy [0..*] :> submethods { @StepStatus; }
         bind specifyTradeStudy.systemAnalyst = systemAnalyst;
         view sysmodMapView :> views, setupProject.sysmodMapView {
-            doc /* The SYSMOD Map: the project with the StepStatus of the steps of the process. */
+            doc /* The SYSMOD Map of the project with the StepStatus of each step of this process: which cells are done, in progress, or open. The overview of the project for the project manager and the project team. */
         }
     }
 
@@ -795,13 +795,13 @@ library package SYSMODMethodology {
             assign project.scope := projectDescription.projectScope;
 
             view projectView :> views, projectProduct.projectView {
-                doc /* The project cover. */
+                doc /* The project cover as tree diagram: the project with the purpose, the scope, and the project owner that the step assigns. */
             }
             view projectAIView :> views, projectProduct.projectAIView {
-                doc /* The project cover as management summary. */
+                doc /* The project cover as AI-generated management summary in plain text, for readers who do not read SysML. */
             }
             view sysmodMapView :> views, projectProduct.sysmodMapView {
-                doc /* The SYSMOD Map of the project. */
+                doc /* The SYSMOD Map of the new project: the title block with the purpose and the project owner; the following steps fill its cells. */
             }
         }
 
@@ -818,9 +818,16 @@ library package SYSMODMethodology {
                 doc /* The informal description of the existing system and its actors, e.g., a text, sketch, or document. */
             }
             out item brownfieldSystem : Products::BrownfieldSystem :> outputs;
-            view brownfieldSystemView :> views, brownfieldSystem.brownfieldSystemView {
-                doc /* The brownfield contexts. */
+
+            view brownfieldSystemContextView :> views, brownfieldSystem.brownfieldSystemContextView {
+                doc /* The black box and white box brownfield contexts as interconnection diagram: the existing system with its actors and its inner structure, as the step models them from the description of the existing architecture. */
             }
+            view brownfieldArchitectureView :> views, brownfieldSystem.brownfieldArchitectureView {
+                doc /* The white box brownfield context as architecture: the building blocks of the existing system with their ports, interfaces, and connections, the base of the system idea and the architectures of the new system. */
+            }
+            view brownfieldArchitectureAIView :> views, brownfieldSystem.brownfieldArchitectureAIView {
+                doc /* The white box brownfield context as AI-generated architecture picture, to check the model of the existing system with the product manager and other readers who do not read SysML. */
+            }            
         }
 
         action def DescribeProblemStatement :> MBSEMethodology::Method {
@@ -846,10 +853,10 @@ library package SYSMODMethodology {
                 doc /* The problem statement as product. */
             }
             view problemStatementView :> views, problemStatement.problemStatementView {
-                doc /* The problem statement. */
+                doc /* The problem statement as tree diagram with the project owner as stakeholder and the brownfield system as subject, as the step describes it. */
             }
             view problemStatementAIView :> views, problemStatement.problemStatementAIView {
-                doc /* The problem statement as summary. */
+                doc /* The problem statement as AI-generated summary in plain text, for the project owner and other readers who do not read SysML. */
             }
         }
 
@@ -873,7 +880,7 @@ library package SYSMODMethodology {
                 doc /* The stakeholders of the project are individuals and organizations that have an interest in the system. The list includes the project owner retrieved from the problemStatement.*/
             }
             view stakeholdersView :> views, stakeholderList.stakeholdersView {
-                doc /* The stakeholders. */
+                doc /* The stakeholders that the step identifies, including the project owner, with their risk, effort, and categories. */
             }
         }
 
@@ -899,7 +906,7 @@ library package SYSMODMethodology {
                 doc /* The stakeholder needs. */
             }
             view stakeholderNeedsView :> views, stakeholderNeeds.stakeholderNeedsView {
-                doc /* The stakeholder needs. */
+                doc /* The stakeholder needs that the step identifies as tree diagram, framed by the problem statement and traced to the stakeholders they come from. */
             }
         }
 
@@ -925,7 +932,7 @@ library package SYSMODMethodology {
                 doc /* The system idea. */
             }
             view systemIdeaView :> views, systemIdea.systemIdeaView {
-                doc /* The system idea contexts. */
+                doc /* The black box and white box system idea contexts as interconnection diagram: the outline of the new or changed system and its actors, as the step describes it. */
             }
         }
 
@@ -954,13 +961,13 @@ library package SYSMODMethodology {
                 doc /* The system objectives. */
             }
             view systemObjectivesView :> views, systemObjectives.systemObjectivesView {
-                doc /* The system objectives. */
+                doc /* The system objectives that the step defines as tree diagram, with their measures of effectiveness and performance, the system idea as subject, and the stakeholder needs they frame. */
             }
         }
 
         action def SpecifySystem :> MBSEMethodology::Method {
             doc
-            /* Specifies the system based on the system idea, the system objectives, and the stakeholder needs: the specification contexts, the system use cases, the system requirements, and the verification cases that verify them against the black-box specification system. Refines the ISO 15288 System Requirements Definition process and the preparation of the ISO 15288 Verification process. */
+            /* Specifies the system based on the system idea, the system objectives, and the stakeholder needs: the specification contexts, the system use cases, the system requirements, and the verification cases that verify them against the black box specification system. Refines the ISO 15288 System Requirements Definition process and the preparation of the ISO 15288 Verification process. */
             ref part :>> primaryPerformer : ISO15288::Roles::RequirementsEngineer {
                 doc /* The requirements engineer, who is responsible for the step. */
             }
@@ -1045,12 +1052,12 @@ library package SYSMODMethodology {
             action modelSpecificationContext : MBSEMethodology::Method :> submethods {
                 @StepStatus;
                 doc
-                /* Models the black box and white-box specification contexts by refining the system idea contexts: the actors at the system boundary in the black box context, and the subparts or attributes of the system used by use cases and requirements in the white box context. */
+                /* Models the black box and white box specification contexts by refining the system idea contexts: the actors at the system boundary in the black box context, and the subparts or attributes of the system used by use cases and requirements in the white box context. */
                 in item specificationArchitectureDescription : Products::ArchitectureDescription :> inputs;
                 in item systemIdea : Products::SystemIdeaSystem :> inputs;
                 out item specificationSystem : Products::SpecificationSystem :> outputs;               
                 view specificationSystemView :> views, specificationSystem.specificationSystemView {
-                    doc /* The specification contexts. */
+                    doc /* The black box and white box specification contexts that the nested step models as interconnection diagram: the system boundary with the actors, the system ports, and the actor/system interfaces. */
                 }
             }
             action identifyUseCases : MBSEMethodology::Method :> submethods {
@@ -1062,10 +1069,10 @@ library package SYSMODMethodology {
                 in item specificationSystem : Products::SpecificationSystem :> inputs;
                 out item systemUseCases : Products::SystemUseCases :> outputs;
                 view useCasesView :> views, systemUseCases.useCasesView {
-                    doc /* The system use cases. */
+                    doc /* The system use cases that the nested step identifies as tree diagram, with their actors and the system as subject. */
                 }
                 view useCaseFlowView :> views, systemUseCases.useCaseFlowView {
-                    doc /* The flows of the system use cases. */
+                    doc /* The flow of each system use case that the nested step identifies as action flow diagram, step by step. */
                 }
             }
             action specifySystemRequirements : MBSEMethodology::Method :> submethods {
@@ -1078,32 +1085,32 @@ library package SYSMODMethodology {
                 in item systemObjectives : Products::SystemObjectives :> inputs;
                 out item systemRequirements : Products::SystemRequirements :> outputs;
                 view systemRequirementsView :> views, systemRequirements.systemRequirementsView {
-                    doc /* The system requirements. */
+                    doc /* The system requirements that the nested step specifies as table, with the stakeholder needs they frame. */
                 }
             }
             action specifyVerificationCases : MBSEMethodology::Method :> submethods {
                 @StepStatus;
                 doc
-                /* Specifies the verification cases of the system requirements against the black-box specification system, alongside specifySystemRequirements and before any solution architecture exists: a verification case definition per verification case with the objective (verify) and the verdict (e.g., VerificationCases::PassIf), and a verification case usage in the verification context of the project, typed by the definition and subsetting verificationCases. The step returns the updated verification context. The VerificationEngineer is a stakeholder of this step and specifies the verification cases together with the RequirementsEngineer (concern VerificationCoverage), so that both specify the verification in SysML, whether by analysis or test, rather than in a separate test language. The test systems and the system of interest of the verification context follow in SpecifyVerificationContext. */
+                /* Specifies the verification cases of the system requirements against the black box specification system, alongside specifySystemRequirements and before any solution architecture exists: a verification case definition per verification case with the objective (verify) and the verdict (e.g., VerificationCases::PassIf), and a verification case usage in the verification context of the project, typed by the definition and subsetting verificationCases. The step returns the updated verification context. The VerificationEngineer is a stakeholder of this step and specifies the verification cases together with the RequirementsEngineer (concern VerificationCoverage), so that both specify the verification in SysML, whether by analysis or test, rather than in a separate test language. The test systems and the system of interest of the verification context follow in SpecifyVerificationContext. */
                 in item verificationArchitectureDescription : Products::ArchitectureDescription :> inputs;
                 in item specificationSystem : Products::SpecificationSystem :> inputs;
                 in item systemRequirements : Products::SystemRequirements :> inputs;
                 out item verificationSpecification : Products::VerificationSpecification :> outputs;
                 view verificationMatrixView :> views, verificationSpecification.verificationMatrixView {
-                    doc /* The verification cases and the requirements they verify. */
+                    doc /* The verification cases that the nested step specifies and the system requirements they verify as matrix, to review the verification coverage while the system is specified. */
                 }
             }
             view specificationSystemView :> views, systemSpecification.specificationSystemView {
-                doc /* The specification contexts. */
+                doc /* The specification contexts of the system specification as interconnection diagram (nested step modelSpecificationContext). */
             }
             view useCasesView :> views, systemSpecification.useCasesView {
-                doc /* The system use cases. */
+                doc /* The system use cases of the system specification as tree diagram (nested step identifyUseCases). */
             }
             view systemRequirementsView :> views, systemSpecification.systemRequirementsView {
-                doc /* The system requirements. */
+                doc /* The system requirements of the system specification as table (nested step specifySystemRequirements). */
             }
             view verificationMatrixView :> views, verificationSpecification.verificationMatrixView {
-                doc /* The verification cases and the requirements they verify. */
+                doc /* The verification cases and the system requirements they verify as matrix (nested step specifyVerificationCases). */
             }
         }
 
@@ -1176,61 +1183,79 @@ library package SYSMODMethodology {
             action modelFunctionalArchitecture : MBSEMethodology::Method :> submethods {
                 @StepStatus;
                 doc
-                /* Models the optional functional architecture based on the black-box specification context: the black box functional context and the white box functional context with the functional blocks, and the #refinement dependencies from the functional elements to the system requirements they refine. Refines the ISO 15288 System Architecture Definition process. */
+                /* Models the optional functional architecture based on the black box specification context: the black box functional context and the white box functional context with the functional blocks, and the #refinement dependencies from the functional elements to the system requirements they refine. Refines the ISO 15288 System Architecture Definition process. */
                 in item functionalArchitectureDescription : Products::ArchitectureDescription :> inputs;
                 in item systemSpecification : Products::SystemSpecification :> inputs;
                 out item functionalArchitecture : Products::FunctionalArchitecture :> outputs;
                 view functionalArchitectureView :> views, functionalArchitecture.functionalArchitectureView {
-                    doc /* The functional architecture. */
+                    doc /* The black box and white box functional contexts that the nested step models as interconnection diagram, with the functional blocks of the system. */
+                }
+                view functionalArchitectureAIView :> views, functionalArchitecture.functionalArchitectureAIView {
+                    doc /* The functional architecture that the nested step models as AI-generated architecture picture, to discuss it with readers who do not read SysML. */
                 }
             }
 
             action modelLogicalArchitecture : MBSEMethodology::Method :> submethods {
                 @StepStatus;
                 doc
-                /* Models the optional logical architecture based on the white-box specification context and, if present, the white box functional context: the black box logical context and the white box logical context with the technology-independent building blocks, the #refinement dependencies from the logical elements to the system requirements they refine, and, if a functional architecture is present, the allocations functional2logical and functionalImpl2logicalImpl from the functional to the logical architecture. Refines the ISO 15288 System Architecture Definition process. */
+                /* Models the optional logical architecture based on the white box specification context and, if present, the white box functional context: the black box logical context and the white box logical context with the technology-independent building blocks, the #refinement dependencies from the logical elements to the system requirements they refine, and, if a functional architecture is present, the allocations functional2logical and functionalImpl2logicalImpl from the functional to the logical architecture. Refines the ISO 15288 System Architecture Definition process. */
                 in item logicalArchitectureDescription : Products::ArchitectureDescription :> inputs;
                 in item systemSpecification : Products::SystemSpecification :> inputs;
                 in item functionalArchitecture[0..1] : Products::FunctionalArchitecture :> inputs;
                 out item logicalArchitecture : Products::LogicalArchitecture :> outputs;
                 view logicalArchitectureView :> views, logicalArchitecture.logicalArchitectureView {
-                    doc /* The logical architecture. */
+                    doc /* The black box and white box logical contexts that the nested step models as interconnection diagram, with the technology-independent building blocks of the system. */
+                }
+                view logicalArchitectureAIView :> views, logicalArchitecture.logicalArchitectureAIView {
+                    doc /* The logical architecture that the nested step models as AI-generated architecture picture, to discuss it with readers who do not read SysML. */
                 }
                 view architectureAllocationView :> views, logicalArchitecture.architectureAllocationView {
-                    doc /* The allocations from the functional to the logical architecture. */
+                    doc /* The allocations functional2logical and functionalImpl2logicalImpl from the functional to the logical architecture as table, if a functional architecture is present. */
                 }
             }
 
             action modelProductArchitecture : MBSEMethodology::Method :> submethods {
                 @StepStatus;
                 doc
-                /* Models the optional product architecture based on the white-box specification context and, if present, the white box functional and logical contexts: the black box product context and the white box product context with the concrete, physical or deployable building blocks, and, if a logical architecture is present, the allocations logical2product and logicalImpl2productImpl from the logical to the product architecture. Refines the ISO 15288 System Architecture Definition process. */
+                /* Models the optional product architecture based on the white box specification context and, if present, the white box functional and logical contexts: the black box product context and the white box product context with the concrete, physical or deployable building blocks, and, if a logical architecture is present, the allocations logical2product and logicalImpl2productImpl from the logical to the product architecture. Refines the ISO 15288 System Architecture Definition process. */
                 in item productArchitectureDescription : Products::ArchitectureDescription :> inputs;
                 in item systemSpecification : Products::SystemSpecification :> inputs;
                 in item functionalArchitecture[0..1] : Products::FunctionalArchitecture :> inputs;
                 in item logicalArchitecture[0..1] : Products::LogicalArchitecture :> inputs;
                 out item productArchitecture : Products::ProductArchitecture :> outputs;
                 view productArchitectureView :> views, productArchitecture.productArchitectureView {
-                    doc /* The product architecture. */
+                    doc /* The black box and white box product contexts that the nested step models as interconnection diagram, with the concrete building blocks of the system. */
+                }
+                view productArchitectureAIView :> views, productArchitecture.productArchitectureAIView {
+                    doc /* The product architecture that the nested step models as AI-generated architecture picture, to discuss it with readers who do not read SysML. */
                 }
                 view architectureAllocationView :> views, productArchitecture.architectureAllocationView {
-                    doc /* The allocations from the logical to the product architecture. */
+                    doc /* The allocations logical2product and logicalImpl2productImpl from the logical to the product architecture as table, if a logical architecture is present. */
                 }
             }
             view functionalArchitectureView :> views, functionalArchitecture.functionalArchitectureView {
-                doc /* The functional architecture. */
+                doc /* The functional architecture as interconnection diagram (nested step modelFunctionalArchitecture). */
+            }
+            view functionalArchitectureAIView :> views, functionalArchitecture.functionalArchitectureAIView {
+                doc /* The functional architecture as AI-generated architecture picture (nested step modelFunctionalArchitecture). */
             }
             view logicalArchitectureView :> views, logicalArchitecture.logicalArchitectureView {
-                doc /* The logical architecture. */
+                doc /* The logical architecture as interconnection diagram (nested step modelLogicalArchitecture). */
+            }
+            view logicalArchitectureAIView :> views, logicalArchitecture.logicalArchitectureAIView {
+                doc /* The logical architecture as AI-generated architecture picture (nested step modelLogicalArchitecture). */
             }
             view productArchitectureView :> views, productArchitecture.productArchitectureView {
-                doc /* The product architecture. */
+                doc /* The product architecture as interconnection diagram (nested step modelProductArchitecture). */
+            }
+            view productArchitectureAIView :> views, productArchitecture.productArchitectureAIView {
+                doc /* The product architecture as AI-generated architecture picture (nested step modelProductArchitecture). */
             }
             view functional2LogicalAllocationView :> views, logicalArchitecture.architectureAllocationView {
-                doc /* The allocations from the functional to the logical architecture. */
+                doc /* The allocations from the functional to the logical architecture as table (nested step modelLogicalArchitecture). */
             }
             view logical2ProductAllocationView :> views, productArchitecture.architectureAllocationView {
-                doc /* The allocations from the logical to the product architecture. */
+                doc /* The allocations from the logical to the product architecture as table (nested step modelProductArchitecture). */
             }
         }
 
@@ -1266,7 +1291,7 @@ library package SYSMODMethodology {
                 doc /* The derivations of the handover requirements of the sub-project from the requirements of the project. */
             }
             view specificationTreeView :> views, requirementFlowDown.specificationTreeView {
-                doc /* The specification tree with the requirement flow-downs to the sub-projects. */
+                doc /* The specification tree as tree diagram: the project and its sub-projects, the building blocks they develop, and the requirement flow-downs from the requirements of the project to the handover requirements of the sub-projects. */
             }
         }
 
@@ -1286,13 +1311,16 @@ library package SYSMODMethodology {
                 doc /* The product architecture, whose white box product context is updated with the integrated product systems. */
             }
             view productArchitectureView :> views, productArchitecture.productArchitectureView {
-                doc /* The product architecture with the integrated product systems of the sub-projects. */
+                doc /* The black box and white box product contexts as interconnection diagram after the integration: the building blocks that the sub-projects develop, bound to their product systems or kept as the black boxes of their handover contexts. */
+            }
+            view productArchitectureAIView :> views, productArchitecture.productArchitectureAIView {
+                doc /* The product architecture after the integration as AI-generated architecture picture, with the product systems of the sub-projects in place. */
             }
         }
 
         action def SpecifyVerificationContext :> MBSEMethodology::Method {
             doc
-            /* Specifies the verification context returned by SpecifySystem: types it by a system context definition whose system of interest is the system under verification, which can be any specialization of the black-box specification system, e.g., a simulation model, a prototype, or finally the integrated product system, since the verification context specializes the specification context, and adds the test systems, e.g., test benches or a wind tunnel, as actors. The verification cases of the context, specified in SpecifySystem, are bound to the system under verification and not changed. Refines the ISO 15288 Verification and Validation processes. */
+            /* Specifies the verification context returned by SpecifySystem: types it by a system context definition whose system of interest is the system under verification, which can be any specialization of the black box specification system, e.g., a simulation model, a prototype, or finally the integrated product system, since the verification context specializes the specification context, and adds the test systems, e.g., test benches or a wind tunnel, as actors. The verification cases of the context, specified in SpecifySystem, are bound to the system under verification and not changed. Refines the ISO 15288 Verification and Validation processes. */
             ref part :>> primaryPerformer : Roles::VerificationEngineer {
                 doc /* The verification engineer, who is responsible for the step, also with the view of validation. */
             }
@@ -1309,10 +1337,10 @@ library package SYSMODMethodology {
                 doc /* The verification context with the verification cases, completed by the step with the test systems and the system of interest. */
             }
             view verificationAndValidationView :> views, verificationSpecification.verificationAndValidationView {
-                doc /* The completed verification context. */
+                doc /* The verification context that the step completes as tree diagram: the verification cases with the system under verification and the system requirements, stakeholder needs, and problem statement they verify and validate. */
             }
             view verificationMatrixView :> views, verificationSpecification.verificationMatrixView {
-                doc /* The verification cases and the requirements they verify. */
+                doc /* The verification cases and the system requirements they verify as matrix, now bound to the system under verification. */
             }
         }
 
@@ -1332,7 +1360,7 @@ library package SYSMODMethodology {
                 doc /* The verification reports with the results of the verification cases. */
             }
             view verificationAndValidationView :> views, verificationSpecification.verificationAndValidationView {
-                doc /* The verification cases that the step executes (an input; the verification reports have no view of their own). */
+                doc /* The verification cases that the step executes as tree diagram, with the system under verification and the system requirements they verify. An input of the step; the verification reports have no view of their own. */
             }
         }
 
@@ -1353,7 +1381,7 @@ library package SYSMODMethodology {
             }
             in item decisionSituation : Products::DecisionSituation :> inputs {
                 doc /* The open architecture decision: the project context as it is before the trade study, e.g., productContextImpl.
-                    It provides the base context, e.g., the white-box specification context, that the alternatives specialize. */
+                    It provides the base context, e.g., the white box specification context, that the alternatives specialize. */
             }
             out part decidedContext : SYSMOD::SystemContext {
                 doc /* The same project context after the decision: a variation usage whose variants are the alternatives, bound to the
@@ -1368,7 +1396,7 @@ library package SYSMODMethodology {
             bind tradeStudyReport.decidedContext = decidedContext;
             bind tradeStudyReport.tradeStudies = tradeStudies;
             view tradeStudyView :> views, tradeStudyReport.tradeStudyView {
-                doc /* The trade studies as decision matrix. */
+                doc /* The trade studies of the decision as decision matrix: the alternatives, their assessment against the system objectives weighted by priority, and the selected alternative. */
             }
         }
     }
@@ -1451,11 +1479,21 @@ library package SYSMODMethodology {
             ref part brownfieldWhiteBoxContext : SYSMOD::SystemContext :> modelElements {
                 doc /* The white box brownfield context (Project::brownfieldContextImpl). */
             }
-            view brownfieldSystemView : ViewDefinitions::SystemContextView :> productViews {
+
+            view brownfieldSystemContextView : ViewDefinitions::SystemContextView :> productViews {
                 doc /* The black box and white box brownfield contexts as interconnection diagram. */
                 expose brownfieldBlackBoxContext;
                 expose brownfieldWhiteBoxContext;
             }
+            view brownfieldArchitectureView : ViewDefinitions::ArchitectureView :> productViews {
+                doc /* The white box brownfield context as interconnection diagram: the building blocks of the existing system with their ports, interfaces, and connections. */
+                expose brownfieldWhiteBoxContext;
+            }
+            view brownfieldArchitectureAIView : ViewDefinitions::ArchitectureAIView :> productViews {
+                doc /* The white box brownfield context as AI-generated architecture picture: the existing system with its building blocks, its actors, and what flows between them, for readers who do not read SysML. */
+                expose brownfieldWhiteBoxContext;
+            }
+
         }
 
         item def ProblemStatementDescription :> MBSEMethodology::Product {
@@ -1544,26 +1582,26 @@ library package SYSMODMethodology {
                 doc /* The system use cases. */
             }
             view specificationSystemView :> productViews, specificationSystem.specificationSystemView {
-                doc /* The view of the specification contexts. */
+                doc /* The specification contexts of the system specification as interconnection diagram. */
             }
             view useCasesView :> productViews, systemUseCases.useCasesView {
-                doc /* The view of the system use cases. */
+                doc /* The system use cases of the system specification as tree diagram. */
             }
             view systemRequirementsView :> productViews, systemRequirements.systemRequirementsView {
-                doc /* The view of the system requirements. */
+                doc /* The system requirements of the system specification as table. */
             }
         }
 
         item def SpecificationSystem :> MBSEMethodology::Product {
-            doc /* The black box and white-box specification contexts. Output of SpecifySystem (modelSpecificationContext). */
+            doc /* The black box and white box specification contexts. Output of SpecifySystem (modelSpecificationContext). */
             ref part specificationContext : SYSMOD::SystemContext :> modelElements {
-                doc /* The black-box specification context with the system use cases (Project::specificationContext). */
+                doc /* The black box specification context with the system use cases (Project::specificationContext). */
             }
             ref part specificationContextImpl : SYSMOD::SystemContext :> modelElements {
-                doc /* The white-box specification context (Project::specificationContextImpl). */
+                doc /* The white box specification context (Project::specificationContextImpl). */
             }
             view specificationSystemView : ViewDefinitions::SpecificationSystemView :> productViews {
-                doc /* The black box and white-box specification contexts as interconnection diagram. */
+                doc /* The black box and white box specification contexts as interconnection diagram. */
                 expose specificationContext;
                 expose specificationContextImpl;
             }
@@ -1598,7 +1636,7 @@ library package SYSMODMethodology {
                 expose systemUseCases;
             }
             view useCaseFlowView : ViewDefinitions::UseCaseFlowView :> productViews {
-                doc /* The flows of the system use cases. */
+                doc /* The flow of each system use case as action flow diagram, step by step. */
                 expose systemUseCases;
             }
         }
@@ -1636,8 +1674,13 @@ library package SYSMODMethodology {
             ref part functionalContextImpl : SYSMOD::SystemContext :> modelElements {
                 doc /* The white box functional context (Project::functionalContextImpl). */
             }
-            view functionalArchitectureView : ViewDefinitions::FunctionalArchitectureView :> productViews {
+            view functionalArchitectureView : ViewDefinitions::ArchitectureView :> productViews {
                 doc /* The black box and white box functional contexts as interconnection diagram. */
+                expose functionalContext;
+                expose functionalContextImpl;
+            }
+            view functionalArchitectureAIView : ViewDefinitions::ArchitectureAIView :> productViews {
+                doc /* The black box and white box functional contexts as AI-generated architecture picture: the system with its functional blocks, its actors, and what flows between them, for readers who do not read SysML. */
                 expose functionalContext;
                 expose functionalContextImpl;
             }
@@ -1656,8 +1699,13 @@ library package SYSMODMethodology {
             abstract ref allocation functionalImpl2logicalImpl[0..1] {
                 doc /* The allocation from the white box functional to the white box logical context (Project::functionalImpl2logicalImpl). */
             }
-            view logicalArchitectureView : ViewDefinitions::LogicalArchitectureView :> productViews {
+            view logicalArchitectureView : ViewDefinitions::ArchitectureView :> productViews {
                 doc /* The black box and white box logical contexts as interconnection diagram. */
+                expose logicalContext;
+                expose logicalContextImpl;
+            }
+            view logicalArchitectureAIView : ViewDefinitions::ArchitectureAIView :> productViews {
+                doc /* The black box and white box logical contexts as AI-generated architecture picture: the system with its technology-independent building blocks, its actors, and what flows between them, for readers who do not read SysML. */
                 expose logicalContext;
                 expose logicalContextImpl;
             }
@@ -1682,8 +1730,13 @@ library package SYSMODMethodology {
             abstract ref allocation logicalImpl2productImpl[0..1] {
                 doc /* The allocation from the white box logical to the white box product context (Project::logicalImpl2productImpl). */
             }
-            view productArchitectureView : ViewDefinitions::ProductArchitectureView :> productViews {
+            view productArchitectureView : ViewDefinitions::ArchitectureView :> productViews {
                 doc /* The black box and white box product contexts as interconnection diagram. */
+                expose productContext;
+                expose productContextImpl;
+            }
+            view productArchitectureAIView : ViewDefinitions::ArchitectureAIView :> productViews {
+                doc /* The black box and white box product contexts as AI-generated architecture picture: the system with its concrete building blocks, its actors, and what flows between them, for readers who do not read SysML. */
                 expose productContext;
                 expose productContextImpl;
             }
@@ -1952,7 +2005,7 @@ library package SYSMODMethodology {
         }
         viewpoint def VerificationViewpoint {
             doc /* Shows the systemRequirementSpecification and the verification cases that verify it: the verificationCases of the
-                 * verificationContext, specified against the black-box specification system before the solution architecture, and
+                 * verificationContext, specified against the black box specification system before the solution architecture, and
                  * bound to the system under verification once the verification context is complete.
                  */
             subject theView;
@@ -2119,12 +2172,12 @@ library package SYSMODMethodology {
         }
 
         view def SingleStakeholderView :> StandardViewDefinitions::GeneralView {
-            doc /* Shows the exposed stakeholder */
+            doc /* A single exposed stakeholder, e.g., the project owner, as text. */
             filter @SysML::PartUsage and (istype SYSMOD::ExtendedStakeholder);
             render asText;
         }
         view def StakeholderView :> StandardViewDefinitions::GeneralView {
-            doc /* Shows the exposed stakeholders */
+            doc /* The exposed stakeholders as table. */
             filter @SysML::PartUsage and (istype SYSMOD::ExtendedStakeholder);
             render Views::asElementTable;
         }
@@ -2183,25 +2236,38 @@ library package SYSMODMethodology {
             filter @ExtendedRequirementMetadata or @SysML::RequirementUsage;
             render Views::asElementTable;
         }
-        abstract view def SolutionArchitectureView :> StandardViewDefinitions::InterconnectionView {
-            doc /* Product "Functional, Logical, Product Architecture": base view for the solution architectures. */
+        view def ArchitectureView :> StandardViewDefinitions::InterconnectionView {
+            doc /* Products "Functional Architecture", "Logical Architecture", and "Product Architecture": the black box and white box
+                    * contexts of a solution architecture of the Project as interconnection diagram, i.e., functionalContext and
+                    * functionalContextImpl with the functional blocks, logicalContext and logicalContextImpl with the technology-independent
+                    * building blocks, or productContext and productContextImpl with the concrete building blocks of the system.
+                    * Also used for the white box brownfield context (product "Brownfield System"). ArchitectureAIView shows the same
+                    * contexts as AI-generated architecture picture.
+                    */
             satisfy requirement avp : ArchitectureViewpoint;
             filter @SystemContextMetadata or @system or @SysML::PartUsage or @SysML::PortUsage
                 or @SysML::InterfaceUsage or @SysML::ConnectionUsage;
             filter not (@KerML::Element::isLibraryElement);
             render Views::asInterconnectionDiagram;
         }
-        view def FunctionalArchitectureView :> SolutionArchitectureView {
-            doc /* The functionalContext and functionalContextImpl of the Project with the functional blocks of the functional system. */
+        view def ArchitectureAIView :> ArchitectureView {
+            doc /* Products "Brownfield System", "Functional Architecture", "Logical Architecture", and "Product Architecture" as an
+                    * AI-generated architecture picture for readers who do not read SysML, e.g., the project owner, managers, suppliers,
+                    * or new team members: the system with its building blocks, the actors around it, and what flows between them.
+                    * It specializes ArchitectureView and replaces the interconnection diagram by the AI rendering asArchitecturePicture.
+                    */
+            render asArchitecturePicture;
         }
-        view def LogicalArchitectureView :> SolutionArchitectureView {
-            doc /* The logicalContext and logicalContextImpl of the Project with the technology-independent building blocks of the logical system. */
-        }
-        view def ProductArchitectureView :> SolutionArchitectureView {
-            doc /* The productContext and productContextImpl of the Project with the concrete building blocks of the product system. */
+        rendering asArchitecturePicture : AIRendering :> Views::renderings {
+            doc /* AI rendering that turns the exposed black box and white box contexts of an architecture into a readable block
+                    * picture in everyday language. The create_prompt defines the structure: the system as a large container in the
+                    * center, its building blocks inside as boxes with icons that match their kind, the actors outside as people or
+                    * device icons, and labeled arrows for what flows between them, with a legend and a one-sentence caption.
+                    */
+            :>> create_prompt = "Create a clear, attractive one-page architecture picture of the exposed system context for readers who do not know SysML. Draw the system of interest as a large rounded container in the center with its name in everyday words (e.g., 'Delivery Drone' instead of 'deliveryDroneProductSystem'). If a white box context is exposed, show its building blocks inside the container as rounded boxes, each with a simple icon that matches its kind (e.g., battery, motor, camera, computer, software, radio) and a short label; group closely related blocks and nest sub-blocks only one level deep. If only a black box context is exposed, show the system as one closed box. Place the actors outside the container: people as person icons, other systems and the environment as device or landscape icons. Draw the connections as arrows labeled with what flows in plain words (e.g., 'power', 'flight commands', 'video', 'parcel'), with the arrow direction of the flow; draw a connection that crosses the system boundary to the building block that handles it. Use one calm color per kind of element (system, building blocks, actors) and explain the colors and icons in a small legend. If the context belongs to an existing (brownfield) system, title the picture 'Today: <system>'; otherwise name the kind of architecture in the title, e.g., 'Functional architecture of <system>', 'Logical architecture of <system>', or 'Product architecture of <system>'. Use no SysML notation, no stereotypes, no multiplicities, and no technical identifiers; add a one-sentence caption that explains what the picture shows.";
         }
         view def ArchitectureAllocationView :> StandardViewDefinitions::GridView {
-            doc /* The allocations functional2logical, logical2product, functionalImpl2logicalImpl, and logicalImpl2productImpl between the solution architectures. */
+            doc /* Products "Logical Architecture" and "Product Architecture": the allocations between the solution architectures as table, functional2logical and functionalImpl2logicalImpl from the functional to the logical architecture, logical2product and logicalImpl2productImpl from the logical to the product architecture. */
             satisfy requirement avp : ArchitectureViewpoint;
             filter @SysML::AllocationUsage or @SystemContextMetadata;
             render Views::asElementTable;
@@ -2328,9 +2394,8 @@ library package SYSMODMethodology {
     #viewedArtifact dependency ViewDefinitions::UseCasesView to Project::specificationContext::useCases;
     #viewedArtifact dependency ViewDefinitions::UseCaseFlowView to Project::specificationContext::useCases;
     #viewedArtifact dependency ViewDefinitions::SystemRequirementsView to Project::systemRequirementSpecification;
-    #viewedArtifact dependency ViewDefinitions::FunctionalArchitectureView to Project::functionalContext, Project::functionalContextImpl;
-    #viewedArtifact dependency ViewDefinitions::LogicalArchitectureView to Project::logicalContext, Project::logicalContextImpl;
-    #viewedArtifact dependency ViewDefinitions::ProductArchitectureView to Project::productContext, Project::productContextImpl;
+    #viewedArtifact dependency ViewDefinitions::ArchitectureView to Project::functionalContext, Project::functionalContextImpl,
+        Project::logicalContext, Project::logicalContextImpl, Project::productContext, Project::productContextImpl;
     #viewedArtifact dependency ViewDefinitions::ArchitectureAllocationView to Project::functional2logical, Project::logical2product,
         Project::functionalImpl2logicalImpl, Project::logicalImpl2productImpl;
     #viewedArtifact dependency ViewDefinitions::SpecificationTreeView to Project::subProjects, Project::subProjects::handoverRequirements,

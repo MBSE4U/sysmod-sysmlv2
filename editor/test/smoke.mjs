@@ -430,7 +430,7 @@ check("SYSMOD Delivery Drone example: its MBSE environment and the SYSMOD steps 
     assert.ok(environment, drone.model.environments.map(e => e.name).join());
     assert.deepEqual(drone.model.inScope(drone.model.tools, environment.id).map(t => t.name), ["matlab", "requirementsTool"]);
     // The roles of SYSMODEnvironment, which the drone environment specializes.
-    assert.equal(drone.model.inScope(drone.model.roles, environment.id).length, 10);
+    assert.equal(drone.model.inScope(drone.model.roles, environment.id).length, 9); // the SYSMOD roles of SYSMODEnvironment (verification and validation engineer merged)
     assert.ok(drone.model.inScope(drone.model.methods, environment.id).some(m => m.name === "setupProject"), "the redefined SYSMOD steps are methods");
     assert.ok(drone.model.inScope(drone.model.processes, environment.id).length >= 1);
     assert.ok(drone.locate(environment.id), "an environment with an unrestricted name is found in the text");

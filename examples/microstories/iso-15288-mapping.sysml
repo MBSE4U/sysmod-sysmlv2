@@ -6,8 +6,8 @@ package MicroStory_ISO15288Mapping {
     //   process     ISO15288::Processes::SystemArchitectureDefinition
     //   stakeholder SystemArchitect
     //   concern     ISO15288::Concerns::ProblemSolutionIntegration
-    //   viewpoint   SYSMODViews::Viewpoints::ArchitectureViewpoint (frames the concern)
-    //   view        SYSMODViews::ProductArchitectureView (satisfies the viewpoint)
+    //   viewpoint   SYSMODMethodology::Viewpoints::ArchitectureViewpoint (frames the concern)
+    //   view        SYSMODMethodology::ViewDefinitions::ArchitectureView (satisfies the viewpoint)
     //   step        CreateProductArchitecture creates the viewed productContextImpl
     //               and refines ISO15288::Processes::SystemArchitectureDefinition. The loop is closed.
 
@@ -45,7 +45,7 @@ package MicroStory_ISO15288Mapping {
 
         // The view for the System Architecture Definition process,
         // and the view of the system it builds on.
-        view productArchitectureView : SYSMODMethodology::ViewDefinitions::ProductArchitectureView {
+        view productArchitectureView : SYSMODMethodology::ViewDefinitions::ArchitectureView {
             expose productContextImpl;
         }
         view brownfieldArchitectureView : SYSMODMethodology::ViewDefinitions::BrownfieldArchitectureView {

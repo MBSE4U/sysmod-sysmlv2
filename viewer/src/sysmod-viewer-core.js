@@ -606,9 +606,9 @@ export const SECTION_VIEWS = {
   'sv-ctx-BFAC': ['BrownfieldArchitectureView'],
   'sv-ctx-SIC': ['SystemIdeaView'],
   'sv-ctx-SC': ['SpecificationSystemView'],
-  'sv-ctx-FUC': ['FunctionalArchitectureView'],
-  'sv-ctx-LAC': ['LogicalArchitectureView'],
-  'sv-ctx-PAC': ['ProductArchitectureView'],
+  'sv-ctx-FUC': ['ArchitectureView'],
+  'sv-ctx-LAC': ['ArchitectureView'],
+  'sv-ctx-PAC': ['ArchitectureView'],
 };
 
 /** A view definition of the SYSMOD library by its name (SYSMODMethodology::ViewDefinitions::<name>, else any library view definition of that name) */

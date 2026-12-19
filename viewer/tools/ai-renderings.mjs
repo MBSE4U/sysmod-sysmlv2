@@ -1,15 +1,19 @@
 // Generates the AI renderings of the example views in advance: for every view with an AI rendering (SYSMODMethodology::AIRendering)
 // that the viewer shows for the example (the views of the MBSE environment and of the project of each example project), it sends
-// the same request as the viewer's "Generate with AI" button to the Anthropic API and writes the result to
+// the same request as the viewer's "Generate with AI" button to an AI provider and writes the result to
 // examples/views/<viewName>.svg (a picture) or examples/views/<viewName>.md (markdown text). Then rebuild the viewer
 // (node tools/build.mjs), which packs the renderings into dist/sysmod-viewer.html.
 //
 // Usage (from the folder viewer/, after node tools/fetch-engine.mjs):
-//   ANTHROPIC_API_KEY=sk-ant-... node tools/ai-renderings.mjs [--model <model>] [--view <viewName>] [--dry-run]
+//   ANTHROPIC_API_KEY=sk-ant-... node tools/ai-renderings.mjs [--provider <id>] [--model <model>] [--base-url <url>] [--view <viewName>] [--dry-run]
 //
-//   --model    the model (default: the viewer's default, core.AI_MODEL)
-//   --view     only this view (repeatable), e.g. --view mbseEnvironmentAIView
-//   --dry-run  print the requests instead of sending them (needs no API key)
+//   --provider  anthropic (default), openai, gemini, mistral, openrouter, ollama, custom (see AI_PROVIDERS in
+//               src/sysmod-viewer-core.js); the key comes from the provider's variable, e.g. OPENAI_API_KEY,
+//               GEMINI_API_KEY, OPENROUTER_API_KEY, or from AI_API_KEY
+//   --model     the model (default: the provider's default)
+//   --base-url  the address of an OpenAI-compatible API, e.g. http://localhost:11434/v1 (with --provider custom or ollama)
+//   --view      only this view (repeatable), e.g. --view mbseEnvironmentAIView
+//   --dry-run   print the requests instead of sending them (needs no key)
 
 import { readFile, writeFile, rm } from "node:fs/promises";
 import { gunzipSync } from "node:zlib";
@@ -24,11 +28,24 @@ const args = process.argv.slice(2);
 const opt = (name) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : null; };
 const only = args.flatMap((a, i) => (a === "--view" ? [args[i + 1]] : []));
 const dryRun = args.includes("--dry-run");
-const model = opt("--model") || core.AI_MODEL;
-const key = process.env.ANTHROPIC_API_KEY || "";
-if (!dryRun && !key) {
-    console.error("Set ANTHROPIC_API_KEY (or use --dry-run to see the requests).");
+const providerId = opt("--provider") || "anthropic";
+const provider = core.AI_PROVIDERS.find((p) => p.id === providerId);
+if (!provider) {
+    console.error(`Unknown provider ${providerId}; one of: ${core.AI_PROVIDERS.map((p) => p.id).join(", ")}`);
     process.exit(2);
+}
+const settings = {
+    model: opt("--model") || provider.model,
+    baseUrl: opt("--base-url") || provider.baseUrl,
+    key: (provider.env && process.env[provider.env]) || process.env.AI_API_KEY || "",
+};
+const model = settings.model;
+if (!dryRun) {
+    const missing = !settings.baseUrl ? "--base-url" : !model ? "--model" : !settings.key && !provider.keyless ? (provider.env || "AI_API_KEY") : "";
+    if (missing) {
+        console.error(`Missing ${missing} for ${provider.label} (or use --dry-run to see the requests).`);
+        process.exit(2);
+    }
 }
 
 // the engine and the example, as in test/smoke.mjs
@@ -65,15 +82,12 @@ if (!jobs.size) {
     process.exit(0);
 }
 
-async function callClaude(request) {
-    const r = await fetch("https://api.anthropic.com/v1/messages", {
-        method: "POST",
-        headers: { "content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01" },
-        body: JSON.stringify({ model, max_tokens: 16000, system: request.system, messages: [{ role: "user", content: request.user }] }),
-    });
+async function callAI(request) {
+    const { url, init } = core.aiHttp(provider, settings, request);
+    const r = await fetch(url, init);
     const body = await r.json().catch(() => null);
-    if (!r.ok) throw new Error(`Anthropic API ${r.status}: ${body?.error?.message || r.statusText}`);
-    return (body?.content || []).filter((c) => c.type === "text").map((c) => c.text).join("");
+    if (!r.ok) throw new Error(core.aiErrorText(provider, r.status, body, r.statusText));
+    return core.aiAnswerText(provider, body);
 }
 
 const today = new Date().toISOString().slice(0, 10);
@@ -84,10 +98,11 @@ for (const [name, { view, subjectId, project }] of jobs) {
         console.log(`\n===== ${name} (${project}) =====\n--- system ---\n${request.system}\n--- user ---\n${request.user}`);
         continue;
     }
-    process.stdout.write(`${name}: generating with ${model} … `);
+    process.stdout.write(`${name}: generating with ${model} (${provider.label}) … `);
     try {
-        const result = core.aiResult(await callClaude(request));
-        const about = `AI rendering of ${view.qualifiedName || name} (render ${view.ai.rendering}) for the example ${project}, generated by viewer/tools/ai-renderings.mjs with ${model} on ${today}.`;
+        const result = core.aiResult(await callAI(request));
+        if (!result.text) throw new Error("the answer was empty");
+        const about = `AI rendering of ${view.qualifiedName || name} (render ${view.ai.rendering}) for the example ${project}, generated by viewer/tools/ai-renderings.mjs with ${model} (${provider.label}) on ${today}.`;
         const text = result.kind === "svg"
             ? result.text.replace(/^<svg[^>]*>/i, (tag) => `${tag}\n  <!-- ${about.replace(/--/g, "–")} -->`) + "\n"
             : `<!-- ${about.replace(/--/g, "–")} -->\n\n${result.text}\n`;

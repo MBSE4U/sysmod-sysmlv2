@@ -821,9 +821,76 @@ export function outlineOf(M, el, depth = 3, budget = 5000) {
   return [head(el) + (el.qualifiedName ? `  (${el.qualifiedName})` : ''), ...walk(el, '', 0, new Set([el['@id']]))].join('\n');
 }
 
-/** The default model for AI renderings, and the limit of the model content in a request (characters) */
-export const AI_MODEL = 'claude-sonnet-5-5';
+/** The limit of the model content in a request for an AI rendering (characters) */
 const AI_CONTENT_LIMIT = 30000;
+
+/**
+ * The AI providers for AI renderings. protocol 'anthropic' is Anthropic's Messages API; protocol 'openai' is the
+ * OpenAI-style Chat Completions API that many providers and local servers offer. baseUrl: the address the paths
+ * (/messages, /chat/completions, /models) are appended to. model: a default; the model list of the provider (/models)
+ * shows what an account can use. env: the environment variable of the key for tools/ai-renderings.mjs; keyless: no key
+ * (local servers). keys: where to get a key. tokens: the name of the output limit in the request.
+ */
+export const AI_PROVIDERS = [
+  { id: 'anthropic', label: 'Anthropic (Claude)', protocol: 'anthropic', baseUrl: 'https://api.anthropic.com/v1', model: 'claude-sonnet-5-5', env: 'ANTHROPIC_API_KEY', keys: 'https://platform.claude.com/settings/keys' },
+  { id: 'openai', label: 'OpenAI', protocol: 'openai', baseUrl: 'https://api.openai.com/v1', model: 'gpt-6.2-sol', env: 'OPENAI_API_KEY', keys: 'https://platform.openai.com/api-keys', tokens: 'max_completion_tokens' },
+  { id: 'gemini', label: 'Google Gemini', protocol: 'openai', baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-3.5-flash', env: 'GEMINI_API_KEY', keys: 'https://aistudio.google.com/apikey' },
+  { id: 'mistral', label: 'Mistral', protocol: 'openai', baseUrl: 'https://api.mistral.ai/v1', model: 'mistral-large-latest', env: 'MISTRAL_API_KEY', keys: 'https://console.mistral.ai/api-keys' },
+  { id: 'openrouter', label: 'OpenRouter (many models, one key)', protocol: 'openai', baseUrl: 'https://openrouter.ai/api/v1', model: '~anthropic/claude-sonnet-latest', env: 'OPENROUTER_API_KEY', keys: 'https://openrouter.ai/settings/keys' },
+  { id: 'ollama', label: 'Local: Ollama', protocol: 'openai', baseUrl: 'http://localhost:11434/v1', model: '', env: '', keyless: true },
+  { id: 'custom', label: 'Custom (OpenAI-compatible address)', protocol: 'openai', baseUrl: '', model: '', env: 'AI_API_KEY' },
+];
+export const aiProvider = (id) => AI_PROVIDERS.find((p) => p.id === id) || AI_PROVIDERS[0];
+
+const trimUrl = (u) => String(u || '').trim().replace(/\/+$/, '');
+
+/**
+ * The HTTP request of an AI rendering for a provider: { url, init } for fetch. settings: { key, model, baseUrl } (baseUrl
+ * overrides the provider's). browser: the page calls the provider directly (Anthropic then needs its CORS header).
+ */
+export function aiHttp(provider, settings, request, { browser = false, maxTokens = 16000 } = {}) {
+  const base = trimUrl(settings.baseUrl || provider.baseUrl);
+  if (!base) throw new Error('The address of the AI provider is missing.');
+  const model = (settings.model || provider.model || '').trim();
+  if (!model) throw new Error('The model is missing.');
+  if (provider.protocol === 'anthropic') {
+    const headers = { 'content-type': 'application/json', 'x-api-key': settings.key || '', 'anthropic-version': '2023-06-01' };
+    if (browser) headers['anthropic-dangerous-direct-browser-access'] = 'true';
+    return { url: base + '/messages', init: { method: 'POST', headers, body: JSON.stringify({ model, max_tokens: maxTokens, system: request.system, messages: [{ role: 'user', content: request.user }] }) } };
+  }
+  const headers = { 'content-type': 'application/json' };
+  if (settings.key) headers.authorization = 'Bearer ' + settings.key;
+  if (provider.id === 'openrouter' && browser && globalThis.location?.origin?.startsWith('http')) { headers['HTTP-Referer'] = globalThis.location.origin; headers['X-Title'] = 'SYSMOD viewer'; }
+  return { url: base + '/chat/completions', init: { method: 'POST', headers, body: JSON.stringify({ model, [provider.tokens || 'max_tokens']: maxTokens, messages: [{ role: 'system', content: request.system }, { role: 'user', content: request.user }] }) } };
+}
+
+/** The text of an AI answer (the JSON body of the response), for both protocols */
+export function aiAnswerText(provider, body) {
+  if (provider.protocol === 'anthropic') return (body?.content || []).filter((c) => c.type === 'text').map((c) => c.text).join('');
+  const c = body?.choices?.[0]?.message?.content;
+  return Array.isArray(c) ? c.map((x) => x.text || '').join('') : String(c ?? '');
+}
+
+/** The error message of a failed AI call (status and body of the response) */
+export function aiErrorText(provider, status, body, statusText = '') {
+  const msg = body?.error?.message || body?.message || (typeof body?.error === 'string' ? body.error : '') || statusText || 'no details';
+  if (status === 401 || status === 403) return `The API key was not accepted by ${provider.label}: ${msg}`;
+  if (status === 404) return `${provider.label} answered 404: ${msg} (is the model name right?)`;
+  return `${provider.label} answered ${status}: ${msg}`;
+}
+
+/** The HTTP request for the models of a provider (GET /models), and the model names in its answer */
+export function aiModelsHttp(provider, settings, { browser = false } = {}) {
+  const base = trimUrl(settings.baseUrl || provider.baseUrl);
+  const headers = {};
+  if (provider.protocol === 'anthropic') {
+    Object.assign(headers, { 'x-api-key': settings.key || '', 'anthropic-version': '2023-06-01' });
+    if (browser) headers['anthropic-dangerous-direct-browser-access'] = 'true';
+  } else if (settings.key) headers.authorization = 'Bearer ' + settings.key;
+  return { url: base + '/models', init: { method: 'GET', headers } };
+}
+export const aiModelNames = (body) => (Array.isArray(body?.data) ? body.data : Array.isArray(body?.models) ? body.models : [])
+  .map((m) => String(m.id || m.name || '').replace(/^models\//, '')).filter(Boolean).sort();
 
 /**
  * The request for the AI rendering of a view (see aiRenderingOf) shown for an element of the model (the environment or the

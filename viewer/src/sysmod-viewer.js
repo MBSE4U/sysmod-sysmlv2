@@ -459,36 +459,44 @@ let renderingOf = () => null;
 
 /** The model and core module for the AI renderings of the shown project (set by render) */
 let aiModel = null, aiCore = null;
-const AI_KEY = 'sysmod-viewer.anthropic-key', AI_CACHE = 'sysmod-viewer.ai.', AI_MODEL_KEY = 'sysmod-viewer.ai-model';
-/** The API key: in memory for this page; in the browser's local storage only if the visitor chose "Remember" */
-let aiKey = '';
+
+/**
+ * The AI settings of the visitor: the provider, and per provider the model, the address (custom and local servers) and the
+ * key. Keys stay in this page (aiKeys) unless the visitor chooses to remember them in the browser's local storage.
+ */
+const AI_CACHE = 'sysmod-viewer.ai.', AI_SET = 'sysmod-viewer.ai-';
+const aiKeys = {};
 const store = {
   get(k) { try { return localStorage.getItem(k) || ''; } catch { return ''; } },
   set(k, v) { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); return true; } catch { return false; } },
 };
-const apiKey = () => aiKey || store.get(AI_KEY);
-const aiModelName = () => store.get(AI_MODEL_KEY) || aiCore?.AI_MODEL || 'claude-sonnet-5-5';
+// a key remembered by an earlier version of the viewer (Anthropic only)
+if (store.get('sysmod-viewer.anthropic-key') && !store.get(AI_SET + 'key.anthropic')) { store.set(AI_SET + 'key.anthropic', store.get('sysmod-viewer.anthropic-key')); store.set('sysmod-viewer.anthropic-key', ''); }
+const aiSettings = (id = store.get(AI_SET + 'provider') || 'anthropic') => {
+  const provider = aiCore.aiProvider(id);
+  return {
+    provider,
+    key: aiKeys[provider.id] || store.get(AI_SET + 'key.' + provider.id),
+    model: store.get(AI_SET + 'model.' + provider.id) || provider.model,
+    baseUrl: store.get(AI_SET + 'url.' + provider.id) || provider.baseUrl,
+  };
+};
 
-/** Calls the Anthropic Messages API from the browser (CORS: anthropic-dangerous-direct-browser-access) */
-async function callClaude(key, model, { system, user }) {
+/** A call of the AI provider from the browser; the JSON answer or a readable error */
+async function aiFetch(provider, { url, init }) {
   let r;
   try {
-    r = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
-      body: JSON.stringify({ model, max_tokens: 16000, system, messages: [{ role: 'user', content: user }] }),
-    });
+    r = await fetch(url, init);
   } catch {
-    throw new Error('The Anthropic API is not reachable from this page (network, firewall or browser extension).');
+    throw new Error(provider.keyless
+      ? `${provider.label} is not reachable at ${url.replace(/\/(chat\/completions|messages|models)$/, '')}. Is it running, and does it accept calls from web pages? For Ollama, start it with the environment variable OLLAMA_ORIGINS=* (or the address of this page).`
+      : `${provider.label} is not reachable from this page: the network or a browser extension blocks it, the address is wrong, or the provider does not accept calls from web pages. Try another provider, e.g. OpenRouter, or tools/ai-renderings.mjs.`);
   }
   const body = await r.json().catch(() => null);
-  if (!r.ok) {
-    const msg = body?.error?.message || r.statusText;
-    if (r.status === 401) throw new Error('The API key was not accepted: ' + msg);
-    throw new Error(`The Anthropic API answered ${r.status}: ${msg}`);
-  }
-  return (body?.content || []).filter((c) => c.type === 'text').map((c) => c.text).join('');
+  if (!r.ok) throw Object.assign(new Error(aiCore.aiErrorText(provider, r.status, body, r.statusText)), { status: r.status });
+  return body;
 }
+const callAI = async (st, request) => aiCore.aiAnswerText(st.provider, await aiFetch(st.provider, aiCore.aiHttp(st.provider, st, request, { browser: true })));
 
 /** A data: URL of an SVG text. An SVG shown as <img> runs no scripts and loads nothing. */
 function svgDataUrl(svg) {
@@ -564,66 +572,123 @@ function aiOutput(result, note) {
 }
 
 /**
- * The AI part of a view card with an AI rendering: the prompt, a button that generates the rendering with the visitor's API
- * key, and what was generated before for the same request (cache in the browser). Before the first call, a short form asks
- * for the key and says what is sent where.
+ * The AI part of a view card with an AI rendering: the prompt, a button that generates the rendering with the visitor's AI
+ * provider and key, and what was generated before for the same request (kept in the browser). The settings (provider,
+ * model, address, key) open before the first call and with the link "AI settings"; they say what is sent where.
  */
 function aiPanel(view, subjectId, card) {
   const panel = h('div', { class: 'sv-ai' });
   const out = h('div', { class: 'sv-ai-result' });
   const status = h('p', { class: 'ui text-muted sv-ai-status m-0', 'aria-live': 'polite' });
   const btn = h('button', { type: 'button', class: 'btn btn-ghost sv-ai-btn' }, 'Generate with AI');
-  const keyIn = h('input', { type: 'password', class: 'sv-ai-key', placeholder: 'sk-ant-…', autocomplete: 'off', 'aria-label': 'Anthropic API key' });
+  const settingsLink = h('button', { type: 'button', class: 'sv-ai-link ui' }, 'AI settings');
+
+  // the settings form
+  const providerSel = h('select', { class: 'sv-filter-select sv-ai-provider', 'aria-label': 'AI provider' }, aiCore.AI_PROVIDERS.map((p) => h('option', { value: p.id }, p.label)));
+  const urlIn = h('input', { type: 'url', class: 'sv-ai-model notation', 'aria-label': 'Address', spellcheck: 'false', placeholder: 'https://…/v1' });
+  const keyIn = h('input', { type: 'password', class: 'sv-ai-key', autocomplete: 'off', 'aria-label': 'API key' });
+  const modelIn = h('input', { type: 'text', class: 'sv-ai-model notation', 'aria-label': 'Model', spellcheck: 'false' });
+  const modelList = h('datalist', { id: 'sv-ai-models-' + Math.random().toString(36).slice(2) });
+  modelIn.setAttribute('list', modelList.id);
+  const loadModels = h('button', { type: 'button', class: 'sv-ai-link ui' }, 'Load the models');
   const remember = h('input', { type: 'checkbox' });
-  const modelIn = h('input', { type: 'text', class: 'sv-ai-model notation', value: aiModelName(), 'aria-label': 'Model', spellcheck: 'false' });
+  const keyLink = h('a', { target: '_blank', rel: 'noopener noreferrer' }, 'Get a key');
+  const keyRow = h('label', {}, 'API key ', keyIn, keyLink);
+  const urlRow = h('label', {}, 'Address ', urlIn);
+  const rememberRow = h('label', { class: 'sv-ai-check' }, remember, ' Remember the key in this browser');
+  const forget = h('button', { type: 'button', class: 'sv-ai-link ui' }, 'Forget the key');
+  const who = (aiModel && aiCore.nameOf(aiModel.get(subjectId))) || 'the element';
   const form = h('div', { class: 'sv-ai-form ui', hidden: true },
-    h('p', { class: 'm-0' }, 'The AI rendering runs with your own Anthropic API key. The prompt of the view and an outline of ',
-      h('strong', {}, (aiModel && aiCore.nameOf(aiModel.get(subjectId))) || 'the element'),
-      ' are sent from your browser to Anthropic; the costs go to your API account. The key stays in this page unless you choose to remember it in this browser.'),
-    h('label', {}, 'API key ', keyIn),
-    h('label', { class: 'sv-ai-check' }, remember, ' Remember in this browser'),
-    h('label', {}, 'Model ', modelIn));
-  const forget = h('button', { type: 'button', class: 'sv-ai-link ui', hidden: !apiKey() }, 'Forget the API key');
-  forget.addEventListener('click', () => { aiKey = ''; store.set(AI_KEY, ''); forget.hidden = true; status.textContent = 'The API key is forgotten.'; });
+    h('p', { class: 'm-0' }, 'The AI rendering runs with your own AI provider. The prompt of the view and an outline of ', h('strong', {}, who),
+      ' are sent from your browser to the provider; the costs go to your account there. Keys stay in this page unless you choose to remember them in this browser.'),
+    h('label', {}, 'Provider ', providerSel), urlRow, keyRow, rememberRow,
+    h('label', {}, 'Model ', modelIn, modelList, loadModels), h('div', {}, forget));
+
+  const fill = (id) => {
+    const st = aiSettings(id);
+    providerSel.value = st.provider.id;
+    urlIn.value = st.baseUrl;
+    urlRow.hidden = !['custom', 'ollama'].includes(st.provider.id) && st.baseUrl === st.provider.baseUrl;
+    keyIn.value = st.key;
+    keyIn.placeholder = st.provider.keyless ? '' : 'the key of your ' + st.provider.label.replace(/ \(.*$/, '') + ' account';
+    keyRow.hidden = rememberRow.hidden = !!st.provider.keyless;
+    keyLink.hidden = !st.provider.keys;
+    if (st.provider.keys) keyLink.href = st.provider.keys;
+    remember.checked = !!store.get(AI_SET + 'key.' + st.provider.id);
+    modelIn.value = st.model;
+    modelIn.placeholder = st.provider.keyless ? 'e.g. a model you pulled' : '';
+    modelList.replaceChildren();
+    forget.hidden = !st.key;
+  };
+  providerSel.addEventListener('change', () => fill(providerSel.value));
+  /** the settings of the form, kept for the next calls (the key in the page, and in the browser if chosen) */
+  const take = () => {
+    const provider = aiCore.aiProvider(providerSel.value);
+    const st = { provider, key: provider.keyless ? '' : keyIn.value.trim(), model: modelIn.value.trim(), baseUrl: urlIn.value.trim() || provider.baseUrl };
+    store.set(AI_SET + 'provider', provider.id);
+    store.set(AI_SET + 'model.' + provider.id, st.model !== provider.model ? st.model : '');
+    store.set(AI_SET + 'url.' + provider.id, st.baseUrl !== provider.baseUrl ? st.baseUrl : '');
+    aiKeys[provider.id] = st.key;
+    store.set(AI_SET + 'key.' + provider.id, remember.checked ? st.key : '');
+    return st;
+  };
+  forget.addEventListener('click', () => {
+    const id = providerSel.value;
+    delete aiKeys[id];
+    store.set(AI_SET + 'key.' + id, '');
+    keyIn.value = '';
+    forget.hidden = true;
+    status.textContent = 'The key is forgotten.';
+  });
+  loadModels.addEventListener('click', async () => {
+    const st = take();
+    status.textContent = `Loading the models of ${st.provider.label} …`;
+    try {
+      const names = aiCore.aiModelNames(await aiFetch(st.provider, aiCore.aiModelsHttp(st.provider, st, { browser: true })));
+      modelList.replaceChildren(...names.map((n) => h('option', { value: n })));
+      status.textContent = names.length ? `${names.length} models: choose one in the field Model.` : 'The provider listed no models.';
+      if (names.length) modelIn.focus();
+    } catch (e) { status.textContent = e.message; }
+  });
+  settingsLink.addEventListener('click', () => { if (form.hidden) fill(); form.hidden = !form.hidden; });
+
   panel.append(h('p', { class: 'ui m-0' }, h('span', { class: 'font-semibold' }, 'AI rendering '), h('span', { class: 'notation text-muted' }, view.ai.rendering)),
     h('details', { class: 'sv-ai-prompt ui' }, h('summary', {}, 'Prompt'), h('p', { class: 'm-0' }, view.ai.prompt)),
-    out, form, h('div', { class: 'sv-ai-actions' }, btn, forget), status);
+    out, form, h('div', { class: 'sv-ai-actions' }, btn, settingsLink), status);
 
   let req = null;
   const request = () => (req ||= aiCore.aiRequest(aiModel, view, subjectId));
   const cached = () => { try { return JSON.parse(store.get(AI_CACHE + request().key) || 'null'); } catch { return null; } };
   const show = (c) => {
-    out.replaceChildren(aiOutput(c.result, `Generated with ${c.model} on ${new Date(c.at).toLocaleString()} in this browser.`));
+    out.replaceChildren(aiOutput(c.result, `Generated with ${c.model}${c.provider ? ' (' + c.provider + ')' : ''} on ${new Date(c.at).toLocaleString()} in this browser.`));
     btn.textContent = 'Generate again';
   };
   card.addEventListener('toggle', () => { if (card.open && aiModel && !out.childNodes.length) { const c = cached(); if (c) show(c); } });
 
   btn.addEventListener('click', async () => {
     if (!aiModel) return;
-    let key = apiKey();
-    if (!key) {
-      if (form.hidden) { form.hidden = false; keyIn.focus(); status.textContent = 'Enter your API key, then click Generate with AI.'; return; }
-      key = keyIn.value.trim();
-      if (!key) { keyIn.focus(); return; }
+    let st = form.hidden ? aiSettings() : take();
+    // before the first call: the settings, with what is sent where
+    if (form.hidden && ((!st.key && !st.provider.keyless) || !st.model || !st.baseUrl)) {
+      fill();
+      form.hidden = false;
+      (st.provider.keyless ? modelIn : keyIn).focus();
+      status.textContent = 'Choose your AI provider and enter your key, then click Generate with AI.';
+      return;
     }
-    const model = modelIn.value.trim() || aiModelName();
+    if (!st.key && !st.provider.keyless) { keyIn.focus(); status.textContent = 'The API key is missing.'; return; }
     btn.disabled = true;
-    status.textContent = `Generating with ${model} … this can take a minute.`;
+    status.textContent = `Generating with ${st.model} (${st.provider.label}) … this can take a minute.`;
     try {
-      const text = await callClaude(key, model, request());
-      const entry = { result: aiCore.aiResult(text), model, at: Date.now() };
-      // the key worked: keep it for this page, and in the browser if the visitor chose so
-      aiKey = key;
-      if (remember.checked) store.set(AI_KEY, key);
-      if (model !== aiModelName()) store.set(AI_MODEL_KEY, model);
-      forget.hidden = false;
+      const entry = { result: aiCore.aiResult(await callAI(st, request())), model: st.model, provider: st.provider.label, at: Date.now() };
+      if (!entry.result.text) throw new Error('The answer was empty.');
       form.hidden = true;
       store.set(AI_CACHE + request().key, JSON.stringify(entry));
       show(entry);
       status.textContent = '';
     } catch (e) {
       status.textContent = e.message;
-      if (/not accepted/.test(e.message)) { aiKey = ''; store.set(AI_KEY, ''); form.hidden = false; }
+      if (e.status === 401 || e.status === 403) { delete aiKeys[st.provider.id]; store.set(AI_SET + 'key.' + st.provider.id, ''); fill(st.provider.id); keyIn.value = ''; form.hidden = false; }
     } finally {
       btn.disabled = false;
     }

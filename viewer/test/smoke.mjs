@@ -89,6 +89,15 @@ for (const mode of ["passthrough", "closure"]) {
         same(core.aiRequest(M, envAI, env.id).key, req.key, "same request, same cache key");
         same(core.aiResult("Here:\n<svg viewBox='0 0 1 1'><rect/></svg>\nDone").kind, "svg", "SVG answer");
         same(core.aiResult("```markdown\n# Project X\n```").text, "# Project X", "markdown answer without fences");
+        const anth = core.aiHttp(core.aiProvider("anthropic"), { key: "k" }, req, { browser: true });
+        assert(anth.url === "https://api.anthropic.com/v1/messages" && anth.init.headers["anthropic-dangerous-direct-browser-access"] === "true", "Anthropic request");
+        const oai = core.aiHttp(core.aiProvider("openai"), { key: "k", model: "m" }, req);
+        const ob = JSON.parse(oai.init.body);
+        assert(oai.url === "https://api.openai.com/v1/chat/completions" && oai.init.headers.authorization === "Bearer k" && ob.messages[0].role === "system" && ob.max_completion_tokens, "OpenAI-style request");
+        const local = core.aiHttp(core.aiProvider("ollama"), { model: "llama", baseUrl: "http://localhost:11434/v1/" }, req);
+        assert(local.url === "http://localhost:11434/v1/chat/completions" && !local.init.headers.authorization, "local server without key");
+        same(core.aiAnswerText(core.aiProvider("gemini"), { choices: [{ message: { content: "# A" } }] }), "# A", "OpenAI-style answer");
+        same(core.aiModelNames({ data: [{ id: "models/b" }, { id: "a" }] }), ["a", "b"], "model list");
     });
 }
 

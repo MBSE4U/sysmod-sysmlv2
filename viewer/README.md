@@ -50,14 +50,22 @@ Then open <http://localhost:8000/viewer/>. The example reads the `.sysml` files 
 
 A view whose rendering is an `AIRendering` (e.g. `mbseEnvironmentAIView` with `asEnvironmentMap`, `projectAIView` with `asProjectFacts`) has the tag **AI** and, when opened, the part *AI rendering*: its `create_prompt` and the button **Generate with AI**.
 
-- **With your own Anthropic API key.** The first click asks for the key. The browser sends the prompt of the view, the view's documentation and what it exposes, and an outline of the element it is shown for (the environment or the project: features, values, documentation, connections) directly to the Anthropic API. The answer is shown as text (markdown) or as picture (SVG, shown as image, so it runs no scripts). The key stays in the page unless you tick *Remember in this browser*; *Forget the API key* removes it. Results are kept in the browser for the same request, so opening the view again costs nothing. This works for your own models too, from files or from a server.
+- **With your own AI provider.** The first click opens the AI settings: the provider, the model (*Load the models* lists those of your account), the key and, for local or custom servers, the address. Ready-made providers: Anthropic, OpenAI, Google Gemini, Mistral, OpenRouter (many models with one key), a local Ollama, and *Custom* for any address with the OpenAI-style Chat Completions API (e.g. a company AI gateway or LM Studio). The browser sends the prompt of the view, the view's documentation and what it exposes, and an outline of the element it is shown for (the environment or the project: features, values, documentation, connections) directly to the provider. The answer is shown as text (markdown) or as picture (SVG, shown as image, so it runs no scripts). Keys stay in the page unless you tick *Remember the key in this browser*; *Forget the key* removes it. Results are kept in the browser for the same request. This works for your own models too, from files or from a server.
+  - The provider must accept calls from web pages. If one does not, the viewer says so; use another provider (e.g. OpenRouter) or the script below.
+  - A local Ollama accepts calls from web pages only when started with `OLLAMA_ORIGINS=*` (or the address of the page).
+  - Text works with most models; good SVG pictures need a strong model.
 - **Generated in advance for the example.** `tools/ai-renderings.mjs` sends the same requests for the AI views of the example and writes the results to `examples/views/`, which the build packs into the single file:
 
 ```sh
 cd viewer
-ANTHROPIC_API_KEY=sk-ant-... node tools/ai-renderings.mjs     # --view <name>, --model <model>, --dry-run shows the requests
+ANTHROPIC_API_KEY=sk-ant-... node tools/ai-renderings.mjs                       # Anthropic, the default
+OPENAI_API_KEY=... node tools/ai-renderings.mjs --provider openai --model <model>
+node tools/ai-renderings.mjs --provider ollama --model <model>                    # local, no key
+AI_API_KEY=... node tools/ai-renderings.mjs --provider custom --base-url https://<gateway>/v1 --model <model>
 node tools/build.mjs
 ```
+
+Further options: `--view <name>` for one view, `--dry-run` to see the requests without sending them.
 
 ## Build and test
 

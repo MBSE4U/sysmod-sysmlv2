@@ -1211,7 +1211,12 @@ export const DEFAULT_RULES = [
 export function readRules(M) {
   const pkg = M.byQName('SYSMOD::Rules');
   if (!pkg) return null;
-  const literal = (u) => { const l = M.get((u.ownedMember || [])[0]); return l && 'value' in l ? l.value : undefined; };
+  // a literal ("title", true) or an enumeration value (RuleSeverity::warning, an expression that refers to the enumeration usage)
+  const literal = (u) => {
+    const l = M.get((u.ownedMember || [])[0]);
+    if (!l) return undefined;
+    return 'value' in l ? l.value : M.all(l.member).find((x) => x['@type'] === 'EnumerationUsage')?.name;
+  };
   const out = [];
   for (const d of M.all(pkg.ownedMember)) {
     const id = d.shortName || d.declaredShortName;

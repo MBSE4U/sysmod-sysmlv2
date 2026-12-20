@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Checker: new switch "SYSMOD checks". If on, the checker also applies the SYSMOD completeness rules (SYSMOD-001 …, `checksOf` in `viewer/src/sysmod-viewer-core.js`) to the SYSMOD project of the model. Runs on *Check model* (a few seconds), not while typing.
+
+## Unreleased
+
 - New folder `checker/`: the SYSMOD Checker, the same SysML v2 checker as on mbse4u.com/tools/sysml-check/. `checker/dist/sysmod-checker.html` is a self-contained build (checker, SysML v2 engine, SYSMOD library) that runs from disk; `checker/index.html` runs from the repository with a static web server. `checker/src/` is the single source of the checker scripts; mbse4u.com takes them over with its SYSMOD sync. The checker now also adds the library for a model that refers only to the package `ISO15288`. See `checker/README.md`.
 - Viewer and checker share the bundler of their single-file builds (`viewer/tools/bundle.mjs`).
 - `SetupProject` has the nested step `setupMBSEInfrastructure` (sets up the MBSE environment of the project: tools, repositories, initial configurations). It has `@StepStatus`, refines `ISO15288::Processes::InfrastructureManagement` (`#refinement`), and is listed in the docs of `SetupProject`, `SYSMODDefaultProcess`, the Methods package, and the verb-scale note. SYSMOD4AI lists it in the process instructions, the step guidance, and the validation checks. The Delivery Drone example records its status (done), and `sysmodMapStatus.json`, `SYSMODViews.md`, and the editor and viewer builds are regenerated.

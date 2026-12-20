@@ -20,7 +20,7 @@
   </header>
 
   <sysml-check url-params example="valid" height="min(36rem, 65vh)"
-    engine-src="src/sysml-engine.js" engine-base="../viewer/vendor/engine/" sysmod-library="library.json"
+    engine-src="src/sysml-engine.js" engine-base="../viewer/vendor/engine/" sysmod-library="library.json" sysmod-checks="../viewer/src/sysmod-viewer-core.js"
     share-base="https://mbse4u.com/tools/sysml-check/"
     learn-href="https://mbse4u.com/books/sysml-v2-book/" learn-label="Why? The concepts behind the findings, in The SysML v2 Book"></sysml-check>
   <noscript><p>The SYSMOD Checker needs JavaScript.</p></noscript>
@@ -46,6 +46,7 @@
       <li><strong>SYSMOD library.</strong> If your model refers to a SYSMOD package (for example <code>private import SYSMOD::*;</code>) that it does not contain, the
         checker adds that package from the library. Packages you bring along, such as your own adapted <code>SYSMOD.sysml</code>, are used as they are. Switch off
         <em>Add missing SYSMOD packages</em> to check your text alone.</li>
+      <li><strong>SYSMOD checks.</strong> Switch them on to also check the SYSMOD project of your model with the SYSMOD completeness rules (problem statement, project owner, stakeholders, system idea, specification, solution architectures, verification), the same rules as in the <a href="../viewer/">SYSMOD viewer</a>. A rule that fails is a warning at the project.</li>
       <li><strong>Several files</strong> stay separate files, one tab each, and are checked together, so references across the files resolve.</li>
       <li><strong>Copy link</strong> puts the model into the address after the <code>#</code> and opens it in the checker on mbse4u.com. That part of the address is not
         sent to any server, but whoever gets the link can read the model.</li>

@@ -51,3 +51,7 @@ The two scripts in `src/` are the single source. The SYSMOD sync of the website 
 ## Licenses
 
 The checker is under the Apache License 2.0 of this repository. The SysML v2 engine is [sysml-toolkit](https://github.com/Open-MBEE/sysml-toolkit) by Open-MBEE (Apache License 2.0), with the SysML v2 standard library (Eclipse Public License 2.0); their license texts and notices come with the engine (`viewer/vendor/engine/`, and in `dist/sysmod-checker.html`).
+
+## SYSMOD checks
+
+The switch **SYSMOD checks** (attribute `sysmod-checks`, URL of `viewer/src/sysmod-viewer-core.js`; `?sysmod-checks=on`) adds the SYSMOD completeness rules to a check. The rules exist once, in `viewer/src/sysmod-viewer-core.js` (`checksOf`), and are shared with the SYSMOD viewer; change them there. The checker exports the model (`api.elements`, about 4 s), so these checks run on *Check model* and not while typing. A failed rule is a warning at the project's declaration; the engine cannot evaluate SysML constraints yet, so the rules cannot live as constraints in SYSMOD.sysml.

@@ -14,8 +14,11 @@
                packages, e.g. private import SYSMOD::*, is checked together with the library files of role "library"
                (relative to the manifest, or to its optional "dir"),
                but only with those whose packages the model does not declare itself, the same rule as in the SYSMOD viewer;
-               a switch "SYSMOD library" turns this off, with url-params also ?sysmod-library=off).
-   Single file: window.sysmlCheckEmbedded = {adapter, kernel, files:{<name>: data URL}, library:{version, files:[{name,text}]}}
+               a switch "SYSMOD library" turns this off, with url-params also ?sysmod-library=off),
+               sysmod-checks (URL of sysmod-viewer-core.js: shows the switch "SYSMOD checks"; if it is on, the SYSMOD project of the model is
+               also checked with the completeness rules SYSMOD-001 …, the same as in the SYSMOD viewer; findings are warnings at the project;
+               with url-params also ?sysmod-checks=on).
+   Single file: window.sysmlCheckEmbedded = {adapter, kernel, core, files:{<name>: data URL}, library:{version, files:[{name,text}]}}
                provides everything in the page, nothing is loaded (checker/tools/build.mjs).
    Events: sysml-checked {source, response}, sysml-files-opened {names}. */
 (function(){
@@ -358,6 +361,7 @@ const TEMPLATE=`<style>${CSS}</style>
     </div>
     <div class="group">
       <label class="toggle" id="libtoggle" hidden title="Packages of the SYSMOD library that your model refers to but does not declare itself are added from the library. Your own packages are used as they are."><input type="checkbox" id="uselib" checked> Add missing SYSMOD packages</label>
+      <label class="toggle" id="chktoggle" hidden title="Also check the SYSMOD project of your model with the SYSMOD completeness rules: problem statement, project owner, stakeholders, system idea, specification, architectures, verification."><input type="checkbox" id="usechk"> SYSMOD checks</label>
       <label class="toggle"><input type="checkbox" id="live" checked> Check while typing</label>
     </div>
   </div>
@@ -470,6 +474,7 @@ class SysmlCheck extends HTMLElement{
     if(this.hasAttribute("no-live")) q("live").checked=false;
     if(this.getAttribute("language")==="kerml") q("lang").value="kerml";
     if(this.hasAttribute("sysmod-library")) q("libtoggle").hidden=false;
+    if(this.hasAttribute("sysmod-checks")) q("chktoggle").hidden=false;
     const sel=q("example");
     for(const [k,e] of Object.entries(EXAMPLES)){const o=document.createElement("option");o.value=k;o.textContent=e.label;sel.appendChild(o);}
 
@@ -481,6 +486,7 @@ class SysmlCheck extends HTMLElement{
       if(p.has("compact") && p.get("compact")!=="0" && p.get("compact")!=="false") this.setAttribute("compact","");
       if(p.get("language")==="kerml") q("lang").value="kerml";
       if(/^(off|0|false|no)$/i.test(p.get("sysmod-library")||"")) q("uselib").checked=false;
+      if(/^(on|1|true|yes)$/i.test(p.get("sysmod-checks")||"")) q("usechk").checked=true;
       if(src==null){ try{ const h=await decodeHash(location.hash); if(h!=null){src=h;fromUrl=true;} }catch(e){ this._hashError=String(e&&e.message||e); } }
       if(src==null && EXAMPLES[p.get("example")]) src=EXAMPLES[p.get("example")].src;
     }
@@ -493,9 +499,10 @@ class SysmlCheck extends HTMLElement{
     ta.addEventListener("input",()=>{
       if(this._files) this._files[this._active].text=ta.value;
       this._render(ta.value,null);
-      if(this._last) q("summary").innerHTML='<span class="stale">Edited since the last check.</span>';
+      if(this._last) q("summary").innerHTML='<span class="stale">Edited since the last check.'+(this._chkOn()&&q("live").checked?' With SYSMOD checks on, press Check model (Ctrl+Enter) to check again.':'')+'</span>';
       q("share").classList.remove("on");
-      if(q("live").checked && this._api){clearTimeout(this._timer);this._timer=setTimeout(()=>this.check(),600);}
+      /* the SYSMOD checks export the whole model (a few seconds): with them on, only "Check model" runs them */
+      if(q("live").checked && this._api && !this._chkOn()){clearTimeout(this._timer);this._timer=setTimeout(()=>this.check(),600);}
     });
     ta.addEventListener("keydown",e=>{
       if(e.key==="Escape"){this._escapeTab=true;return;}
@@ -509,6 +516,7 @@ class SysmlCheck extends HTMLElement{
     q("load").addEventListener("click",()=>this._start());
     q("lang").addEventListener("change",()=>{if(ta.value.trim()) this.check();});
     q("uselib").addEventListener("change",()=>{if(this._api && ta.value.trim()) this.check();});
+    q("usechk").addEventListener("change",()=>{if(this._api && ta.value.trim()) this.check();});
     q("copy").addEventListener("click",()=>this._copyLink());
     q("files").addEventListener("click",()=>q("fileinput").click());
     q("fileinput").addEventListener("change",()=>{ const f=q("fileinput"); this._openFiles(f.files); f.value=""; });
@@ -685,6 +693,33 @@ class SysmlCheck extends HTMLElement{
     const missing=names.filter(n=>!declared.has(n) && new RegExp("(?:^|[^\\w'])"+reEsc(n)+"\\s*::").test(code));
     return missing.length?{own:names.filter(n=>declared.has(n))}:null;
   }
+  /* SYSMOD checks (attribute sysmod-checks = sysmod-viewer-core.js): the completeness rules SYSMOD-001 … of the SYSMOD viewer, for the
+     SYSMOD project of the model. The rules live in sysmod-viewer-core.js (checksOf), not here. A failed rule is a warning at the project. */
+  _chkOn(){ return this.hasAttribute("sysmod-checks") && this._q("usechk").checked && this._q("lang").value==="sysml" && !!this._api && !!this._api.elements; }
+  _sysmodCore(){
+    if(this._corePromise) return this._corePromise;
+    return this._corePromise=EMBEDDED?Promise.resolve(EMBEDDED.core):import(new URL(this.getAttribute("sysmod-checks"),location.href).href);
+  }
+  /* units: everything handed to the engine (the library units start with LIB_UNIT); own: the names of the model's units.
+     Returns {diags, projects:[{name,passed,total}]}; only projects declared in the model's own units are checked. */
+  _sysmodFindings(units,own){
+    const core=this._core, M=core.createModel(this._api.elements(units)), found=[], diags=[], projects=[];
+    for(const p of core.findProjects(M)){
+      const re=new RegExp("(?<![\\w'])'?"+reEsc(p.name)+"'?(?![\\w'])");
+      let at=null;
+      for(const u of units){ if(!own.includes(u.name)) continue; const ls=u.text.split("\n");
+        for(let i=0;i<ls.length&&!at;i++){ const m=re.exec(ls[i]); if(m) at={unit:u.name,line:i+1,from:m.index+1,to:m.index+m[0].length+1}; } if(at) break; }
+      if(at) found.push({p,at});
+    }
+    for(const {p,at} of found){
+      const checks=core.readProject(M,p.id).checks, failed=checks.filter(c=>c.status!=="passed");
+      projects.push({name:p.name,passed:checks.length-failed.length,total:checks.length});
+      for(const c of failed) diags.push({severity:"warning",code:c.id,stage:"sysmod",unit:at.unit,
+        message:(found.length>1?p.name+": ":"")+c.title+": "+c.text,span:{startLine:at.line,startCol:at.from,endLine:at.line,endCol:at.to}});
+    }
+    if(!found.length) diags.push({severity:"info",code:"SYSMOD",stage:"sysmod",unit:own[0],message:"No SYSMOD project found, so there is nothing to check. A project is a part marked #project, or a specialization of SYSMOD::Project, in your model.",span:{startLine:1,startCol:1,endLine:1,endCol:1}});
+    return {diags,projects};
+  }
   check(){
     const q=this._q; clearTimeout(this._timer);
     if(!this._api) return;
@@ -700,7 +735,16 @@ class SysmlCheck extends HTMLElement{
       });
       return;
     }
-    q("run").disabled=true; q("summary").textContent="Checking…";
+    if(this._chkOn() && !this._core){
+      q("run").disabled=true;
+      q("verdict").innerHTML='<span class="loading"><span class="dot"></span>Loading the SYSMOD checks</span>';
+      this._sysmodCore().then(c=>{ this._core=c; this.check(); },e=>{
+        q("run").disabled=false; this._corePromise=null;
+        this._fail("The SYSMOD checks could not be loaded",String(e&&e.message||e));
+      });
+      return;
+    }
+    q("run").disabled=true; q("summary").textContent=this._chkOn()?"Checking, with the SYSMOD checks (a few seconds)…":"Checking…";
     setTimeout(()=>{
       const t0=performance.now(); let env;
       try{
@@ -709,21 +753,24 @@ class SysmlCheck extends HTMLElement{
           /* several files: one check of all of them (with the missing SYSMOD packages), findings per file */
           const own=new Set(need?need.own:[]), add=need?this._lib.files.filter(f=>!f.roots.some(n=>own.has(n))):[];
           const lang=q("lang").value, units=files.map(f=>({name:unitName(f.name,lang),text:f.text}));
-          const r=this._api.check([...add.map(f=>({name:LIB_UNIT+f.name,text:f.text})),...units]);
+          const all=[...add.map(f=>({name:LIB_UNIT+f.name,text:f.text})),...units], r=this._api.check(all);
+          const sc=this._chkOn()&&r.parsed?this._sysmodFindings(all,units.map(u=>u.name)):null; if(sc) r.diagnostics.push(...sc.diags);
           const isLib=d=>String(d.unit||"").startsWith(LIB_UNIT), mine=r.diagnostics.filter(d=>!isLib(d)), added=new Set(add.flatMap(f=>f.roots));
           env={result:{diagnostics:mine,root:{childIds:r.roots.filter(n=>!added.has(n))},parsed:r.parsed},
                files:files.map((f,i)=>({name:f.name,text:f.text,diagnostics:mine.filter(d=>d.unit===units[i].name)})),
-               sysmod:need?{version:this._lib.version,added:[...added],own:need.own,libraryFindings:r.diagnostics.length-mine.length}:null};
+               sysmod:need?{version:this._lib.version,added:[...added],own:need.own,libraryFindings:r.diagnostics.length-mine.length}:null,sysmodChecks:sc&&sc.projects};
           if(!need && !q("uselib").checked && this._sysmodNeed(src,true)) env.sysmodOff=true;
         } else if(need){
           const own=new Set(need.own), add=this._lib.files.filter(f=>!f.roots.some(n=>own.has(n)));
-          const OWN="model.sysml", r=this._api.check([...add.map(({name,text})=>({name:LIB_UNIT+name,text})),{name:OWN,text:src}]);
+          const OWN="model.sysml", all=[...add.map(({name,text})=>({name:LIB_UNIT+name,text})),{name:OWN,text:src}], r=this._api.check(all);
+          const sc=this._chkOn()&&r.parsed?this._sysmodFindings(all,[OWN]):null; if(sc) r.diagnostics.push(...sc.diags);
           const added=new Set(add.flatMap(f=>f.roots)), inLib=r.diagnostics.filter(d=>d.unit!==OWN).length;
           env={result:{diagnostics:r.diagnostics.filter(d=>d.unit===OWN),root:{childIds:r.roots.filter(n=>!added.has(n))},parsed:r.parsed},
-               sysmod:{version:this._lib.version,added:[...added],own:need.own,libraryFindings:inLib}};
+               sysmod:{version:this._lib.version,added:[...added],own:need.own,libraryFindings:inLib},sysmodChecks:sc&&sc.projects};
         } else {
           env=JSON.parse(this._api.call("ParseFile",JSON.stringify({content:src,language:q("lang").value})));
           if(!q("uselib").checked && this._sysmodNeed(src,true)) env.sysmodOff=true;
+          if(this._chkOn() && env.result && env.result.parsed){ const sc=this._sysmodFindings([{name:"model.sysml",text:src}],["model.sysml"]); env.result.diagnostics.push(...sc.diags); env.sysmodChecks=sc.projects; }
         }
       }
       catch(e){ env={error:{message:"The engine stopped: "+(e&&e.message||e)+". Reload the page to restart it."}}; }
@@ -765,7 +812,7 @@ class SysmlCheck extends HTMLElement{
       q("verdict").innerHTML='<span class="'+kind+'-t">'+(errs?"✗":"✓")+" "+(roots.length?"package "+roots.map(esc).join(", "):"model")+"</span>";
       lead=parts.length?"":"No findings. The model is valid. ";
     }
-    q("summary").textContent=lead+"Checked in "+Math.round(ms)+" ms."+(r.parsed===false?" Fix the syntax first: references and semantics are checked once the model parses.":"")+(r.error?" "+r.error:"")+(env.sysmod?" Added from the SYSMOD library"+(env.sysmod.version?" "+env.sysmod.version:"")+": "+env.sysmod.added.join(", ")+"."+(env.sysmod.own.length?" Your own: "+env.sysmod.own.join(", ")+".":"")+(env.sysmod.libraryFindings?" "+plural(env.sysmod.libraryFindings,"finding")+" in the library not shown.":"")+" Switch off “Add missing SYSMOD packages” to check your text alone.":"")+(env.sysmodOff?" Checked without the SYSMOD library (switched off).":"")+(this._fileNote?" "+this._fileNote:"");
+    q("summary").textContent=lead+"Checked in "+Math.round(ms)+" ms."+(r.parsed===false?" Fix the syntax first: references and semantics are checked once the model parses.":"")+(r.error?" "+r.error:"")+(env.sysmod?" Added from the SYSMOD library"+(env.sysmod.version?" "+env.sysmod.version:"")+": "+env.sysmod.added.join(", ")+"."+(env.sysmod.own.length?" Your own: "+env.sysmod.own.join(", ")+".":"")+(env.sysmod.libraryFindings?" "+plural(env.sysmod.libraryFindings,"finding")+" in the library not shown.":"")+" Switch off “Add missing SYSMOD packages” to check your text alone.":"")+(env.sysmodOff?" Checked without the SYSMOD library (switched off).":"")+(env.sysmodChecks&&env.sysmodChecks.length?" SYSMOD checks: "+env.sysmodChecks.map(p=>p.name+", "+p.passed+" of "+p.total+" rules passed").join("; ")+".":"")+(this._fileNote?" "+this._fileNote:"");
     for(const d of diags){
       const sp=at(d), li=document.createElement("li"), b=document.createElement("button");
       const sev=d.severity||"info", g=sev==="error"?"✗":sev==="warning"?"!":"i";

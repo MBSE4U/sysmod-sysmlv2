@@ -9,6 +9,7 @@
      const api = await startEngine({ wasm, bundle, snapshot });   // bytes of sysmlv2_bg.wasm, text of the library, its snapshot
                                                                   // optional: kernel = the module sysmlv2.js, if it is not next to this file
      api.check([{ name: 'a.sysml', text }])  -> { diagnostics: [...], roots: ['P'] }
+     api.elements(sources)  -> the elements of the model as SysML v2 API JSON (for the SYSMOD checks, sysmod-viewer-core.js)
      api.call('ParseFile', JSON.stringify({ content, language }))  -> { result: { diagnostics, root: { childIds } } } | { error }
 
    A diagnostic: { severity, code, stage, message, unit, span: { startLine, startCol, endLine, endCol } }, 1-based,
@@ -88,9 +89,22 @@ export async function startEngine({ wasm, bundle, snapshot, kernel }) {
     }
   }
 
+  /** The elements of the model (library elements included) as the SysML v2 API delivers them; for the SYSMOD checks. */
+  function elements(sources, mode = 'passthrough') {
+    if (broken) throw new Error(broken);
+    try {
+      const session = kernel.Session.fromSourcesWithPreparedLibrary(JSON.stringify(sources), library);
+      try { return JSON.parse(session.toFullJson(false, mode)); } finally { session.free(); }
+    } catch (e) {
+      if (e instanceof WebAssembly.RuntimeError) broken = `The engine stopped after an internal error (${e.message}). Reload the page to restart it.`;
+      throw new Error(broken || asText(e));
+    }
+  }
+
   return {
     version,
     check,
+    elements,
     /** The call the site used with the previous engine (OpenSysML): one text, JSON in, JSON out. */
     call(method, json) {
       if (method !== 'ParseFile') return JSON.stringify({ error: { message: `unknown method ${method}` } });

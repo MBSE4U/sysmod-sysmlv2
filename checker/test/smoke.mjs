@@ -59,5 +59,19 @@ ok(result.diagnostics.filter((d) => d.unit === own.name).length === 0, "a SYSMOD
 ok(count(result, "error") === 0, "no errors in the SYSMOD library");
 ok(api.check([own]).diagnostics.length > 0, "the same model without the library: findings");
 
+// SYSMOD checks: the rules of sysmod-viewer-core.js on the elements the adapter delivers (api.elements)
+const core = await import(pathToFileURL(resolve(root, "../viewer/src/sysmod-viewer-core.js")).href);
+const libraryPackages = new Set(library.flatMap((f) => topPackages(f.text)));
+const checksFor = (units) => { const M = core.createModel(api.elements(units)); return core.findProjects(M).filter((p) => !libraryPackages.has(p.qualifiedName.split("::")[0])).map((p) => ({ name: p.name, checks: core.readProject(M, p.id).checks })); };
+const example = await Promise.all(["DeliveryDroneSystemDomainLibrary", "DeliveryDroneSystemProject", "DeliveryDroneSystemStakeholders", "DeliveryDroneSystemBrownfieldArchitecture", "DeliveryDroneSystemIdea",
+    "DeliveryDroneSystemSpecification", "DeliveryDroneSystemFunctionalArchitecture", "DeliveryDroneSystemLogicalArchitecture", "DeliveryDroneSystemProductArchitecture", "DeliveryDroneSystemControlStationProject", "DeliveryDroneSystemControlStationHandover"]
+    .map(async (n) => ({ name: `examples/${n}.sysml`, text: await readFile(resolve(root, "../examples", `${n}.sysml`), "utf8") })));
+const drone = checksFor([...library, ...example]);
+const main = drone.find((p) => p.name === "Delivery Drone Project");
+ok(main && main.checks.length >= 10 && main.checks.every((c) => c.status === "passed"), "SYSMOD checks: the Delivery Drone project passes every rule", JSON.stringify(drone.map((p) => [p.name, p.checks.filter((c) => c.status !== "passed").map((c) => c.id)])));
+const bare = checksFor([...library, { name: "mine.sysml", text: "package Mine {\n    private import SYSMOD::*;\n    #project part myProject : Project;\n}" }]);
+ok(bare.length === 1 && bare[0].name === "myProject" && bare[0].checks.some((c) => c.id === "SYSMOD-001" && c.status === "failed"), "SYSMOD checks: a bare project fails the rule for the problem statement", JSON.stringify(bare.map((p) => p.checks.map((c) => c.id + c.status[0]))));
+ok(checksFor([...library, { name: "mine.sysml", text: "package Mine { part def A; }" }]).length === 0, "SYSMOD checks: a model without a project has none");
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

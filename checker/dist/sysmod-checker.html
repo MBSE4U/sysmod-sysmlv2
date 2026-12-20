@@ -62,7 +62,7 @@ p { margin: 0 0 0.75rem; }
   </header>
 
   <sysml-check url-params example="valid" height="min(36rem, 65vh)"
-    sysmod-library="(embedded)"
+    sysmod-library="(embedded)" sysmod-checks="(embedded)"
     share-base="https://mbse4u.com/tools/sysml-check/"
     learn-href="https://mbse4u.com/books/sysml-v2-book/" learn-label="Why? The concepts behind the findings, in The SysML v2 Book"></sysml-check>
   <noscript><p>The SYSMOD Checker needs JavaScript.</p></noscript>
@@ -74,6 +74,7 @@ p { margin: 0 0 0.75rem; }
       <li><strong>SYSMOD library.</strong> If your model refers to a SYSMOD package (for example <code>private import SYSMOD::*;</code>) that it does not contain, the
         checker adds that package from the library. Packages you bring along, such as your own adapted <code>SYSMOD.sysml</code>, are used as they are. Switch off
         <em>Add missing SYSMOD packages</em> to check your text alone.</li>
+      <li><strong>SYSMOD checks.</strong> Switch them on to also check the SYSMOD project of your model with the SYSMOD completeness rules (problem statement, project owner, stakeholders, system idea, specification, solution architectures, verification), the same rules as in the <a href="../viewer/">SYSMOD viewer</a>. A rule that fails is a warning at the project.</li>
       <li><strong>Several files</strong> stay separate files, one tab each, and are checked together, so references across the files resolve.</li>
       <li><strong>Copy link</strong> puts the model into the address after the <code>#</code> and opens it in the checker on mbse4u.com. That part of the address is not
         sent to any server, but whoever gets the link can read the model.</li>
@@ -105,6 +106,7 @@ const __adapter = (() => {
      const api = await startEngine({ wasm, bundle, snapshot });   // bytes of sysmlv2_bg.wasm, text of the library, its snapshot
                                                                   // optional: kernel = the module sysmlv2.js, if it is not next to this file
      api.check([{ name: 'a.sysml', text }])  -> { diagnostics: [...], roots: ['P'] }
+     api.elements(sources)  -> the elements of the model as SysML v2 API JSON (for the SYSMOD checks, sysmod-viewer-core.js)
      api.call('ParseFile', JSON.stringify({ content, language }))  -> { result: { diagnostics, root: { childIds } } } | { error }
 
    A diagnostic: { severity, code, stage, message, unit, span: { startLine, startCol, endLine, endCol } }, 1-based,
@@ -184,9 +186,22 @@ async function startEngine({ wasm, bundle, snapshot, kernel }) {
     }
   }
 
+  /** The elements of the model (library elements included) as the SysML v2 API delivers them; for the SYSMOD checks. */
+  function elements(sources, mode = 'passthrough') {
+    if (broken) throw new Error(broken);
+    try {
+      const session = kernel.Session.fromSourcesWithPreparedLibrary(JSON.stringify(sources), library);
+      try { return JSON.parse(session.toFullJson(false, mode)); } finally { session.free(); }
+    } catch (e) {
+      if (e instanceof WebAssembly.RuntimeError) broken = `The engine stopped after an internal error (${e.message}). Reload the page to restart it.`;
+      throw new Error(broken || asText(e));
+    }
+  }
+
   return {
     version,
     check,
+    elements,
     /** The call the site used with the previous engine (OpenSysML): one text, JSON in, JSON out. */
     call(method, json) {
       if (method !== 'ParseFile') return JSON.stringify({ error: { message: `unknown method ${method}` } });
@@ -3710,9 +3725,1246 @@ async function __wbg_init(module_or_path) {
 return { Element, LspServer, PreparedLibrary, Session, SettledOutcomes, canonicalName, canonicalizationDigest, canonicalizeCompact, check, checkSyntax, codecTables, deltaCborBetween, describeCbor, encodeCompactCbor, formatQuery, formatSource, graphNormalizeCompact, install_panic_hook, lenientSources, libraryRoot, lintRules, memberStructureDigest, setLibraryRoot, setUnitSpellingExpansion, setValueUnits, spellReference, stateDigestOf, valueUnits, version, initSync, default: __wbg_init };
 })();
 
+const __core = (() => {
+/* sysmod-viewer-core.js: reads a SYSMOD project from the elements of a SysML v2 model, as the SysML v2 REST API delivers them.
+   Pure ES module without dependencies: runs in the browser (page /tools/sysmod-viewer/) and in Node (scripts/test-sysmod-viewer.mjs).
+
+   Port of the reading part of github.com/Open-MBEE/sysmod-sysmlv2-api (sysmod_api_helpers.py) and
+   github.com/MBSE4U/mbse4u_sysmlv2_helpers (Apache License 2.0, Tim Weilkiens and contributors), adapted to SYSMOD v5
+   (SYSMOD::Project with brownfieldContext, systemIdeaContext, specificationContext, functionalContext, logicalContext,
+   productContext and their *Impl white box variants). Differences to the Python original:
+     - The whole commit is loaded once (paged), then everything is read locally. No request per element.
+     - Roles of the project are found by their DIRECT redefinition/subsetting of the library feature (:>> problemStatement),
+       not by any specialization: specificationContext also specializes systemIdeaContext, the direct relation tells them apart.
+     - Read-only. No AI, no writing commits.
+
+     const model = createModel(elements);          // elements: array of SysML v2 API element objects (with derived properties)
+     const projects = findProjects(model);          // [{ id, name, qualifiedName }]
+     const view = readProject(model, projects[0].id);   // everything the viewer shows, plain data, see readProject()
+*/
+
+const SYSMOD = {
+  project: 'SYSMOD::Project',
+  soi: 'SYSMOD::SystemContext::systemOfInterest',
+  actors: 'SYSMOD::SystemContext::actors',
+  useCases: 'SYSMOD::SystemContext::useCases',
+};
+
+/** The contexts of a SYSMOD v5 project, in the order of the SYSMOD Map. key = map id, role = feature of SYSMOD::Project. */
+const CONTEXTS = [
+  { key: 'BFAC', role: 'brownfieldContext', title: 'Brownfield Architecture', space: 'solution' },
+  { key: 'SIC', role: 'systemIdeaContext', title: 'System Idea Architecture', space: 'solution' },
+  { key: 'SC', role: 'specificationContext', title: 'System Specification', space: 'problem' },
+  { key: 'FUC', role: 'functionalContext', title: 'Functional Architecture', space: 'solution' },
+  { key: 'LAC', role: 'logicalContext', title: 'Logical Architecture', space: 'solution' },
+  { key: 'PAC', role: 'productContext', title: 'Product Architecture', space: 'solution' },
+];
+
+const ref = (r) => (r && typeof r === 'object' ? r['@id'] : r) || null;
+const refs = (v) => (Array.isArray(v) ? v : v ? [v] : []).map(ref).filter(Boolean);
+
+/** Element access over an array of elements. Unknown ids (e.g. the standard library, not part of the project) give null. */
+function createModel(elements) {
+  const byId = new Map();
+  for (const e of elements) if (e && e['@id']) byId.set(e['@id'], e);
+  let byQName = null, byType = null, annotations = null;
+  const M = {
+    size: byId.size,
+    get: (r) => byId.get(ref(r)) ?? null,
+    all: (rs) => refs(rs).map((id) => byId.get(id)).filter(Boolean),
+    /** first element with this qualified name; library elements are preferred over model elements with the same name */
+    byQName(qn) {
+      if (!byQName) {
+        byQName = new Map();
+        for (const e of byId.values()) if (e.qualifiedName && !byQName.has(e.qualifiedName)) byQName.set(e.qualifiedName, e);
+      }
+      return byQName.get(qn) ?? null;
+    },
+    ofType(t) {
+      if (!byType) {
+        byType = new Map();
+        for (const e of byId.values()) { const k = e['@type']; if (!byType.has(k)) byType.set(k, []); byType.get(k).push(e); }
+      }
+      return byType.get(t) ?? [];
+    },
+    /** ids of the metadata definitions applied to an element (#user, #system, ...), from the MetadataUsages */
+    metadataOf(el) {
+      if (!annotations) {
+        annotations = new Map();
+        for (const mu of M.ofType('MetadataUsage')) {
+          const def = M.get(mu.metadataDefinition) || M.all(mu.definition)[0];
+          if (!def) continue;
+          for (const a of refs(mu.annotatedElement)) { if (!annotations.has(a)) annotations.set(a, []); annotations.get(a).push(def); }
+        }
+      }
+      return annotations.get(ref(el)) ?? [];
+    },
+  };
+  return M;
+}
+
+// ---------- your own .sysml files and the SYSMOD library ----------
+// The same rule as in the SysML v2 checker (public/tools/sysml-check/<version>/sysml-check.js, which keeps a copy of these
+// three functions): your own packages win, the library fills in only the packages you do not bring along.
+
+const PKG = /\bpackage\s+(?:<\s*(?:'[^']*'|[\w$]+)\s*>\s*)?('[^']*'|[A-Za-z_$][\w$]*)/g;
+const stripComments = (src) => src.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/\/\/.*$/gm, '').replace(/"(?:[^"\\]|\\.)*"/g, '""');
+const unq = (n) => n.replace(/^'(.*)'$/, '$1');
+
+/** All packages a text declares (at any depth), e.g. "library package <S> SYSMOD {" -> SYSMOD */
+function declaredPackages(src) {
+  const s = new Set();
+  for (const m of stripComments(src).matchAll(PKG)) s.add(unq(m[1]));
+  return s;
+}
+
+/** The packages a file declares at its top level (brace depth 0) */
+function topPackages(src) {
+  const code = stripComments(src).replace(/'[^']*'/g, (m) => m.replace(/[{}]/g, ' ')), out = [];
+  let depth = 0, last = 0;
+  const visit = (upto) => { if (depth === 0) for (const m of code.slice(last, upto).matchAll(PKG)) out.push(unq(m[1])); };
+  for (let i = 0; i < code.length; i++) {
+    const c = code[i];
+    if (c === '{' || c === '}') { visit(i); last = i + 1; depth = Math.max(0, depth + (c === '{' ? 1 : -1)); }
+  }
+  visit(code.length);
+  return out;
+}
+
+/**
+ * The library files to read together with your own files: all, except those whose top-level packages one of your files
+ * declares (e.g. your adapted SYSMOD.sysml, whatever its file name) or that have the name of one of your files.
+ * @returns {{ files: {name,text}[], own: string[], added: string[] }} own = library packages that you bring along
+ */
+function libraryFilesFor(own, lib) {
+  const names = new Set(own.map((f) => f.name)), declared = new Set(own.flatMap((f) => [...declaredPackages(f.text)]));
+  const ownPkgs = new Set(), files = [];
+  for (const f of lib) {
+    const roots = topPackages(f.text);
+    const mine = roots.filter((n) => declared.has(n));
+    if (mine.length || names.has(f.name)) mine.forEach((n) => ownPkgs.add(n));
+    else files.push(f);
+  }
+  return { files, own: [...ownPkgs], added: files.flatMap((f) => topPackages(f.text)) };
+}
+
+/** An element of the SYSMOD library itself (SYSMOD, SYSMOD15288, SYSMOD4AI, SYSMODViews …) or of another library */
+const isLibrary = (el) => !!el && (el.isLibraryElement === true || /^SYSMOD[A-Za-z0-9_]*::/.test(el.qualifiedName || ''));
+
+const nameOf = (el) => (el && (el.name ?? el.declaredName ?? el.shortName ?? el.declaredShortName)) || '';
+
+/** The general elements of an element: what it redefines, subsets, is typed by, specializes. */
+function generals(M, el) {
+  const out = [];
+  for (const s of M.all(el.ownedSpecialization)) { const g = ref(s.general); if (g) out.push(g); }
+  // some servers omit ownedSpecialization on usages: typing and redefinition are specializations as well
+  for (const t of refs(el.type)) out.push(t);
+  return out;
+}
+
+/** Does el specialize target (transitively, also over typing)? el === target counts. */
+function specializes(M, el, target) {
+  const goal = ref(target);
+  if (!el || !goal) return false;
+  const seen = new Set(), todo = [ref(el)];
+  while (todo.length) {
+    const id = todo.pop();
+    if (id === goal) return true;
+    if (seen.has(id)) continue;
+    seen.add(id);
+    const e = M.get(id);
+    if (e) todo.push(...generals(M, e));
+  }
+  return false;
+}
+
+/** Does el redefine or subset target directly (:>> target, :> target)? */
+function directlySpecializes(M, el, target) {
+  const goal = ref(target);
+  return M.all(el.ownedSpecialization).some((s) => ref(s.general) === goal);
+}
+
+/** Documentation text of an element; with viaDefinition the documentation of its definition if it has none of its own. */
+function docOf(M, el, viaDefinition = true) {
+  if (!el) return '';
+  const own = M.all(el.documentation).map((d) => cleanDoc(d.body)).filter(Boolean);
+  if (own.length) return own.join('\n\n');
+  // the text of the definition, but not the generic text of a SYSMOD library definition ("Base element for concerns.")
+  if (viaDefinition) for (const d of definitionsOf(M, el)) { if (isLibrary(d)) continue; const t = docOf(M, d, false); if (t) return t; }
+  return '';
+}
+
+/** The most specific definitions of a usage: a definition that another one of the list specializes is left out. */
+function definitionsOf(M, el) {
+  const defs = M.all(el?.definition ?? el?.type);
+  return defs.filter((d) => !defs.some((o) => o !== d && specializes(M, o, d)));
+}
+
+/** Removes the comment layout that some servers keep in the body (leading asterisks of continued lines). */
+function cleanDoc(body) {
+  if (typeof body !== 'string') return '';
+  return body.replace(/^\s*\/\*+|\*+\/\s*$/g, '').split('\n').map((l) => l.replace(/^\s*\*\s?/, '').trim()).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+
+/**
+ * All features of an element, effective: its own and the inherited ones, a redefined feature replaced by its redefinition.
+ * Computed here over the generalizations (typing, subclassification, subsetting, redefinition), because not every server
+ * delivers the derived inheritedFeature; what the server delivers in feature/inheritedFeature is added.
+ */
+function featuresOf(M, el, type) {
+  if (!el) return [];
+  const all = M.effective ? M.effective(el) : effectiveFeatures(M, el);
+  return type ? all.filter((f) => (Array.isArray(type) ? type.includes(f['@type']) : f['@type'] === type)) : all;
+}
+function effectiveFeatures(M, el) {
+  const cache = (M._eff ||= new Map());
+  const hit = cache.get(el['@id']);
+  if (hit) return hit;
+  cache.set(el['@id'], []);   // guards against cycles
+  const out = [], seen = new Set(), redefined = new Set();
+  const add = (f) => {
+    if (!f || seen.has(f['@id']) || redefined.has(f['@id'])) return;
+    seen.add(f['@id']);
+    out.push(f);
+    for (const r of M.all(f.ownedSpecialization)) if (r['@type'] === 'Redefinition') { const g = ref(r.redefinedFeature ?? r.general); if (g) redefined.add(g); }
+  };
+  for (const f of M.all(el.ownedFeature)) add(f);
+  for (const g of generals(M, el)) { const ge = M.get(g); if (ge && ge !== el) for (const f of effectiveFeatures(M, ge)) add(f); }
+  for (const f of M.all(el.feature)) add(f);
+  for (const f of M.all(el.inheritedFeature)) add(f);
+  // the nearest feature of a name wins (several paths of inheritance can bring redefinitions of the same feature)
+  const names = new Set();
+  const result = out.filter((f) => {
+    if (redefined.has(f['@id'])) return false;
+    const n = nameOf(f);
+    if (!n) return true;
+    if (names.has(n)) return false;
+    names.add(n);
+    return true;
+  });
+  cache.set(el['@id'], result);
+  return result;
+}
+/** Only the owned features (no inherited ones) */
+const ownedFeaturesOf = (M, el, type) => M.all(el?.ownedFeature).filter((f) => !type || (Array.isArray(type) ? type.includes(f['@type']) : f['@type'] === type));
+
+/** The feature of an element with this name (effective, inherited included) */
+const featureNamed = (M, el, name, type) => featuresOf(M, el, type).find((f) => nameOf(f) === name) || null;
+
+/** Text of the value of an attribute (literal, enumeration literal, quantity, feature chain); '' if it has none. */
+function valueOf(M, feature) {
+  if (!feature) return '';
+  for (const r of M.all(feature.ownedRelationship)) {
+    if (r['@type'] !== 'FeatureValue') continue;
+    const t = exprText(M, M.get(r.value), 0);
+    if (t !== '') return t;
+  }
+  return '';
+}
+
+/** A readable text of an expression. Keeps to the common cases of SYSMOD attribute values. */
+function exprText(M, e, depth = 0) {
+  if (!e || depth > 8) return '';
+  const t = e['@type'];
+  if ('value' in e && /^Literal/.test(t)) return t === 'LiteralInfinity' ? '*' : String(e.value);
+  if (t === 'LiteralInfinity') return '*';
+  if (t === 'NullExpression') return '';
+  if (t === 'FeatureReferenceExpression') return nameOf(M.get(e.referent));
+  if (t === 'FeatureChainExpression') {
+    const target = M.get(e.targetFeature);
+    const chain = target && refs(target.chainingFeature).length ? M.all(target.chainingFeature).map(nameOf) : [nameOf(target)];
+    const src = argsOf(M, e).map((a) => exprText(M, a, depth + 1)).filter(Boolean)[0];
+    return [src, ...chain].filter(Boolean).join('.');
+  }
+  if (t === 'OperatorExpression') {
+    const args = argsOf(M, e).map((a) => exprText(M, a, depth + 1));
+    const op = e.operator;
+    if (op === '[') return `${args[0] ?? ''} [${args[1] ?? ''}]`;
+    if (op === ',') return args.filter(Boolean).join(', ');
+    if (op === '-' && args.length === 1) return `-${args[0]}`;
+    if (args.length === 2 && op) return `${args[0]} ${op} ${args[1]}`;
+    return args.filter(Boolean).join(' ');
+  }
+  if (t === 'InvocationExpression') return `${nameOf(M.all(e.instantiatedType ?? e.type)[0])}(${argsOf(M, e).map((a) => exprText(M, a, depth + 1)).join(', ')})`;
+  return '';
+}
+/** Arguments of an invocation: the values of its input parameters, in order. */
+function argsOf(M, e) {
+  const direct = M.all(e.argument);
+  if (direct.length) return direct;
+  const out = [];
+  for (const p of M.all(e.ownedFeature)) {
+    if (p.direction && p.direction !== 'in') continue;
+    for (const r of M.all(p.ownedRelationship)) if (r['@type'] === 'FeatureValue') { const v = M.get(r.value); if (v) out.push(v); }
+  }
+  return out;
+}
+
+const valueNamed = (M, el, name) => valueOf(M, featureNamed(M, el, name, 'AttributeUsage'));
+
+/** The SYSMOD projects of the model: elements with #project, otherwise definitions that specialize SYSMOD::Project. */
+function findProjects(M) {
+  const lib = M.byQName(SYSMOD.project);
+  const found = new Map();
+  for (const mu of M.ofType('MetadataUsage')) {
+    const def = M.get(mu.metadataDefinition) || M.all(mu.definition)[0];
+    if (!def || !(def.declaredShortName === 'project' || def.qualifiedName === 'SYSMOD::ProjectMetadata')) continue;
+    for (const a of M.all(mu.annotatedElement)) if (a !== lib) found.set(a['@id'], a);
+  }
+  if (!found.size && lib) {
+    for (const d of M.ofType('OccurrenceDefinition')) if (d !== lib && !d.isLibraryElement && specializes(M, d, lib)) found.set(d['@id'], d);
+  }
+  return [...found.values()]
+    .map((p) => ({ id: p['@id'], name: nameOf(p) || '(unnamed project)', qualifiedName: p.qualifiedName || '' }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** The features of the project that play a role of SYSMOD::Project (e.g. 'problemStatement'). */
+function roleOf(M, project, role, { transitive = false } = {}) {
+  const lib = M.byQName(`${SYSMOD.project}::${role}`);
+  if (!lib) return [];
+  const own = ownedFeaturesOf(M, project);
+  const direct = own.filter((f) => f !== lib && directlySpecializes(M, f, lib));
+  if (direct.length || !transitive) return direct;
+  return own.filter((f) => f !== lib && specializes(M, f, lib));
+}
+
+/** Stereotype-like labels from the SYSMOD metadata on an element and the elements it redefines (#user, #system ...). */
+function stereotypesOf(M, el) {
+  const names = new Set();
+  const seen = new Set(), todo = [el['@id']];
+  while (todo.length && seen.size < 40) {
+    const id = todo.pop();
+    if (seen.has(id)) continue;
+    seen.add(id);
+    for (const d of M.metadataOf(id)) { const n = d.declaredShortName || nameOf(d); if (n) names.add(n); }
+    const e = M.get(id);
+    if (e) for (const s of M.all(e.ownedSpecialization)) if (s['@type'] !== 'FeatureTyping') { const g = ref(s.general); if (g) todo.push(g); }
+  }
+  return [...names];
+}
+
+const brief = (M, el) => (el ? { id: el['@id'], name: nameOf(el), type: el['@type'], doc: docOf(M, el) } : null);
+const typeNames = (M, el) => definitionsOf(M, el).map(nameOf).filter(Boolean);
+
+/** The feature that a feature redefines first (operator of the context definition for part :>> operator = droneOperator). */
+function declarationOf(M, f) {
+  let e = f;
+  for (let i = 0; i < 12; i++) {
+    const r = M.all(e.ownedSpecialization).find((s) => s['@type'] === 'Redefinition') || M.all(e.ownedRedefinition)[0];
+    const g = r ? M.get(r.redefinedFeature ?? r.general) : null;
+    if (!g || g.isLibraryElement) return e;
+    e = g;
+  }
+  return e;
+}
+/** Features in the order of their declaration: a redefinition (e.g. an actor bound to a stakeholder in the project) keeps
+ *  the place of the feature it redefines instead of moving to the end. Features of different owners keep their order. */
+function inDeclarationOrder(M, list) {
+  const pos = (f) => {
+    const d = declarationOf(M, f), owner = M.get(d.owningType ?? d.owner);
+    const i = owner ? M.all(owner.ownedFeature).indexOf(d) : -1;
+    return { owner: owner ? owner['@id'] : null, i };
+  };
+  const keyed = list.map((f, k) => ({ f, k, ...pos(f) }));
+  const owners = new Set(keyed.map((x) => x.owner));
+  if (owners.size !== 1 || keyed.some((x) => x.i < 0)) return list;
+  return keyed.sort((x, y) => x.i - y.i || x.k - y.k).map((x) => x.f);
+}
+
+/** For a variation (e.g. the product context after a trade study): the selected variant, i.e. the variant the variation is
+ *  bound to (variation part ... = <variation>::<variant>). If the binding does not resolve to a variant: the first variant.
+ *  Anything else is returned unchanged. */
+function selectedVariant(M, el) {
+  if (!el || !el.isVariation) return el;
+  const variants = M.all(el.variant);
+  if (!variants.length) return el;
+  const fv = M.all(el.ownedMembership).find((m) => m['@type'] === 'FeatureValue');
+  const target = fv ? M.get(M.get(ref(fv.value))?.referent) : null;
+  return variants.find((v) => v === target) || variants[0];
+}
+
+/** System of interest, actors, connections and (white box) internal parts of a context. */
+function readContext(M, project, def) {
+  const ctx = roleOf(M, project, def.role)[0];
+  if (!ctx) return null;
+  const impl = selectedVariant(M, roleOf(M, project, `${def.role}Impl`)[0] || null);
+  const soiLib = M.byQName(SYSMOD.soi), actorsLib = M.byQName(SYSMOD.actors);
+  const parts = featuresOf(M, ctx, 'PartUsage');
+  const sois = parts.filter((p) => p !== soiLib && specializes(M, p, soiLib));
+  const soi = sois.find((p) => !isLibrary(p)) || sois[0] || null;
+  const actors = inDeclarationOrder(M, parts.filter((p) => p !== actorsLib && p !== soi && specializes(M, p, actorsLib)));
+  // connections between the actors and the system (interfaces, connections), by the parts their ends point to
+  // a feature stands for the soi or an actor if it is that part or one the part redefines (e.g. the part of the context definition)
+  const match = (x) => {
+    if (!x || x === soiLib || x === actorsLib) return null;
+    if (soi && (x === soi || specializes(M, soi, x))) return soi;
+    return actors.find((a) => a === x || specializes(M, a, x)) || null;
+  };
+  // the part (soi or actor) an end connects, and the port it connects at (operator.controlPort -> operator, controlPort)
+  const partOfEnd = (end) => {
+    let e = end, port = null;
+    for (let i = 0; e && i < 6; i++) {
+      const hit = match(e);
+      if (hit) return { part: hit, port };
+      if (e['@type'] === 'PortUsage' && !port) port = e;
+      const chain = M.all(e.chainingFeature);
+      if (chain.length) {
+        const last = chain[chain.length - 1];
+        if (last['@type'] === 'PortUsage') port = last;
+        e = chain[0];
+        continue;
+      }
+      const rs = M.all(e.ownedSpecialization).find((s) => s['@type'] === 'ReferenceSubsetting') || M.all(e.ownedReferenceSubsetting)[0];
+      const next = rs ? M.get(rs.referencedFeature ?? rs.general) : null;
+      if (next) { e = next; continue; }
+      // a port of the soi (or of a part that redefines it) also stands for the soi
+      const owner = match(M.get(e.owningType ?? e.owner));
+      return owner ? { part: owner, port: port || (e['@type'] === 'PortUsage' ? e : null) } : null;
+    }
+    return null;
+  };
+  const links = [];
+  for (const c of featuresOf(M, ctx, ['InterfaceUsage', 'ConnectionUsage', 'AllocationUsage', 'FlowUsage', 'SuccessionFlowUsage', 'BindingConnectorAsUsage'])) {
+    if (c['@type'] === 'BindingConnectorAsUsage' || c['@type'] === 'AllocationUsage') continue;
+    // the owned ends: the inherited ends of the library (actorPort, systemPort) point to the generic actors and soi
+    const ends = M.all(c.ownedEndFeature).length ? M.all(c.ownedEndFeature) : M.all(c.connectorEnd).length ? M.all(c.connectorEnd) : M.all(c.relatedFeature);
+    const hits = ends.map(partOfEnd).filter(Boolean);
+    const ps = [...new Set(hits.map((x) => x.part))];
+    if (ps.length === 2 && ps.includes(soi)) {
+      const actor = ps.find((p) => p !== soi);
+      const portOf = (part) => nameOf(hits.find((x) => x.part === part)?.port) || '';
+      links.push({ id: c['@id'], name: nameOf(c), kind: c['@type'], actor: actor['@id'], actorPort: portOf(actor), systemPort: portOf(soi) });
+    }
+  }
+  // white box: the system of interest of the Impl context, its parts
+  let soiImpl = null;
+  // the system of the model, not a generic one of the SYSMOD library (e.g. SystemContextImpl::systemOfInterestImpl)
+  if (impl) {
+    const candidates = featuresOf(M, impl, 'PartUsage').filter((p) => p !== soiLib && specializes(M, p, soiLib));
+    soiImpl = candidates.find((p) => !isLibrary(p)) || candidates[0] || null;
+  }
+  const inner = featuresOf(M, soiImpl || soi, 'PartUsage').filter((p) => !p.isLibraryElement && !specializes(M, p, actorsLib));
+  return {
+    key: def.key, role: def.role, title: def.title,
+    context: { ...brief(M, ctx), types: typeNames(M, ctx) },
+    impl: impl ? brief(M, impl) : null,
+    system: soi ? { ...brief(M, soi), types: typeNames(M, soi), stereotypes: stereotypesOf(M, soi), ports: portsOf(M, soi) } : null,
+    systemImpl: soiImpl ? { ...brief(M, soiImpl), types: typeNames(M, soiImpl) } : null,
+    actors: actors.map((a) => ({ ...brief(M, a), types: typeNames(M, a), stereotypes: stereotypesOf(M, a).filter((s) => s !== 'system'), ports: portsOf(M, a) })),
+    links,
+    parts: inner.map((p) => ({ ...brief(M, p), types: typeNames(M, p), multiplicity: multiplicityOf(M, p), ports: portsOf(M, p) })),
+  };
+}
+
+/** The ports of a part (effective, without the generic ports of the SYSMOD library such as actorPorts, systemPorts) */
+const portsOf = (M, el) => featuresOf(M, el, 'PortUsage').filter((p) => !isLibrary(p) && nameOf(p)).map((p) => ({ id: p['@id'], name: nameOf(p), types: typeNames(M, p) }));
+
+/** "1..*", "0..1", "" from the multiplicity of a feature */
+function multiplicityOf(M, f) {
+  const m = M.get(f?.multiplicity);
+  if (!m) return '';
+  const lo = exprText(M, M.get(m.lowerBound)), hi = exprText(M, M.get(m.upperBound));
+  if (!lo && !hi) {
+    const bounds = M.all(m.ownedFeature).map((b) => valueOf(M, b) || exprText(M, b));
+    if (bounds.length === 2) return `${bounds[0]}..${bounds[1]}`;
+    if (bounds.length === 1) return bounds[0];
+    return '';
+  }
+  return lo && hi && lo !== hi ? `${lo}..${hi}` : hi || lo;
+}
+
+function readStakeholders(M, project) {
+  const ownerLib = M.byQName(`${SYSMOD.project}::projectOwner`);
+  const lib = M.byQName(`${SYSMOD.project}::projectStakeholders`);
+  // all owned features that are stakeholders, also the project owner (:>> projectOwner, which :> projectStakeholders)
+  const all = lib ? ownedFeaturesOf(M, project).filter((f) => f !== lib && f !== ownerLib && specializes(M, f, lib)) : [];
+  return all.sort((a, b) => (ownerLib && specializes(M, b, ownerLib)) - (ownerLib && specializes(M, a, ownerLib))).map((p) => ({
+    id: p['@id'],
+    name: valueNamed(M, p, 'name') || nameOf(p),
+    element: nameOf(p),
+    types: typeNames(M, p),
+    owner: !!ownerLib && specializes(M, p, ownerLib),
+    doc: docOf(M, p),
+    contact: valueNamed(M, p, 'contact'),
+    risk: valueNamed(M, p, 'risk'),
+    effort: valueNamed(M, p, 'effort'),
+    categories: valueNamed(M, p, 'categories'),
+  }));
+}
+
+/** Nested concerns/requirements of a root (the needs under stakeholderNeeds, the requirements under the specification) */
+function nestedOf(M, root, types, depth = 0, seen = new Set()) {
+  if (!root || depth > 6) return [];
+  const out = [];
+  for (const f of featuresOf(M, root, types)) {
+    if (seen.has(f['@id']) || f.isLibraryElement || !nameOf(f)) continue;
+    if (M.get(f.owningMembership)?.['@type'] === 'FramedConcernMembership') continue;   // frame x: a reference, not a nested need
+    seen.add(f['@id']);
+    out.push({ el: f, depth });
+    out.push(...nestedOf(M, f, types, depth + 1, seen));
+  }
+  return out;
+}
+
+const subjectStakeholders = (M, el) => featuresOf(M, el)
+  .filter((f) => f['@type'] === 'PartUsage' && M.all(f.owningMembership ? [f.owningMembership] : []).some((m) => m['@type'] === 'StakeholderMembership'))
+  .map((f) => { const v = valueOf(M, f); return v && v !== nameOf(f) ? v.split('.').pop() : nameOf(f); })
+  .filter(Boolean);
+
+function readNeeds(M, project) {
+  const root = roleOf(M, project, 'stakeholderNeeds')[0];
+  return nestedOf(M, root, 'ConcernUsage').map(({ el, depth }) => ({
+    id: el['@id'], depth,
+    name: nameOf(el), shortName: el.shortName || el.declaredShortName || '',
+    types: typeNames(M, el),
+    doc: docOf(M, el),
+    stakeholders: subjectStakeholders(M, el).join(', '),
+    priority: valueNamed(M, el, 'priority'),
+  }));
+}
+
+function readRequirements(M, project) {
+  const root = roleOf(M, project, 'systemRequirementSpecification')[0];
+  return {
+    specification: root ? { ...brief(M, root), types: typeNames(M, root) } : null,
+    requirements: nestedOf(M, root, ['RequirementUsage', 'ConcernUsage']).filter(({ el }) => el['@type'] === 'RequirementUsage').map(({ el, depth }) => ({
+      id: el['@id'], depth,
+      shortName: el.shortName || el.declaredShortName || M.all(el.definition).map((d) => d.shortName || d.declaredShortName).find(Boolean) || '',
+      name: nameOf(el),
+      types: typeNames(M, el),
+      doc: docOf(M, el),
+      motivation: valueNamed(M, el, 'motivation'),
+      priority: valueNamed(M, el, 'priority'),
+      obligation: valueNamed(M, el, 'obligation'),
+      stability: valueNamed(M, el, 'stability'),
+      stakeholders: subjectStakeholders(M, el).join(', '),
+    })),
+  };
+}
+
+function readUseCases(M, ctx) {
+  if (!ctx) return [];
+  const lib = M.byQName(SYSMOD.useCases);
+  const el = M.get(ctx.context.id);
+  return featuresOf(M, el, 'UseCaseUsage').filter((u) => u !== lib && !u.isLibraryElement).map((u) => {
+    const objective = M.all(u.objectiveRequirement)[0]
+      || featuresOf(M, u, 'RequirementUsage').find((r) => M.get(r.owningMembership)?.['@type'] === 'ObjectiveMembership');
+    const subject = M.get(u.subjectParameter) || featuresOf(M, u).find((f) => M.get(f.owningMembership)?.['@type'] === 'SubjectMembership');
+    // steps: the actions the use case (or its definition) owns and the actions its subject performs for it
+    const steps = [];
+    const ACTIONS = ['PerformActionUsage', 'ActionUsage', 'AcceptActionUsage', 'SendActionUsage'];
+    for (const s of [u, ...definitionsOf(M, u)]) {
+      const subj = M.get(s.subjectParameter) || ownedFeaturesOf(M, s).find((f) => M.get(f.owningMembership)?.['@type'] === 'SubjectMembership');
+      for (const owner of [subj, s].filter(Boolean)) {
+        for (const a of ownedFeaturesOf(M, owner, ACTIONS)) {
+          const n = nameOf(a);
+          if (n && !a.isLibraryElement && !steps.includes(n) && !/^(start|done|subactions|actions)$/.test(n)) steps.push(n);
+        }
+      }
+    }
+    const actors = M.all(u.actorParameter).map((a) => nameOf(a)).filter(Boolean);
+    return {
+      id: u['@id'],
+      name: nameOf(u),
+      types: typeNames(M, u),
+      doc: docOf(M, objective) || docOf(M, u),
+      subject: subject ? nameOf(subject) : '',
+      actors: actors.join(', '),
+      trigger: valueNamed(M, u, 'ucTrigger'),
+      result: valueNamed(M, u, 'ucResult'),
+      motivation: valueNamed(M, u, 'ucMotivation'),
+      precondition: modelDoc(M, featureNamed(M, u, 'precondition')),
+      postcondition: modelDoc(M, featureNamed(M, u, 'postcondition')),
+      steps,
+    };
+  });
+}
+
+/** Documentation of a feature of the model; '' for the inherited feature of the SYSMOD library with its generic text */
+const modelDoc = (M, f) => (f && !isLibrary(f) ? docOf(M, f) : '');
+
+function readObjectives(M, project) {
+  const root = roleOf(M, project, 'systemObjectives')[0];
+  return {
+    doc: docOf(M, root, false),
+    items: nestedOf(M, root, 'ConcernUsage').map(({ el, depth }) => ({ id: el['@id'], depth, name: nameOf(el), types: typeNames(M, el), doc: docOf(M, el) })),
+  };
+}
+
+/** The PLEML feature trees of the model: elements marked with the PLEML keyword #featureTree (metadata FeatureTreeMetadata,
+ *  short name featureTree), e.g. #featureTree occurrence droneProductLineFeatureTree :> featureTrees { ... }. */
+function readFeatureTrees(M) {
+  const out = [], seen = new Set();
+  for (const mu of M.ofType('MetadataUsage')) {
+    const def = M.get(mu.metadataDefinition) || M.all(mu.definition)[0];
+    if (!def || def.declaredShortName !== 'featureTree') continue;
+    for (const a of M.all(mu.annotatedElement)) {
+      if (seen.has(a['@id'])) continue;
+      seen.add(a['@id']);
+      out.push({ id: a['@id'], name: nameOf(a), qualifiedName: a.qualifiedName || nameOf(a) });
+    }
+  }
+  return out;
+}
+
+/** The version of the SYSMOD library in the model: @SYSMOD { version = "5.1.4"; } on the SYSMOD package; '' if not stated */
+function sysmodVersionOf(M) {
+  for (const mu of M.ofType('MetadataUsage')) {
+    const def = M.get(mu.metadataDefinition) || M.all(mu.definition)[0];
+    if (!def || nameOf(def) !== 'SYSMOD' || !/^SYSMOD::/.test(def.qualifiedName || 'SYSMOD::')) continue;
+    const v = valueOf(M, featureNamed(M, mu, 'version'));
+    if (v) return v;
+  }
+  return '';
+}
+
+/**
+ * The SYSMOD view definitions that the sections of the viewer show (section id -> names in SYSMODMethodology::ViewDefinitions).
+ * The project header is always shown; it has no entry.
+ */
+const SECTION_VIEWS = {
+  'sv-map': ['SYSMODMapView'],
+  'sv-problem': ['ProblemStatementView'],
+  'sv-idea': ['SystemIdeaView', 'SystemObjectivesView'],
+  'sv-stakeholders': ['StakeholdersView'],
+  'sv-needs': ['StakeholderNeedsView'],
+  'sv-requirements': ['SystemRequirementsView'],
+  'sv-usecases': ['UseCasesView', 'UseCaseFlowView'],
+  'sv-ctx-BFAC': ['BrownfieldArchitectureView'],
+  'sv-ctx-SIC': ['SystemIdeaView'],
+  'sv-ctx-SC': ['SpecificationSystemView'],
+  // ArchitectureView since SYSMOD 5.1.9; the view definitions per architecture of earlier versions (a missing name is skipped)
+  'sv-ctx-FUC': ['ArchitectureView', 'FunctionalArchitectureView'],
+  'sv-ctx-LAC': ['ArchitectureView', 'LogicalArchitectureView'],
+  'sv-ctx-PAC': ['ArchitectureView', 'ProductArchitectureView'],
+};
+
+/** A view definition of the SYSMOD library by its name (SYSMODMethodology::ViewDefinitions::<name>, else any library view definition of that name) */
+function viewDefinitionNamed(M, name) {
+  return M.byQName(`SYSMODMethodology::ViewDefinitions::${name}`)
+    || M.ofType('ViewDefinition').find((d) => nameOf(d) === name && isLibrary(d)) || null;
+}
+
+/** "ProductManager" -> "Product Manager" */
+const spaced = (name) => name.replace(/(?<=[a-z0-9])(?=[A-Z])/g, ' ');
+
+/**
+ * The stakeholders of a view definition, as ISO/IEC/IEEE 42010 relates them and as MBSEMethodology derives them for the views
+ * of a method (MethodologyBehavior::views::stakeholders = viewpointSatisfactions.concerns.stakeholders): the viewpoints the view
+ * definition satisfies (satisfy requirement x : SomeViewpoint, also inherited), the concerns they frame, and the stakeholders of
+ * these concerns (stakeholder x : SomeStakeholder). Computed here because the SysML v2 API delivers no values of derived features.
+ */
+function viewStakeholders(M, viewDef) {
+  const found = new Map();
+  const addStakeholders = (el) => {
+    const params = [...M.all(el.stakeholderParameter), ...featuresOf(M, el).filter((f) => M.get(f.owningMembership)?.['@type'] === 'StakeholderMembership')];
+    for (const p of params) {
+      const defs = definitionsOf(M, p);
+      for (const d of defs.length ? defs : [p]) {
+        const n = nameOf(d);
+        if (n && !found.has(d['@id'])) found.set(d['@id'], { id: d['@id'], name: n, label: spaced(n), qualifiedName: d.qualifiedName || n });
+      }
+    }
+  };
+  const viewpoints = [...M.all(viewDef.satisfiedViewpoint), ...featuresOf(M, viewDef, ['SatisfyRequirementUsage', 'ViewpointUsage'])];
+  for (const vp of viewpoints) {
+    for (const vpDef of [vp, ...definitionsOf(M, vp)]) {
+      addStakeholders(vpDef);
+      const concerns = [...M.all(vpDef.framedConcern), ...featuresOf(M, vpDef, 'ConcernUsage').filter((c) => M.get(c.owningMembership)?.['@type'] === 'FramedConcernMembership')];
+      for (const c of concerns) for (const cd of [c, ...definitionsOf(M, c)]) addStakeholders(cd);
+    }
+  }
+  return [...found.values()];
+}
+
+/**
+ * For each section of the viewer (SECTION_VIEWS): the view definitions it shows and their stakeholders; and all stakeholders,
+ * sorted by name. Sections whose view definitions are not in the model (or have no viewpoint) have no stakeholders.
+ */
+function sectionStakeholders(M) {
+  const sections = {}, all = new Map();
+  for (const [id, names] of Object.entries(SECTION_VIEWS)) {
+    const views = names.map((n) => viewDefinitionNamed(M, n)).filter(Boolean);
+    const list = new Map();
+    for (const v of views) for (const st of viewStakeholders(M, v)) { list.set(st.id, st); all.set(st.id, st); }
+    sections[id] = { views: views.map(nameOf), stakeholders: [...list.values()].sort((a, b) => a.name.localeCompare(b.name)) };
+  }
+  return { sections, stakeholders: [...all.values()].sort((a, b) => a.name.localeCompare(b.name)) };
+}
+
+// ---------- the MBSE environment and the views of the elements (MBSEMethodology) ----------
+
+const MBSE = {
+  environment: 'MBSEMethodology::MBSEEnvironment',
+  envViews: 'MBSEMethodology::MBSEEnvironment::views',
+  behaviorViews: 'MBSEMethodology::MethodologyBehavior::views',
+  tools: 'MBSEMethodology::MBSEEnvironment::tools',
+  roles: 'MBSEMethodology::MBSEEnvironment::roles',
+  orgUnits: 'MBSEMethodology::MBSEEnvironment::orgUnits',
+  methodology: 'MBSEMethodology::MBSEEnvironment::methodology',
+  rootProduct: 'MBSEMethodology::MBSEEnvironment::rootProduct',
+};
+/** a feature declared in MBSEMethodology itself (tools, views, processes, subbehavior, ...): the base, not an entry of the model */
+const isBaseFeature = (f) => (f.qualifiedName || '').startsWith('MBSEMethodology::');
+const lowerFirst = (n) => n.charAt(0).toLowerCase() + n.slice(1);
+
+/** What a view exposes: 'Element', 'Namespace::*', 'Namespace::**' */
+function exposedOf(M, view) {
+  return M.all(view.ownedRelationship).filter((r) => /Expose$/.test(r['@type'])).map((r) => {
+    const el = M.get(r.importedElement) || M.get(M.get(r.importedMembership)?.memberElement) || M.get(r.importedNamespace);
+    const n = el ? nameOf(el) || el.qualifiedName || '' : '';
+    return n + (r['@type'] === 'NamespaceExpose' ? '::*' : '') + (r.isRecursive ? '*' : '');
+  }).filter((x) => x && !x.startsWith('::'));
+}
+
+/** The documentation of a view: its own, else that of the views it subsets or redefines (e.g. a product's view) */
+function viewDoc(M, view, seen = new Set()) {
+  if (!view || seen.has(view['@id'])) return '';
+  seen.add(view['@id']);
+  const own = docOf(M, view, false);
+  if (own) return own;
+  for (const s of M.all(view.ownedSpecialization)) {
+    const g = M.get(ref(s.general));
+    if (g && g['@type'] === 'ViewUsage' && !isBaseFeature(g)) { const t = viewDoc(M, g, seen); if (t) return t; }
+  }
+  return '';
+}
+
+// ---------- AI renderings (SYSMODMethodology::AIRendering): the prompt of a view and the model content it is about ----------
+
+/** The rendering of a view: the nearest render of the view, of its view definitions, or of their general view definitions */
+function renderingUsageOf(M, view) {
+  const order = [], seen = new Set();
+  const visit = (el) => { if (el && !seen.has(el['@id'])) { seen.add(el['@id']); order.push(el); } };
+  visit(view);
+  for (let i = 0; i < order.length; i++) {
+    for (const d of definitionsOf(M, order[i])) visit(d);
+    for (const g of generals(M, order[i])) visit(M.get(g));
+  }
+  for (const el of order) {
+    for (const r of M.all(el.ownedRelationship)) {
+      if (r['@type'] !== 'ViewRenderingMembership') continue;
+      const u = M.all(r.ownedRelatedElement).find((x) => x['@type'] === 'RenderingUsage');
+      if (u) return u;
+    }
+  }
+  return null;
+}
+
+/**
+ * The AI rendering of a view: { rendering, prompt, title } if the view renders with an AIRendering (e.g. render
+ * asEnvironmentMap, or render asAIGenerated { :>> create_prompt = "..."; }), else null. The prompt is the create_prompt of
+ * the rendering, the nearest one wins; '<title>' in it is replaced by the attribute title of the rendering (asMarkdown).
+ */
+function aiRenderingOf(M, view) {
+  const u = renderingUsageOf(M, view);
+  if (!u) return null;
+  // the rendering usage of the view and the renderings it refers to (render asEnvironmentMap refers to asEnvironmentMap)
+  const chain = [], seen = new Set();
+  for (let x = u; x && !seen.has(x['@id']);) {
+    seen.add(x['@id']);
+    chain.push(x);
+    const rs = M.all(x.ownedRelationship).find((r) => r['@type'] === 'ReferenceSubsetting') || M.all(x.ownedReferenceSubsetting)[0];
+    x = rs ? M.get(ref(rs.referencedFeature ?? rs.general)) : null;
+  }
+  const attr = (n) => {
+    for (const c of chain) { const v = valueOf(M, ownedFeaturesOf(M, c).find((f) => nameOf(f) === n)); if (v) return v; }
+    for (const c of chain) { const v = valueOf(M, featureNamed(M, c, n)); if (v) return v; }
+    return '';
+  };
+  const ai = M.byQName('SYSMODMethodology::AIRendering');
+  const prompt = attr('create_prompt');
+  if (!prompt || (ai && !chain.some((c) => specializes(M, c, ai)))) return null;
+  const title = attr('title');
+  return { rendering: chain.map(nameOf).filter((n) => n && n !== 'viewRendering').pop() || nameOf(u), prompt: title ? prompt.replaceAll('<title>', title) : prompt, title };
+}
+
+/** The text of a connector end: the feature it refers to, as a chain (e.g. sysmod.systemRequirementsDescription) */
+function endText(M, e) {
+  for (let i = 0; e && i < 8; i++) {
+    const chain = M.all(e.chainingFeature);
+    if (chain.length) return chain.map(nameOf).join('.');
+    const rs = M.all(e.ownedSpecialization).find((x) => x['@type'] === 'ReferenceSubsetting') || M.all(e.ownedReferenceSubsetting)[0];
+    const next = rs ? M.get(rs.referencedFeature ?? rs.general) : null;
+    if (!next) return nameOf(e);
+    e = next;
+  }
+  return '';
+}
+
+/** An element of the SysML or KerML standard library (not of SYSMOD or of a library of the model, e.g. SYSMODMethodology) */
+const STANDARD = /^(Base|Links|Occurrences|Objects|Performances|Transfers|FeatureReferencingPerformances|ControlPerformances|StatePerformances|TransitionPerformances|Clocks|Observation|Triggers|SpatialFrames|KerML|SysML|ScalarValues|Collections|VectorValues|BaseFunctions|DataFunctions|ScalarFunctions|NumericalFunctions|IntegerFunctions|RealFunctions|NaturalFunctions|BooleanFunctions|StringFunctions|ControlFunctions|OccurrenceFunctions|SequenceFunctions|CollectionFunctions|VectorFunctions|TrigFunctions|ComplexFunctions|RationalFunctions|Items|Parts|Ports|Connections|Interfaces|Allocations|Actions|Calculations|Constraints|Requirements|Cases|AnalysisCases|VerificationCases|UseCases|Views|Metadata|States|Flows|StandardViewDefinitions|ModelingMetadata|RiskMetadata|ParametersOfInterestMetadata|ImageMetadata|SI|ISQ[A-Za-z]*|USCustomaryUnits|Quantities|MeasurementReferences|UnitsAndScales|TensorCalculations|VectorCalculations|SampledFunctions|Time|ShapeItems|SpatialItems|Geometry|CauseAndEffect|Requirement[A-Za-z]*|TradeStudies|AnalysisTooling|StateSpaceRepresentation)::/;
+const isStandard = (M, f) => {
+  if (f.isLibraryElement !== true) return false;
+  // an anonymous feature (e.g. a connection) has no qualified name: its owner decides
+  const qn = f.qualifiedName || M.get(f.owningType ?? f.owner)?.qualifiedName || '';
+  return !qn || STANDARD.test(qn);
+};
+
+const CONNECTORS = ['ConnectionUsage', 'InterfaceUsage', 'FlowUsage', 'SuccessionFlowUsage', 'AllocationUsage'];
+
+/**
+ * A plain outline of an element of the model for an AI prompt: its kind, name, types, values and documentation, and its
+ * features (inherited ones included, without those of the SysML standard library) down to the given depth, unfolding only
+ * features the model declares, not those of a library; connections as "a -> b". The same text for a model from files, from the example or from a server.
+ */
+function outlineOf(M, el, depth = 3, budget = 5000) {
+  const kind = (x) => (x['@type'] || '').replace(/Usage$/, '').replace(/Definition$/, ' def').replace(/AsUsage$/, '')
+    .replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase();
+  const head = (x) => {
+    const types = definitionsOf(M, x).map(nameOf).filter(Boolean);
+    const v = valueOf(M, x);
+    return `${kind(x)} ${nameOf(x) || ''}`.trim() + (types.length ? ' : ' + types.join(', ') : '') + (v ? ' = ' + v : '');
+  };
+  // the lines below an element; a top-level feature keeps at most `budget` characters of its subtree, so that one large
+  // feature (e.g. the methodology with its process) does not crowd out the others
+  const walk = (x, ind, d, seen) => {
+    const lines = [];
+    const doc = docOf(M, x, false);
+    if (doc) lines.push(`${ind}  doc: ${doc.replace(/\s+/g, ' ').slice(0, 600)}`);
+    if (d >= depth) return lines;
+    for (const f of featuresOf(M, x)) {
+      // without the standard library and the generic features of MBSEMethodology (tools, roles, views, ...)
+      if (isStandard(M, f) || isBaseFeature(f) || seen.has(f['@id'])) continue;
+      if (CONNECTORS.includes(f['@type'])) {
+        const ends = M.all(f.ownedEndFeature).length ? M.all(f.ownedEndFeature) : M.all(f.connectorEnd);
+        const t = ends.map((e) => endText(M, e)).filter(Boolean);
+        const types = definitionsOf(M, f).map(nameOf).filter(Boolean);
+        if (t.length >= 2) lines.push(`${ind}  ${kind(f)}${nameOf(f) ? ' ' + nameOf(f) : ''}${types.length ? ' : ' + types.join(', ') : ''}: ${t.join(' -> ')}`);
+        continue;
+      }
+      if (!nameOf(f) || /^(BindingConnectorAsUsage|Expression|ConstraintUsage)$/.test(f['@type'])) continue;
+      // deeper only into what the model itself declares; what a library brings is listed, not unfolded
+      let sub = [`${ind}  ${head(f)}`, ...(f.isLibraryElement !== true ? walk(f, ind + '  ', d + 1, new Set([...seen, f['@id']])) : [])];
+      if (d === 0) {
+        let n = 0;
+        const cut = sub.findIndex((l) => (n += l.length + 1) > budget);
+        if (cut > 0) sub = [...sub.slice(0, cut), `${ind}    …`];
+      }
+      lines.push(...sub);
+    }
+    return lines;
+  };
+  return [head(el) + (el.qualifiedName ? `  (${el.qualifiedName})` : ''), ...walk(el, '', 0, new Set([el['@id']]))].join('\n');
+}
+
+/** The limit of the model content in a request for an AI rendering (characters) */
+const AI_CONTENT_LIMIT = 30000;
+
+/**
+ * The AI providers for AI renderings. protocol 'anthropic' is Anthropic's Messages API; protocol 'openai' is the
+ * OpenAI-style Chat Completions API that many providers and local servers offer. baseUrl: the address the paths
+ * (/messages, /chat/completions, /models) are appended to. model: a default; the model list of the provider (/models)
+ * shows what an account can use. env: the environment variable of the key for tools/ai-renderings.mjs; keyless: no key
+ * (local servers). keys: where to get a key. tokens: the name of the output limit in the request.
+ */
+const AI_PROVIDERS = [
+  { id: 'anthropic', label: 'Anthropic (Claude)', protocol: 'anthropic', baseUrl: 'https://api.anthropic.com/v1', model: 'claude-sonnet-5-5', env: 'ANTHROPIC_API_KEY', keys: 'https://platform.claude.com/settings/keys' },
+  { id: 'openai', label: 'OpenAI', protocol: 'openai', baseUrl: 'https://api.openai.com/v1', model: 'gpt-6.2-sol', env: 'OPENAI_API_KEY', keys: 'https://platform.openai.com/api-keys', tokens: 'max_completion_tokens' },
+  { id: 'gemini', label: 'Google Gemini', protocol: 'openai', baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-3.5-flash', env: 'GEMINI_API_KEY', keys: 'https://aistudio.google.com/apikey' },
+  { id: 'mistral', label: 'Mistral', protocol: 'openai', baseUrl: 'https://api.mistral.ai/v1', model: 'mistral-large-latest', env: 'MISTRAL_API_KEY', keys: 'https://console.mistral.ai/api-keys' },
+  { id: 'openrouter', label: 'OpenRouter (many models, one key)', protocol: 'openai', baseUrl: 'https://openrouter.ai/api/v1', model: '~anthropic/claude-sonnet-latest', env: 'OPENROUTER_API_KEY', keys: 'https://openrouter.ai/settings/keys' },
+  { id: 'ollama', label: 'Local: Ollama', protocol: 'openai', baseUrl: 'http://localhost:11434/v1', model: '', env: '', keyless: true },
+  { id: 'custom', label: 'Custom (OpenAI-compatible address)', protocol: 'openai', baseUrl: '', model: '', env: 'AI_API_KEY' },
+];
+const aiProvider = (id) => AI_PROVIDERS.find((p) => p.id === id) || AI_PROVIDERS[0];
+
+const trimUrl = (u) => String(u || '').trim().replace(/\/+$/, '');
+
+/**
+ * The HTTP request of an AI rendering for a provider: { url, init } for fetch. settings: { key, model, baseUrl } (baseUrl
+ * overrides the provider's). browser: the page calls the provider directly (Anthropic then needs its CORS header).
+ */
+function aiHttp(provider, settings, request, { browser = false, maxTokens = 16000, stream = false } = {}) {
+  const base = trimUrl(settings.baseUrl || provider.baseUrl);
+  if (!base) throw new Error('The address of the AI provider is missing.');
+  const model = (settings.model || provider.model || '').trim();
+  if (!model) throw new Error('The model is missing.');
+  if (provider.protocol === 'anthropic') {
+    const headers = { 'content-type': 'application/json', 'x-api-key': settings.key || '', 'anthropic-version': '2023-06-01' };
+    if (browser) headers['anthropic-dangerous-direct-browser-access'] = 'true';
+    return { url: base + '/messages', init: { method: 'POST', headers, body: JSON.stringify({ model, max_tokens: maxTokens, system: request.system, messages: [{ role: 'user', content: request.user }], ...(stream ? { stream: true } : {}) }) } };
+  }
+  const headers = { 'content-type': 'application/json' };
+  if (settings.key) headers.authorization = 'Bearer ' + settings.key;
+  if (provider.id === 'openrouter' && browser && globalThis.location?.origin?.startsWith('http')) { headers['HTTP-Referer'] = globalThis.location.origin; headers['X-Title'] = 'SYSMOD viewer'; }
+  return { url: base + '/chat/completions', init: { method: 'POST', headers, body: JSON.stringify({ model, [provider.tokens || 'max_tokens']: maxTokens, messages: [{ role: 'system', content: request.system }, { role: 'user', content: request.user }], ...(stream ? { stream: true } : {}) }) } };
+}
+
+/**
+ * One event of a streamed AI answer (the JSON of a server-sent event): { text } with the next piece of the answer,
+ * { thinking: true } while the model reasons before it writes, { error } for an error event, or {} for other events.
+ */
+function aiStreamEvent(provider, ev) {
+  if (!ev || typeof ev !== 'object') return {};
+  if (ev.error) return { error: ev.error.message || String(ev.error) };
+  if (provider.protocol === 'anthropic') {
+    if (ev.type === 'content_block_delta' && ev.delta?.type === 'text_delta') return { text: ev.delta.text || '' };
+    if (ev.type === 'content_block_delta' && ev.delta?.type === 'thinking_delta') return { thinking: true };
+    if (ev.type === 'content_block_start' && ev.content_block?.type === 'thinking') return { thinking: true };
+    return {};
+  }
+  const d = ev.choices?.[0]?.delta;
+  if (!d) return {};
+  if (d.content) return { text: Array.isArray(d.content) ? d.content.map((x) => x.text || '').join('') : String(d.content) };
+  if (d.reasoning || d.reasoning_content) return { thinking: true };
+  return {};
+}
+
+/** The text of an AI answer (the JSON body of the response), for both protocols */
+function aiAnswerText(provider, body) {
+  if (provider.protocol === 'anthropic') return (body?.content || []).filter((c) => c.type === 'text').map((c) => c.text).join('');
+  const c = body?.choices?.[0]?.message?.content;
+  return Array.isArray(c) ? c.map((x) => x.text || '').join('') : String(c ?? '');
+}
+
+/** The error message of a failed AI call (status and body of the response) */
+function aiErrorText(provider, status, body, statusText = '') {
+  const msg = body?.error?.message || body?.message || (typeof body?.error === 'string' ? body.error : '') || statusText || 'no details';
+  if (status === 401 || status === 403) return `The API key was not accepted by ${provider.label}: ${msg}`;
+  if (status === 404) return `${provider.label} answered 404: ${msg} (is the model name right?)`;
+  return `${provider.label} answered ${status}: ${msg}`;
+}
+
+/** The HTTP request for the models of a provider (GET /models), and the model names in its answer */
+function aiModelsHttp(provider, settings, { browser = false } = {}) {
+  const base = trimUrl(settings.baseUrl || provider.baseUrl);
+  const headers = {};
+  if (provider.protocol === 'anthropic') {
+    Object.assign(headers, { 'x-api-key': settings.key || '', 'anthropic-version': '2023-06-01' });
+    if (browser) headers['anthropic-dangerous-direct-browser-access'] = 'true';
+  } else if (settings.key) headers.authorization = 'Bearer ' + settings.key;
+  return { url: base + '/models', init: { method: 'GET', headers } };
+}
+const aiModelNames = (body) => (Array.isArray(body?.data) ? body.data : Array.isArray(body?.models) ? body.models : [])
+  .map((m) => String(m.id || m.name || '').replace(/^models\//, '')).filter(Boolean).sort();
+
+/**
+ * The request for the AI rendering of a view (see aiRenderingOf) shown for an element of the model (the environment or the
+ * project that has the view): { system, user, key }. user holds the view, its documentation, what it exposes, the
+ * create_prompt, and an outline of the element (outlineOf). key identifies the request for a cache: the same view, prompt and
+ * model content give the same key.
+ */
+function aiRequest(M, view, subjectId) {
+  const subject = M.get(subjectId);
+  let outline = subject ? outlineOf(M, subject) : '';
+  if (outline.length > AI_CONTENT_LIMIT) outline = outline.slice(0, AI_CONTENT_LIMIT) + '\n…';
+  const system = 'You render views of SysML v2 models that follow the SYSMOD methodology. You get a view, the instruction of its AI '
+    + 'rendering, and the model content the view shows, as a plain outline of the model. Follow the instruction exactly and use only '
+    + 'facts from the model content; do not invent elements. Answer with the result only: markdown text if the instruction asks for '
+    + 'text, otherwise exactly one standalone SVG document (with a viewBox, at most 1000 units wide, system fonts, no scripts, no '
+    + 'external images or fonts). No code fences and no explanations around the result.';
+  const user = [
+    `View: ${view.name}${view.definitions?.length ? ' : ' + view.definitions.join(', ') : ''}`,
+    view.doc ? `Documentation of the view: ${view.doc}` : '',
+    view.exposes?.length ? `The view exposes: ${view.exposes.join(', ')}` : '',
+    subject ? `The view is shown for: ${nameOf(subject)} (${subject.qualifiedName || subject['@type']})` : '',
+    '',
+    `Instruction (create_prompt of the rendering ${view.ai.rendering}):`,
+    view.ai.prompt,
+    '',
+    'Model content:',
+    outline,
+  ].filter((x, i, all) => x !== '' || all[i - 1] !== '').join('\n');
+  return { system, user, key: hashText(system + '\n' + user) };
+}
+
+/** The result of an AI rendering from the text of the answer: { kind: 'svg'|'markdown', text } */
+function aiResult(answer) {
+  const t = String(answer || '').trim();
+  const i = t.search(/<svg[\s>]/i), j = t.toLowerCase().lastIndexOf('</svg>');
+  if (i >= 0 && j > i) return { kind: 'svg', text: t.slice(i, j + 6) };
+  return { kind: 'markdown', text: t.replace(/^```(?:markdown|md)?\s*\n/i, '').replace(/\n```\s*$/, '').trim() };
+}
+
+/** A short hash of a text (FNV-1a, 2 x 32 bit), e.g. for cache keys */
+function hashText(text) {
+  let a = 0x811c9dc5, b = 0x01000193 ^ text.length;
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    a = Math.imul(a ^ c, 0x01000193) >>> 0;
+    b = Math.imul(b ^ c ^ (a >>> 7), 0x5bd1e995) >>> 0;
+  }
+  return a.toString(16).padStart(8, '0') + b.toString(16).padStart(8, '0');
+}
+
+/**
+ * A view usage for the viewer: name, view definitions, documentation, what it exposes, and its stakeholders (viewpoints ->
+ * concerns -> stakeholders, see viewStakeholders). renderings: file names a rendering of the view could have (the example
+ * model keeps them as views/<viewName>.svg, or views/<viewName>.md for an AI rendering in markdown). ai: see aiRenderingOf.
+ */
+/**
+ * The name of a view to show on the website: the attribute name of the view (e.g. attribute :>> name = "SYSMOD Map";), else
+ * that of the views it subsets or redefines, else that of its view definitions; '' if there is none.
+ */
+function viewLabel(M, view, seen = new Set()) {
+  if (!view || seen.has(view['@id'])) return '';
+  seen.add(view['@id']);
+  // only a text: the default of SYSMODView, (this as SysML::Element).name, is the name of the view usage anyway
+  const text = (f) => {
+    for (const r of M.all(f?.ownedRelationship)) {
+      const e = r['@type'] === 'FeatureValue' ? M.get(r.value) : null;
+      if (e?.['@type'] === 'LiteralString' && String(e.value).trim()) return String(e.value).trim();
+    }
+    return '';
+  };
+  const own = text(ownedFeaturesOf(M, view).find((f) => nameOf(f) === 'name' && f['@type'] === 'AttributeUsage'));
+  if (own) return own;
+  for (const s of M.all(view.ownedSpecialization)) {
+    const g = M.get(ref(s.general));
+    if (g && g['@type'] === 'ViewUsage' && !isBaseFeature(g)) { const t = viewLabel(M, g, seen); if (t) return t; }
+  }
+  return text(featureNamed(M, view, 'name', 'AttributeUsage')) || definitionsOf(M, view).map((d) => text(featureNamed(M, d, 'name', 'AttributeUsage'))).find(Boolean) || '';
+}
+
+function readView(M, view) {
+  const defs = definitionsOf(M, view);
+  const st = new Map();
+  for (const d of [view, ...defs]) for (const x of viewStakeholders(M, d)) st.set(x.name, x);
+  return {
+    id: view['@id'],
+    name: nameOf(view),
+    // the name to show (attribute name of the view), else the name of the view usage
+    label: viewLabel(M, view) || nameOf(view),
+    qualifiedName: view.qualifiedName || '',
+    definitions: defs.map(nameOf).filter(Boolean),
+    doc: viewDoc(M, view) || defs.map((d) => docOf(M, d, false)).find(Boolean) || '',
+    exposes: exposedOf(M, view),
+    stakeholders: [...st.values()].sort((a, b) => a.name.localeCompare(b.name)),
+    renderings: [...new Set([nameOf(view), ...defs.map((d) => lowerFirst(nameOf(d)))].filter(Boolean))].flatMap((n) => [n + '.svg', n + '.md']),
+    // the AI rendering of the view (prompt), null if it renders with a fixed notation
+    ai: aiRenderingOf(M, view),
+  };
+}
+
+/** The views of an element: its view usages (inherited ones included) that are entries of the feature views (if given), in order. */
+function viewsOf(M, el, viewsFeature = null) {
+  const base = viewsFeature ? M.byQName(viewsFeature) : null;
+  return featuresOf(M, el, 'ViewUsage')
+    .filter((v) => !isBaseFeature(v) && nameOf(v) && (!base || specializes(M, v, base)))
+    .map((v) => readView(M, v));
+}
+
+/** The entries of a feature of the environment (e.g. its tools): features that specialize it, without the base feature itself */
+const entriesOf = (M, env, qn) => {
+  const base = M.byQName(qn);
+  return base ? featuresOf(M, env).filter((f) => !isBaseFeature(f) && specializes(M, f, base)) : [];
+};
+
+/**
+ * The MBSE environment of a project (MBSEMethodology::MBSEEnvironment): the environment of the model whose rootProduct is
+ * the project, else the only environment of the model. null if there is none. With its tools, roles, organization units,
+ * methodology and its views (MBSEEnvironment::views). The other views of the project are reached through the SYSMOD Map.
+ */
+function readEnvironment(M, project) {
+  const envDef = M.byQName(MBSE.environment);
+  if (!envDef) return null;
+  const envs = [...M.ofType('OccurrenceDefinition'), ...M.ofType('OccurrenceUsage'), ...M.ofType('PartUsage')]
+    .filter((e) => e !== envDef && !isLibrary(e) && !(e.qualifiedName || '').startsWith('MBSEMethodology::') && specializes(M, e, envDef));
+  const ofProject = envs.filter((e) => entriesOf(M, e, MBSE.rootProduct).some((f) => specializes(M, f, project)));
+  const env = ofProject[0] || (envs.length === 1 ? envs[0] : null);
+  if (!env) return null;
+  const item = (f) => ({ id: f['@id'], name: nameOf(f), types: typeNames(M, f) });
+  const meth = entriesOf(M, env, MBSE.methodology)[0] || null;
+  const root = entriesOf(M, env, MBSE.rootProduct)[0] || null;
+  return {
+    id: env['@id'],
+    name: nameOf(env),
+    qualifiedName: env.qualifiedName || '',
+    doc: docOf(M, env, false),
+    tools: entriesOf(M, env, MBSE.tools).map(item),
+    roles: entriesOf(M, env, MBSE.roles).map(item),
+    orgUnits: entriesOf(M, env, MBSE.orgUnits).map(item),
+    methodology: meth ? item(meth) : null,
+    rootProduct: root ? item(root) : null,
+    views: viewsOf(M, env, MBSE.envViews),
+  };
+}
+
+/**
+ * The views of the project: the views of the step SetupProject (MethodologyBehavior::views) — of the setupProject of the
+ * methodology of the project's environment, else of the action definition SYSMODMethodology::Methods::SetupProject.
+ */
+function readProjectViews(M, project) {
+  const env = readEnvironment(M, project);
+  const meth = env?.methodology ? M.get(env.methodology.id) : null;
+  const setup = (meth && featuresOf(M, meth).find((f) => nameOf(f) === 'setupProject'))
+    || M.byQName('SYSMODMethodology::Methods::SetupProject');
+  return setup ? viewsOf(M, setup, MBSE.behaviorViews) : [];
+}
+
+/**
+ * The solution space of a project, for the completeness checks: the dependencies (#refinement) from the white boxes of the
+ * functional and logical architecture to requirements, the solution contexts with alternatives (variations), the trade
+ * studies, and the verification context with its verification cases.
+ */
+function readSolution(M, project, contexts) {
+  // the dependencies to requirements (#refinement dependency <part> to <requirement>); the metadata Refinement itself is a
+  // library element that the exported model does not always contain, so the requirement as supplier decides
+  const isRequirement = (x) => !!x && /^Requirement(Definition|Usage)$/.test(x['@type']);
+  const refinements = M.ofType('Dependency').filter((d) => M.all(d.supplier).some(isRequirement));
+  const refinementsOf = (ctx) => {
+    const impl = M.get(ctx?.systemImpl?.id);
+    if (!impl) return 0;
+    const owners = new Set([impl['@id'], ...definitionsOf(M, impl).map((d) => d['@id'])]);
+    return refinements.filter((d) => M.all(d.client).some((c) => {
+      const o = M.get(c.owningType ?? c.owner);
+      return o && (owners.has(o['@id']) || specializes(M, impl, o) || definitionsOf(M, impl).some((d) => specializes(M, d, o)));
+    })).length;
+  };
+  const byKey = Object.fromEntries(contexts.filter(Boolean).map((c) => [c.key, c]));
+  const variations = CONTEXTS.filter((d) => d.space === 'solution')
+    .filter((d) => [...roleOf(M, project, d.role), ...roleOf(M, project, `${d.role}Impl`)].some((x) => x.isVariation))
+    .map((d) => d.title);
+  const vc = roleOf(M, project, 'verificationContext')[0] || null;
+  const casesLib = M.byQName(`${SYSMOD.project}::verificationContext::verificationCases`);
+  const cases = vc && casesLib ? featuresOf(M, vc).filter((f) => f !== casesLib && !isLibrary(f) && specializes(M, f, casesLib)) : [];
+  return {
+    refinements: { FUC: refinementsOf(byKey.FUC), LAC: refinementsOf(byKey.LAC) },
+    variations,
+    tradeStudies: roleOf(M, project, 'tradeStudies', { transitive: true }).map(nameOf),
+    verificationContext: vc ? nameOf(vc) : '',
+    verificationCases: cases.map(nameOf),
+  };
+}
+
+/** Everything the viewer shows for one SYSMOD project. Plain data: strings, arrays, objects. */
+/**
+ * The products behind the cells of the SYSMOD Map Navigator (SYSMODMethodology::Products): their views
+ * (MBSEMethodology::Product::productViews) are shown in the section of the cell.
+ */
+const ARTIFACT_PRODUCTS = {
+  STAKE: 'StakeholderList', PS: 'ProblemStatement', NE: 'StakeholderNeeds', RE: 'SystemRequirements', UC: 'SystemUseCases',
+  SC: 'SpecificationSystem', BFAC: 'BrownfieldSystem', SIC: 'SystemIdeaSystem', FUC: 'FunctionalArchitecture',
+  LAC: 'LogicalArchitecture', PAC: 'ProductArchitecture',
+};
+
+/**
+ * The views of the artifacts of a project, per cell of the SYSMOD Map Navigator: { key: { product, views, subjectId } }.
+ * subjectId: the element of the project the views are about (the problem statement, the white box or the context of an
+ * architecture, else the project); an AI rendering gets its outline.
+ */
+function readArtifacts(M, project, v) {
+  const out = {};
+  const byKey = Object.fromEntries(v.contexts.filter(Boolean).map((c) => [c.key, c]));
+  for (const [key, name] of Object.entries(ARTIFACT_PRODUCTS)) {
+    const product = M.byQName(`SYSMODMethodology::Products::${name}`);
+    if (!product) continue;
+    const views = viewsOf(M, product, 'MBSEMethodology::Product::productViews');
+    if (!views.length) continue;
+    const ctx = byKey[key];
+    const subjectId = key === 'PS' && v.problemStatement ? v.problemStatement.id : ctx ? (ctx.impl?.id || ctx.context?.id) : project['@id'];
+    out[key] = { product: nameOf(product), views, subjectId: subjectId || project['@id'] };
+  }
+  return out;
+}
+
+function readProject(M, projectId) {
+  const project = M.get(projectId);
+  if (!project) throw new Error('The SYSMOD project is not in the loaded model.');
+  const ps = roleOf(M, project, 'problemStatement')[0];
+  const contexts = CONTEXTS.map((def) => readContext(M, project, def));
+  const byKey = Object.fromEntries(CONTEXTS.map((d, i) => [d.key, contexts[i]]));
+  const owner = roleOf(M, project, 'projectOwner')[0];
+  const sic = byKey.SIC;
+  const sicImpl = M.get(sic?.systemImpl?.id), sicSoi = M.get(sic?.system?.id);
+  const cover = featureNamed(M, project, 'projectCoverView', 'ViewUsage') || featureNamed(M, project, 'projectCover', 'ViewUsage');
+  const view = {
+    sysmodVersion: sysmodVersionOf(M),
+    coverView: cover ? nameOf(cover) : '',
+    id: project['@id'],
+    name: nameOf(project),
+    qualifiedName: project.qualifiedName || '',
+    doc: docOf(M, project, false),
+    purpose: valueNamed(M, project, 'purpose'),
+    scope: valueNamed(M, project, 'scope'),
+    owner: owner ? valueNamed(M, owner, 'name') || nameOf(owner) : '',
+    problemStatement: ps ? { id: ps['@id'], name: nameOf(ps), doc: docOf(M, ps, false) } : null,
+    // the system idea: the white box system of interest of the system idea context (its own text, else its definition's)
+    systemIdea: sic?.system ? {
+      name: sic.system.name,
+      types: (sicImpl ? typeNames(M, sicImpl) : sic.system.types),
+      doc: docOf(M, sicImpl) || docOf(M, sicSoi),
+      blackBox: sicImpl ? docOf(M, sicSoi) : '',
+    } : null,
+    objectives: readObjectives(M, project),
+    stakeholders: readStakeholders(M, project),
+    needs: readNeeds(M, project),
+    ...readRequirements(M, project),
+    useCases: readUseCases(M, byKey.SC),
+    contexts,
+    featureTrees: readFeatureTrees(M),
+    viewStakeholders: sectionStakeholders(M),
+    // the MBSE environment of the project with its views
+    environment: readEnvironment(M, project),
+    solution: readSolution(M, project, contexts),
+    // the views of the project: those of the step SetupProject
+    views: readProjectViews(M, project),
+  };
+  view.artifacts = readArtifacts(M, project, view);
+  view.map = mapOf(view);
+  view.checks = checksOf(view);
+  return view;
+}
+
+/** Which SYSMOD artifacts the project has: the status of the SYSMOD Map. */
+function mapOf(v) {
+  const ctx = Object.fromEntries(v.contexts.map((c, i) => [CONTEXTS[i].key, !!c]));
+  return {
+    FEATURE: v.featureTrees.length > 0,
+    STAKE: v.stakeholders.length > 0,
+    PS: !!v.problemStatement?.doc,
+    NE: v.needs.length > 0,
+    RE: v.requirements.length > 0,
+    UC: v.useCases.length > 0,
+    ...ctx,
+  };
+}
+
+/** Simple completeness checks (the "quality checks" of the original viewer, extended to SYSMOD v5). */
+function checksOf(v) {
+  const c = (id, ok, title, okText, failText) => ({ id, status: ok ? 'passed' : 'failed', title, text: ok ? okText : failText });
+  const owner = v.stakeholders.find((s) => s.owner);
+  const hasContexts = v.contexts.some(Boolean);
+  const s = v.solution || { refinements: {}, variations: [], tradeStudies: [], verificationContext: '', verificationCases: [] };
+  const space = (key) => CONTEXTS.find((d) => d.key === key)?.space;
+  const solution = v.contexts.filter((x) => x && space(x.key) === 'solution');
+  const archs = v.contexts.filter((x) => x && ['FUC', 'LAC', 'PAC'].includes(x.key));
+  const refined = v.contexts.filter((x) => x && x.systemImpl && ['FUC', 'LAC'].includes(x.key));
+  const checks = [
+    c('SYSMOD-001', !!v.problemStatement?.doc, 'Problem statement', 'The project has a problem statement with text.', 'The project has no problem statement with text (concern :>> problemStatement with a doc).'),
+    c('SYSMOD-002', !!owner, 'Project owner', `The project owner is ${owner?.name}.`, 'No stakeholder redefines projectOwner.'),
+    c('SYSMOD-003', v.stakeholders.length > 1, 'Stakeholders', `${v.stakeholders.length} stakeholders.`, 'Besides the project owner, no stakeholders are modeled (:> projectStakeholders).'),
+    c('SYSMOD-004', !!v.systemIdea, 'System idea', 'The system idea context has a system of interest.', 'No system idea context with a system of interest (:>> systemIdeaContext).'),
+    c('SYSMOD-005', v.contexts.some((x) => x && x.key === 'SC'), 'System context', 'The project has a specification context.', 'No specification context (:>> specificationContext).'),
+    c('SYSMOD-006', v.contexts.filter(Boolean).every((x) => x.actors.length > 0), 'Actors', 'Every context has actors.', `Contexts without actors: ${v.contexts.filter((x) => x && !x.actors.length).map((x) => x.title).join(', ')}.`),
+    c('SYSMOD-007', v.useCases.length > 0, 'Use cases', `${v.useCases.length} system use cases.`, 'The specification context has no system use cases.'),
+    c('SYSMOD-008', v.requirements.length > 0, 'Requirements', `${v.requirements.length} requirements.`, 'No requirements under the system requirement specification (:>> systemRequirementSpecification).'),
+    c('SYSMOD-009', v.requirements.every((r) => r.doc), 'Requirement texts', 'Every requirement has a text.', `Requirements without text: ${v.requirements.filter((r) => !r.doc).map((r) => r.name).join(', ')}.`),
+    // the solution space
+    c('SYSMOD-010', archs.length > 0, 'Solution architecture', `${archs.map((x) => x.title).join(', ')}.`, 'No functional, logical, or product architecture (:>> functionalContext, logicalContext, productContext).'),
+    c('SYSMOD-011', solution.every((x) => x.systemImpl && x.parts.length), 'White box architectures', 'Every solution context has a white box with an internal structure.',
+      `Solution contexts without a white box with parts (…ContextImpl): ${solution.filter((x) => !x.systemImpl || !x.parts.length).map((x) => x.title).join(', ')}.`),
+    c('SYSMOD-012', refined.every((x) => s.refinements[x.key] > 0), 'Requirement refinement', refined.map((x) => `${x.title}: ${s.refinements[x.key]} #refinement`).join(', ') + '.',
+      `No #refinement from the white box to requirements: ${refined.filter((x) => !s.refinements[x.key]).map((x) => x.title).join(', ')}.`),
+    c('SYSMOD-013', !s.variations.length || s.tradeStudies.length > 0, 'Trade study', `Alternatives in ${s.variations.join(', ')}, decided by ${s.tradeStudies.join(', ')}.`,
+      `Alternatives in ${s.variations.join(', ')}, but no trade study (:> tradeStudies).`),
+    c('SYSMOD-014', !!s.verificationContext, 'Verification context', `The verification context is ${s.verificationContext}.`, 'No verification context (:>> verificationContext).'),
+    c('SYSMOD-015', s.verificationCases.length > 0, 'Verification cases', `${s.verificationCases.length} verification case${s.verificationCases.length === 1 ? '' : 's'}: ${s.verificationCases.join(', ')}.`, 'The verification context has no verification cases (:> verificationCases).'),
+  ];
+  // Checks about the elements of a context or of the requirements do not apply while there are none (the existence checks 005 and 008 report that).
+  // nor checks about the solution contexts, the refinement, the trade studies or the verification cases while their elements are missing
+  const skip = { 'SYSMOD-006': !hasContexts, 'SYSMOD-009': !v.requirements.length, 'SYSMOD-011': !solution.length, 'SYSMOD-012': !refined.length,
+    'SYSMOD-013': !s.variations.length, 'SYSMOD-015': !s.verificationContext };
+  return checks.filter((x) => !skip[x.id]);
+}
+return { SYSMOD, CONTEXTS, createModel, declaredPackages, topPackages, libraryFilesFor, isLibrary, nameOf, specializes, directlySpecializes, docOf, definitionsOf, cleanDoc, featuresOf, ownedFeaturesOf, featureNamed, valueOf, exprText, findProjects, readContext, multiplicityOf, sysmodVersionOf, SECTION_VIEWS, viewStakeholders, sectionStakeholders, aiRenderingOf, outlineOf, AI_PROVIDERS, aiProvider, aiHttp, aiStreamEvent, aiAnswerText, aiErrorText, aiModelsHttp, aiModelNames, aiRequest, aiResult, hashText, readView, viewsOf, readEnvironment, readProjectViews, ARTIFACT_PRODUCTS, readArtifacts, readProject, mapOf, checksOf };
+})();
+
 {
   const data = JSON.parse(document.getElementById('sc-data').textContent);
-  window.sysmlCheckEmbedded = { adapter: __adapter, kernel: __kernel, files: data.files, library: data.library };
+  window.sysmlCheckEmbedded = { adapter: __adapter, kernel: __kernel, core: __core, files: data.files, library: data.library };
 }
 // src/sysml-check.js
 /* sysml-check.js: the <sysml-check> web component of the SYSMOD Checker and of mbse4u.com.
@@ -3731,8 +4983,11 @@ return { Element, LspServer, PreparedLibrary, Session, SettledOutcomes, canonica
                packages, e.g. private import SYSMOD::*, is checked together with the library files of role "library"
                (relative to the manifest, or to its optional "dir"),
                but only with those whose packages the model does not declare itself, the same rule as in the SYSMOD viewer;
-               a switch "SYSMOD library" turns this off, with url-params also ?sysmod-library=off).
-   Single file: window.sysmlCheckEmbedded = {adapter, kernel, files:{<name>: data URL}, library:{version, files:[{name,text}]}}
+               a switch "SYSMOD library" turns this off, with url-params also ?sysmod-library=off),
+               sysmod-checks (URL of sysmod-viewer-core.js: shows the switch "SYSMOD checks"; if it is on, the SYSMOD project of the model is
+               also checked with the completeness rules SYSMOD-001 …, the same as in the SYSMOD viewer; findings are warnings at the project;
+               with url-params also ?sysmod-checks=on).
+   Single file: window.sysmlCheckEmbedded = {adapter, kernel, core, files:{<name>: data URL}, library:{version, files:[{name,text}]}}
                provides everything in the page, nothing is loaded (checker/tools/build.mjs).
    Events: sysml-checked {source, response}, sysml-files-opened {names}. */
 (function(){
@@ -4075,6 +5330,7 @@ const TEMPLATE=`<style>${CSS}</style>
     </div>
     <div class="group">
       <label class="toggle" id="libtoggle" hidden title="Packages of the SYSMOD library that your model refers to but does not declare itself are added from the library. Your own packages are used as they are."><input type="checkbox" id="uselib" checked> Add missing SYSMOD packages</label>
+      <label class="toggle" id="chktoggle" hidden title="Also check the SYSMOD project of your model with the SYSMOD completeness rules: problem statement, project owner, stakeholders, system idea, specification, architectures, verification."><input type="checkbox" id="usechk"> SYSMOD checks</label>
       <label class="toggle"><input type="checkbox" id="live" checked> Check while typing</label>
     </div>
   </div>
@@ -4187,6 +5443,7 @@ class SysmlCheck extends HTMLElement{
     if(this.hasAttribute("no-live")) q("live").checked=false;
     if(this.getAttribute("language")==="kerml") q("lang").value="kerml";
     if(this.hasAttribute("sysmod-library")) q("libtoggle").hidden=false;
+    if(this.hasAttribute("sysmod-checks")) q("chktoggle").hidden=false;
     const sel=q("example");
     for(const [k,e] of Object.entries(EXAMPLES)){const o=document.createElement("option");o.value=k;o.textContent=e.label;sel.appendChild(o);}
 
@@ -4198,6 +5455,7 @@ class SysmlCheck extends HTMLElement{
       if(p.has("compact") && p.get("compact")!=="0" && p.get("compact")!=="false") this.setAttribute("compact","");
       if(p.get("language")==="kerml") q("lang").value="kerml";
       if(/^(off|0|false|no)$/i.test(p.get("sysmod-library")||"")) q("uselib").checked=false;
+      if(/^(on|1|true|yes)$/i.test(p.get("sysmod-checks")||"")) q("usechk").checked=true;
       if(src==null){ try{ const h=await decodeHash(location.hash); if(h!=null){src=h;fromUrl=true;} }catch(e){ this._hashError=String(e&&e.message||e); } }
       if(src==null && EXAMPLES[p.get("example")]) src=EXAMPLES[p.get("example")].src;
     }
@@ -4210,9 +5468,10 @@ class SysmlCheck extends HTMLElement{
     ta.addEventListener("input",()=>{
       if(this._files) this._files[this._active].text=ta.value;
       this._render(ta.value,null);
-      if(this._last) q("summary").innerHTML='<span class="stale">Edited since the last check.</span>';
+      if(this._last) q("summary").innerHTML='<span class="stale">Edited since the last check.'+(this._chkOn()&&q("live").checked?' With SYSMOD checks on, press Check model (Ctrl+Enter) to check again.':'')+'</span>';
       q("share").classList.remove("on");
-      if(q("live").checked && this._api){clearTimeout(this._timer);this._timer=setTimeout(()=>this.check(),600);}
+      /* the SYSMOD checks export the whole model (a few seconds): with them on, only "Check model" runs them */
+      if(q("live").checked && this._api && !this._chkOn()){clearTimeout(this._timer);this._timer=setTimeout(()=>this.check(),600);}
     });
     ta.addEventListener("keydown",e=>{
       if(e.key==="Escape"){this._escapeTab=true;return;}
@@ -4226,6 +5485,7 @@ class SysmlCheck extends HTMLElement{
     q("load").addEventListener("click",()=>this._start());
     q("lang").addEventListener("change",()=>{if(ta.value.trim()) this.check();});
     q("uselib").addEventListener("change",()=>{if(this._api && ta.value.trim()) this.check();});
+    q("usechk").addEventListener("change",()=>{if(this._api && ta.value.trim()) this.check();});
     q("copy").addEventListener("click",()=>this._copyLink());
     q("files").addEventListener("click",()=>q("fileinput").click());
     q("fileinput").addEventListener("change",()=>{ const f=q("fileinput"); this._openFiles(f.files); f.value=""; });
@@ -4402,6 +5662,33 @@ class SysmlCheck extends HTMLElement{
     const missing=names.filter(n=>!declared.has(n) && new RegExp("(?:^|[^\\w'])"+reEsc(n)+"\\s*::").test(code));
     return missing.length?{own:names.filter(n=>declared.has(n))}:null;
   }
+  /* SYSMOD checks (attribute sysmod-checks = sysmod-viewer-core.js): the completeness rules SYSMOD-001 … of the SYSMOD viewer, for the
+     SYSMOD project of the model. The rules live in sysmod-viewer-core.js (checksOf), not here. A failed rule is a warning at the project. */
+  _chkOn(){ return this.hasAttribute("sysmod-checks") && this._q("usechk").checked && this._q("lang").value==="sysml" && !!this._api && !!this._api.elements; }
+  _sysmodCore(){
+    if(this._corePromise) return this._corePromise;
+    return this._corePromise=EMBEDDED?Promise.resolve(EMBEDDED.core):import(new URL(this.getAttribute("sysmod-checks"),location.href).href);
+  }
+  /* units: everything handed to the engine (the library units start with LIB_UNIT); own: the names of the model's units.
+     Returns {diags, projects:[{name,passed,total}]}; only projects declared in the model's own units are checked. */
+  _sysmodFindings(units,own){
+    const core=this._core, M=core.createModel(this._api.elements(units)), found=[], diags=[], projects=[];
+    for(const p of core.findProjects(M)){
+      const re=new RegExp("(?<![\\w'])'?"+reEsc(p.name)+"'?(?![\\w'])");
+      let at=null;
+      for(const u of units){ if(!own.includes(u.name)) continue; const ls=u.text.split("\n");
+        for(let i=0;i<ls.length&&!at;i++){ const m=re.exec(ls[i]); if(m) at={unit:u.name,line:i+1,from:m.index+1,to:m.index+m[0].length+1}; } if(at) break; }
+      if(at) found.push({p,at});
+    }
+    for(const {p,at} of found){
+      const checks=core.readProject(M,p.id).checks, failed=checks.filter(c=>c.status!=="passed");
+      projects.push({name:p.name,passed:checks.length-failed.length,total:checks.length});
+      for(const c of failed) diags.push({severity:"warning",code:c.id,stage:"sysmod",unit:at.unit,
+        message:(found.length>1?p.name+": ":"")+c.title+": "+c.text,span:{startLine:at.line,startCol:at.from,endLine:at.line,endCol:at.to}});
+    }
+    if(!found.length) diags.push({severity:"info",code:"SYSMOD",stage:"sysmod",unit:own[0],message:"No SYSMOD project found, so there is nothing to check. A project is a part marked #project, or a specialization of SYSMOD::Project, in your model.",span:{startLine:1,startCol:1,endLine:1,endCol:1}});
+    return {diags,projects};
+  }
   check(){
     const q=this._q; clearTimeout(this._timer);
     if(!this._api) return;
@@ -4417,7 +5704,16 @@ class SysmlCheck extends HTMLElement{
       });
       return;
     }
-    q("run").disabled=true; q("summary").textContent="Checking…";
+    if(this._chkOn() && !this._core){
+      q("run").disabled=true;
+      q("verdict").innerHTML='<span class="loading"><span class="dot"></span>Loading the SYSMOD checks</span>';
+      this._sysmodCore().then(c=>{ this._core=c; this.check(); },e=>{
+        q("run").disabled=false; this._corePromise=null;
+        this._fail("The SYSMOD checks could not be loaded",String(e&&e.message||e));
+      });
+      return;
+    }
+    q("run").disabled=true; q("summary").textContent=this._chkOn()?"Checking, with the SYSMOD checks (a few seconds)…":"Checking…";
     setTimeout(()=>{
       const t0=performance.now(); let env;
       try{
@@ -4426,21 +5722,24 @@ class SysmlCheck extends HTMLElement{
           /* several files: one check of all of them (with the missing SYSMOD packages), findings per file */
           const own=new Set(need?need.own:[]), add=need?this._lib.files.filter(f=>!f.roots.some(n=>own.has(n))):[];
           const lang=q("lang").value, units=files.map(f=>({name:unitName(f.name,lang),text:f.text}));
-          const r=this._api.check([...add.map(f=>({name:LIB_UNIT+f.name,text:f.text})),...units]);
+          const all=[...add.map(f=>({name:LIB_UNIT+f.name,text:f.text})),...units], r=this._api.check(all);
+          const sc=this._chkOn()&&r.parsed?this._sysmodFindings(all,units.map(u=>u.name)):null; if(sc) r.diagnostics.push(...sc.diags);
           const isLib=d=>String(d.unit||"").startsWith(LIB_UNIT), mine=r.diagnostics.filter(d=>!isLib(d)), added=new Set(add.flatMap(f=>f.roots));
           env={result:{diagnostics:mine,root:{childIds:r.roots.filter(n=>!added.has(n))},parsed:r.parsed},
                files:files.map((f,i)=>({name:f.name,text:f.text,diagnostics:mine.filter(d=>d.unit===units[i].name)})),
-               sysmod:need?{version:this._lib.version,added:[...added],own:need.own,libraryFindings:r.diagnostics.length-mine.length}:null};
+               sysmod:need?{version:this._lib.version,added:[...added],own:need.own,libraryFindings:r.diagnostics.length-mine.length}:null,sysmodChecks:sc&&sc.projects};
           if(!need && !q("uselib").checked && this._sysmodNeed(src,true)) env.sysmodOff=true;
         } else if(need){
           const own=new Set(need.own), add=this._lib.files.filter(f=>!f.roots.some(n=>own.has(n)));
-          const OWN="model.sysml", r=this._api.check([...add.map(({name,text})=>({name:LIB_UNIT+name,text})),{name:OWN,text:src}]);
+          const OWN="model.sysml", all=[...add.map(({name,text})=>({name:LIB_UNIT+name,text})),{name:OWN,text:src}], r=this._api.check(all);
+          const sc=this._chkOn()&&r.parsed?this._sysmodFindings(all,[OWN]):null; if(sc) r.diagnostics.push(...sc.diags);
           const added=new Set(add.flatMap(f=>f.roots)), inLib=r.diagnostics.filter(d=>d.unit!==OWN).length;
           env={result:{diagnostics:r.diagnostics.filter(d=>d.unit===OWN),root:{childIds:r.roots.filter(n=>!added.has(n))},parsed:r.parsed},
-               sysmod:{version:this._lib.version,added:[...added],own:need.own,libraryFindings:inLib}};
+               sysmod:{version:this._lib.version,added:[...added],own:need.own,libraryFindings:inLib},sysmodChecks:sc&&sc.projects};
         } else {
           env=JSON.parse(this._api.call("ParseFile",JSON.stringify({content:src,language:q("lang").value})));
           if(!q("uselib").checked && this._sysmodNeed(src,true)) env.sysmodOff=true;
+          if(this._chkOn() && env.result && env.result.parsed){ const sc=this._sysmodFindings([{name:"model.sysml",text:src}],["model.sysml"]); env.result.diagnostics.push(...sc.diags); env.sysmodChecks=sc.projects; }
         }
       }
       catch(e){ env={error:{message:"The engine stopped: "+(e&&e.message||e)+". Reload the page to restart it."}}; }
@@ -4482,7 +5781,7 @@ class SysmlCheck extends HTMLElement{
       q("verdict").innerHTML='<span class="'+kind+'-t">'+(errs?"✗":"✓")+" "+(roots.length?"package "+roots.map(esc).join(", "):"model")+"</span>";
       lead=parts.length?"":"No findings. The model is valid. ";
     }
-    q("summary").textContent=lead+"Checked in "+Math.round(ms)+" ms."+(r.parsed===false?" Fix the syntax first: references and semantics are checked once the model parses.":"")+(r.error?" "+r.error:"")+(env.sysmod?" Added from the SYSMOD library"+(env.sysmod.version?" "+env.sysmod.version:"")+": "+env.sysmod.added.join(", ")+"."+(env.sysmod.own.length?" Your own: "+env.sysmod.own.join(", ")+".":"")+(env.sysmod.libraryFindings?" "+plural(env.sysmod.libraryFindings,"finding")+" in the library not shown.":"")+" Switch off “Add missing SYSMOD packages” to check your text alone.":"")+(env.sysmodOff?" Checked without the SYSMOD library (switched off).":"")+(this._fileNote?" "+this._fileNote:"");
+    q("summary").textContent=lead+"Checked in "+Math.round(ms)+" ms."+(r.parsed===false?" Fix the syntax first: references and semantics are checked once the model parses.":"")+(r.error?" "+r.error:"")+(env.sysmod?" Added from the SYSMOD library"+(env.sysmod.version?" "+env.sysmod.version:"")+": "+env.sysmod.added.join(", ")+"."+(env.sysmod.own.length?" Your own: "+env.sysmod.own.join(", ")+".":"")+(env.sysmod.libraryFindings?" "+plural(env.sysmod.libraryFindings,"finding")+" in the library not shown.":"")+" Switch off “Add missing SYSMOD packages” to check your text alone.":"")+(env.sysmodOff?" Checked without the SYSMOD library (switched off).":"")+(env.sysmodChecks&&env.sysmodChecks.length?" SYSMOD checks: "+env.sysmodChecks.map(p=>p.name+", "+p.passed+" of "+p.total+" rules passed").join("; ")+".":"")+(this._fileNote?" "+this._fileNote:"");
     for(const d of diags){
       const sp=at(d), li=document.createElement("li"), b=document.createElement("button");
       const sev=d.severity||"info", g=sev==="error"?"✗":sev==="warning"?"!":"i";

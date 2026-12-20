@@ -14,6 +14,11 @@
       "parent": ""
     },
     {
+      "name": "setupMBSEInfrastructure",
+      "type": "",
+      "parent": "setupProject"
+    },
+    {
       "name": "modelBrownfieldSystem",
       "type": "ModelBrownfieldSystem",
       "parent": ""
@@ -120,6 +125,11 @@
       "file": "examples/DeliveryDroneSystemControlStationProject.sysml",
       "steps": {
         "setupProject": {
+          "status": "open",
+          "percentage": 0.0,
+          "source": "default"
+        },
+        "setupMBSEInfrastructure": {
           "status": "open",
           "percentage": 0.0,
           "source": "default"
@@ -231,6 +241,11 @@
       "file": "examples/DeliveryDroneSystemProject.sysml",
       "steps": {
         "setupProject": {
+          "status": "done",
+          "percentage": 1.0,
+          "source": "model"
+        },
+        "setupMBSEInfrastructure": {
           "status": "done",
           "percentage": 1.0,
           "source": "model"

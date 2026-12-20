@@ -46,7 +46,7 @@ library package SYSMODMethodology {
      * | 4     | model    | Structure: contexts, parts, connections, allocations, and refinements                          | Does the result connect to other model elements as structure?              | ModelBrownfieldSystem, modelSpecificationContext, ModelSolutionArchitecture, modelFunctionalArchitecture, modelLogicalArchitecture, modelProductArchitecture, ModelSubProject |
      * | 5     | specify  | Verifiable or executable content: measurable requirements, constraints, and verification cases | Can a tool or test evaluate the result?                                    | SpecifySystem, specifySystemRequirements, specifyVerificationCases, SpecifyVerificationContext, SpecifyTradeStudy |
      *
-     * SetupProject, IntegrateSubProjects, and PerformVerification are outside the scale: SetupProject organizes the project rather
+     * SetupProject (with its nested step setupMBSEInfrastructure), IntegrateSubProjects, and PerformVerification are outside the scale: SetupProject organizes the project rather
      * than producing a product, IntegrateSubProjects combines the products of the sub-projects into the architecture of the parent
      * project, and PerformVerification executes the specified verification cases and reports their results.
      * A step that contains nested steps takes the verb of its most formal nested step.
@@ -283,7 +283,7 @@ library package SYSMODMethodology {
     action def SYSMODDefaultProcess :> MBSEMethodology::Process {
         doc
         /*
-            * The default SYSMOD process: setupProject, modelBrownfieldSystem, describeProblemStatement, identifyStakeholders,
+            * The default SYSMOD process: setupProject (with the nested step setupMBSEInfrastructure), modelBrownfieldSystem, describeProblemStatement, identifyStakeholders,
             * identifyStakeholderNeeds, describeSystemIdea, defineSystemObjectives, specifySystem, modelSolutionArchitecture (with the nested steps
             * modelFunctionalArchitecture, modelLogicalArchitecture, and modelProductArchitecture), modelSubProject, integrateSubProjects,
             * specifyVerificationContext, and performVerification, in this order. Between modelSubProject and integrateSubProjects, each
@@ -769,7 +769,7 @@ library package SYSMODMethodology {
          * e.g., SpecifySystem for the step specifySystem. A method describes how the step is performed: its model elements
          * are the parameters (e.g., the concern problemStatement), and the products that contain them (package Products)
          * subset inputs or outputs and bind their references to these parameters, so the output product of one step is the
-         * input product of others. Methods with nested steps (SpecifySystem, ModelSolutionArchitecture) define them as
+         * input product of others. Methods with nested steps (SetupProject, SpecifySystem, ModelSolutionArchitecture) define them as
          * submethods; the primary performer of the step is responsible for them unless a nested responsibleFor connection
          * assigns another role. Each method refines one or more ISO/IEC/IEEE 15288 processes (#refinement dependencies below).
          * Each method types its primary performer (redefinition of primaryPerformer) and names its additional performers
@@ -778,7 +778,7 @@ library package SYSMODMethodology {
          */
 
         action def SetupProject :> MBSEMethodology::Method {
-            doc /* Sets up a new SYSMOD project by assigning the project owner, purpose, and scope. Covers parts of the ISO 15288 Project Planning process. */
+            doc /* Sets up a new SYSMOD project by assigning the project owner, purpose, and scope, and sets up its MBSE infrastructure in the nested step setupMBSEInfrastructure. Covers parts of the ISO 15288 Project Planning process and, with the nested step, the Infrastructure Management process. */
             ref occurrence project : SYSMOD::Project :>> this {
                 doc /* The project that is set up. */
             }
@@ -801,6 +801,12 @@ library package SYSMODMethodology {
             assign project.projectOwner.name := projectDescription.projectOwnerName;
             assign project.purpose := projectDescription.projectPurpose;
             assign project.scope := projectDescription.projectScope;
+
+            action setupMBSEInfrastructure : MBSEMethodology::Method :> submethods {
+                @StepStatus;
+                doc /* Sets up the MBSE infrastructure for the project, including necessary tools, repositories, and initial configurations,
+                     * i.e., the MBSE environment whose rootProduct is the project. Refines the ISO 15288 Infrastructure Management process. */
+            }
 
             view projectView :> views, projectProduct.projectView {
                 doc /* The project cover as tree diagram: the project with the purpose, the scope, and the project owner that the step assigns. */
@@ -2480,6 +2486,7 @@ library package SYSMODMethodology {
     //
     private import ModelingMetadata::refinement;
     #refinement dependency Methods::SetupProject to ISO15288::Processes::ProjectPlanning;
+    #refinement dependency Methods::SetupProject::setupMBSEInfrastructure to ISO15288::Processes::InfrastructureManagement;
     #refinement dependency Methods::ModelBrownfieldSystem to ISO15288::Processes::BusinessOrMissionAnalysis;
     #refinement dependency Methods::DescribeProblemStatement to ISO15288::Processes::BusinessOrMissionAnalysis;
     #refinement dependency Methods::IdentifyStakeholders to ISO15288::Processes::StakeholderNeedsAndRequirementsDefinition;

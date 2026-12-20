@@ -130,7 +130,10 @@ package <DD> DeliveryDrone {
                 * station sub-project is modeled and its product architecture integrated. Verification has
                 * only started: MaxPayloadTest is the first verification case of the verification context;
                 * it is specified in specifySystem and bound to the product system in specifyVerificationContext. */
-                action :>> setupProject { @StepStatus { status = StepStatusKind::done; percentage = 1.0 as Percentage; } }
+                action :>> setupProject {
+                    @StepStatus { status = StepStatusKind::done; percentage = 1.0 as Percentage; }
+                    action :>> setupMBSEInfrastructure { @StepStatus { status = StepStatusKind::done; percentage = 1.0 as Percentage; } }
+                }
                 action :>> modelBrownfieldSystem { @StepStatus { status = StepStatusKind::done; percentage = 1.0 as Percentage; } }
                 action :>> describeProblemStatement { @StepStatus { status = StepStatusKind::done; percentage = 1.0 as Percentage; } }
                 action :>> identifyStakeholders { @StepStatus { status = StepStatusKind::done; percentage = 1.0 as Percentage; } }

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SYSMOD Checker</title>
+  <meta name="description" content="Check SysML v2 and KerML textual notation and SYSMOD models in your browser: syntax errors, unresolved references, naming conflicts and validation rules. Nothing is uploaded.">
+  <link rel="stylesheet" href="css/checker.css">
+</head>
+<body>
+<main class="page">
+  <header class="page-head">
+    <p class="stereo">tool</p>
+    <h1>SYSMOD Checker</h1>
+    <p>
+      Paste a SysML v2 model, open <strong>your files</strong> or load an example. The checker reports syntax errors, unresolved references, naming conflicts and
+      violations of the validation rules of the specification, each at its line. <a href="https://sysmod.org">SYSMOD</a> models are checked together with the
+      SYSMOD library. Your model stays in your browser; nothing is uploaded.
+    </p>
+  </header>
+
+  <sysml-check url-params example="valid" height="min(36rem, 65vh)"
+    engine-src="src/sysml-engine.js" engine-base="../viewer/vendor/engine/" sysmod-library="library.json"
+    share-base="https://mbse4u.com/tools/sysml-check/"
+    learn-href="https://mbse4u.com/books/sysml-v2-book/" learn-label="Why? The concepts behind the findings, in The SysML v2 Book"></sysml-check>
+  <noscript><p>The SYSMOD Checker needs JavaScript.</p></noscript>
+
+  <!-- file-note: only in index.html (tools/build.mjs leaves it out of the single file) -->
+  <div class="file-note" role="alert" hidden>
+    <p><strong>This page needs a web server.</strong> You opened <code>checker/index.html</code> from disk: browsers do not load its scripts that way.</p>
+    <p><strong>Without a server:</strong> open <a href="dist/sysmod-checker.html"><code>checker/dist/sysmod-checker.html</code></a>, the checker in one file with everything inside.</p>
+    <p><strong>With the current files of the repository:</strong> run <code>node viewer/tools/fetch-engine.mjs</code> once, start a web server in the main folder of the
+      repository (e.g. <code>python -m http.server 8000</code>) and open <code>http://localhost:8000/checker/</code>. See <code>checker/README.md</code>.</p>
+  </div>
+  <script>
+    if (location.protocol === 'file:') {
+      document.querySelector('.file-note').hidden = false;
+      document.querySelector('sysml-check').remove();
+    }
+  </script>
+  <!-- /file-note -->
+
+  <section class="notes" aria-labelledby="notes-h">
+    <h2 id="notes-h">Good to know</h2>
+    <ul>
+      <li><strong>SYSMOD library.</strong> If your model refers to a SYSMOD package (for example <code>private import SYSMOD::*;</code>) that it does not contain, the
+        checker adds that package from the library. Packages you bring along, such as your own adapted <code>SYSMOD.sysml</code>, are used as they are. Switch off
+        <em>Add missing SYSMOD packages</em> to check your text alone.</li>
+      <li><strong>Several files</strong> stay separate files, one tab each, and are checked together, so references across the files resolve.</li>
+      <li><strong>Copy link</strong> puts the model into the address after the <code>#</code> and opens it in the checker on mbse4u.com. That part of the address is not
+        sent to any server, but whoever gets the link can read the model.</li>
+      <li>References and semantics are checked once the model parses. The open-source engine is young: if it rejects something your tool accepts, treat that as a
+        question, not as a verdict.</li>
+    </ul>
+  </section>
+
+  <footer class="page-foot">
+    <p>
+      SYSMOD Checker of <a href="https://github.com/MBSE4U/sysmod-sysmlv2">MBSE4U/sysmod-sysmlv2</a> (Apache License 2.0), the same checker as on
+      <a href="https://mbse4u.com/tools/sysml-check/">mbse4u.com</a>. SysML v2 engine: <a href="https://github.com/Open-MBEE/sysml-toolkit">sysml-toolkit</a>
+      by Open-MBEE (Apache License 2.0) with the SysML v2 standard library (Eclipse Public License 2.0).
+    </p>
+  </footer>
+</main>
+<script src="src/sysml-check.js"></script>
+</body>
+</html>

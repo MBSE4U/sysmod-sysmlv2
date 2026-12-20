@@ -79,6 +79,7 @@ doc/MBSEMethodologyView.svg                         # Rendering of the general v
 DTFA.sysml                                          # Digital Thread Flow Analysis, an extension of MBSEMethodology owned by the MBSE environment
 editor/                                             # MBSE Methodology editor (static web app, see editor/README.md)
 viewer/                                             # SYSMOD viewer (web page; one-file build viewer/dist/sysmod-viewer.html, see viewer/README.md)
+checker/                                            # SYSMOD Checker (web page; one-file build checker/dist/sysmod-checker.html, see checker/README.md)
 SYSMODViews.md                                      # Generated, read-only documentation of the views of SYSMODMethodology.sysml
 scripts/generate_views_doc.py                       # Generates SYSMODViews.md (run after changing the library)
 examples/                                           # Delivery Drone example model
@@ -114,6 +115,12 @@ Double-click `editor/dist/mbse-methodology-editor.html` to use it without a web 
 [viewer/](viewer) contains a web page that shows a SYSMOD project of a SysML v2 model: the MBSE environment of the project with its methodology, tools, roles, organization units and views, the SYSMOD Map, the problem statement, the system idea and objectives, stakeholders, needs, requirements, use cases and the system context of every architecture. It reads the Delivery Drone example of this repository, your own `.sysml` or `.json` files, or a model on a SysML v2 API server, with the SysML v2 engine of Open-MBEE in the browser. It is the same viewer as on [mbse4u.com/tools/sysmod-viewer/](https://mbse4u.com/tools/sysmod-viewer/).
 
 Open `viewer/dist/sysmod-viewer.html` to use it without a web server. See [viewer/README.md](viewer/README.md).
+
+## SYSMOD Checker
+
+[checker/](checker) contains a web page that checks SysML v2 models, and SYSMOD models together with the SYSMOD library of this repository, with the SysML v2 engine of Open-MBEE in the browser: syntax, references, naming conflicts and validation rules. It is the same checker as on [mbse4u.com/tools/sysml-check/](https://mbse4u.com/tools/sysml-check/).
+
+Open `checker/dist/sysmod-checker.html` to use it without a web server. See [checker/README.md](checker/README.md).
 
 ## Views Documentation
 

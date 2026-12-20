@@ -1,32 +1,76 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="360" viewBox="0 0 1000 360" font-family="Segoe UI, Helvetica, Arial, sans-serif">
-  <!-- Rendering of DD::PRJ::problemStatementAIView : SYSMODMethodology::ViewDefinitions::ProblemStatementAIView (render asMarkdown, title = "Problem Statement").
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="520" viewBox="0 0 1000 520" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <!-- Rendering of DD::PRJ::problemStatementAIView : SYSMODMethodology::ViewDefinitions::ProblemStatementAIView (render asProblemStatementCard).
        Exposed: DD::PRJ::problemStatement (view usage inherited from SYSMOD::Project), filtered by
        @SysML::ConcernUsage and name == "problemStatement".
-       The card follows the create_prompt of asMarkdown: headline <title>, below the exposed element as text
-       (its doc, project owner, brownfield system, and priority). Illustrative example of an AI rendering. -->
-  <rect width="1000" height="360" fill="#ffffff"/>
+       The card follows the create_prompt of asProblemStatementCard: 'The problem' as quote, 'Today', 'Who has the problem',
+       'Today's system', and the priority, without SysML notation and without a solution. Illustrative example of an AI rendering. -->
+  <rect width="1000" height="520" fill="#f4f6f9"/>
 
   <text x="20" y="28" font-size="15" font-weight="600" fill="#333">[view] problemStatementAIView : ProblemStatementAIView — Delivery Drone Problem Statement</text>
 
-  <!-- Rendered markdown card -->
-  <rect x="20" y="46" width="960" height="270" rx="8" fill="#ffffff" stroke="#333" stroke-width="1.5"/>
-  <text x="966" y="64" font-size="11" fill="#555" text-anchor="end">rendered markdown · asMarkdown</text>
+  <!-- The problem -->
+  <rect x="20" y="44" width="960" height="176" rx="12" fill="#ffffff" stroke="#d6dde6"/>
+  <rect x="20" y="44" width="10" height="176" rx="5" fill="#c46a1c"/>
+  <text x="52" y="80" font-size="13" font-weight="700" fill="#c46a1c" letter-spacing="1.5">THE PROBLEM</text>
+  <text x="48" y="146" font-size="72" font-weight="700" fill="#f1d9c4">“</text>
+  <g font-size="21" font-weight="600" fill="#1f2d3d">
+    <text x="92" y="118">How can we deliver small packages to remote places faster and</text>
+    <text x="92" y="148">at lower cost than today's ground-based delivery, using our</text>
+    <text x="92" y="178">existing electric delivery drone platform?</text>
+  </g>
+  <rect x="842" y="62" width="122" height="28" rx="14" fill="#fbe3e1" stroke="#c0392b"/>
+  <text x="903" y="81" font-size="13" font-weight="700" fill="#c0392b" text-anchor="middle">Priority: critical</text>
 
-  <text x="44" y="98" font-size="24" font-weight="600" fill="#111">Problem Statement</text>
-  <line x1="44" y1="110" x2="956" y2="110" stroke="#eef2f7" stroke-width="2"/>
-
+  <!-- Today -->
+  <rect x="20" y="240" width="460" height="240" rx="12" fill="#ffffff" stroke="#d6dde6"/>
+  <text x="44" y="276" font-size="17" font-weight="600" fill="#1f4e79">Today</text>
   <g font-size="14" fill="#222">
-    <text x="44" y="138">How can we deliver small packages to remote places faster and at lower cost than today's ground-based delivery,</text>
-    <text x="44" y="157">using our existing electric delivery drone platform? The current drones must return to a ground dock to recharge,</text>
-    <text x="44" y="176">which limits their range and makes remote deliveries slow and expensive.</text>
-
-    <text x="44" y="210"><tspan font-weight="600">Project owner:</tspan> John Finch, head of drone engineering at the contractor and accountable for the project.</text>
-
-    <text x="44" y="240"><tspan font-weight="600">Brownfield system:</tspan> the existing delivery drone system (deliveryDroneSystemImpl), a fleet of drones,</text>
-    <text x="44" y="259">a control station, and docks where the drones are charged.</text>
-
-    <text x="44" y="292"><tspan font-weight="600">Priority:</tspan> <tspan fill="#2f6fb0">critical</tspan></text>
+    <g transform="translate(56 314)">
+      <path d="M0 -12 L12 9 L-12 9 Z" fill="#f6c343" stroke="#b7791f"/>
+      <text x="0" y="6" font-size="12" font-weight="700" fill="#5a3d00" text-anchor="middle">!</text>
+    </g>
+    <text x="80" y="312">Drones must return to a ground dock</text>
+    <text x="80" y="331">to recharge.</text>
+    <g transform="translate(56 374)">
+      <path d="M0 -12 L12 9 L-12 9 Z" fill="#f6c343" stroke="#b7791f"/>
+      <text x="0" y="6" font-size="12" font-weight="700" fill="#5a3d00" text-anchor="middle">!</text>
+    </g>
+    <text x="80" y="372">This limits their range.</text>
+    <g transform="translate(56 424)">
+      <path d="M0 -12 L12 9 L-12 9 Z" fill="#f6c343" stroke="#b7791f"/>
+      <text x="0" y="6" font-size="12" font-weight="700" fill="#5a3d00" text-anchor="middle">!</text>
+    </g>
+    <text x="80" y="422">Remote deliveries are slow and expensive.</text>
   </g>
 
-  <text x="20" y="352" font-size="11" fill="#777">Illustrative AI rendering based on the Delivery Drone example model.</text>
+  <!-- Who has the problem -->
+  <rect x="500" y="240" width="230" height="240" rx="12" fill="#ffffff" stroke="#d6dde6"/>
+  <text x="520" y="276" font-size="17" font-weight="600" fill="#1f4e79">Who has the problem</text>
+  <circle cx="615" cy="334" r="30" fill="#e3effa"/>
+  <circle cx="615" cy="325" r="10" fill="#2f6fb0"/>
+  <path d="M597 352 a18 14 0 0 1 36 0 z" fill="#2f6fb0"/>
+  <text x="615" y="392" font-size="16" font-weight="600" fill="#111" text-anchor="middle">John Finch</text>
+  <text x="615" y="412" font-size="13" fill="#2f6fb0" text-anchor="middle">Project owner</text>
+  <text x="615" y="430" font-size="13" fill="#2f6fb0" text-anchor="middle">Product Owner</text>
+
+  <!-- Today's system -->
+  <rect x="750" y="240" width="230" height="240" rx="12" fill="#ffffff" stroke="#d6dde6"/>
+  <text x="770" y="276" font-size="17" font-weight="600" fill="#1f4e79">Today's system</text>
+  <g transform="translate(865 332)" fill="none" stroke="#2f6fb0" stroke-width="2">
+    <line x1="-24" y1="-12" x2="24" y2="12"/>
+    <line x1="-24" y1="12" x2="24" y2="-12"/>
+    <circle cx="-24" cy="-12" r="8"/>
+    <circle cx="24" cy="-12" r="8"/>
+    <circle cx="-24" cy="12" r="8"/>
+    <circle cx="24" cy="12" r="8"/>
+    <rect x="-8" y="-6" width="16" height="12" rx="3" fill="#e3effa"/>
+  </g>
+  <text x="865" y="392" font-size="16" font-weight="600" fill="#111" text-anchor="middle">Delivery drone system</text>
+  <g font-size="13" fill="#444" text-anchor="middle">
+    <text x="865" y="416">A fleet of drones, a control</text>
+    <text x="865" y="434">station, and docks where the</text>
+    <text x="865" y="452">drones are charged.</text>
+  </g>
+
+  <text x="20" y="508" font-size="11" fill="#777">Illustrative AI rendering based on the Delivery Drone example model.</text>
 </svg>

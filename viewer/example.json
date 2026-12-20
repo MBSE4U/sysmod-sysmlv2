@@ -15,7 +15,7 @@
     {
       "name": "SYSMODMethodology.sysml",
       "role": "library",
-      "sha256": "767ef44fb95416dd8dece384a42d77b5f81c275c91527d58669578aec1184aae"
+      "sha256": "b751f407604d6c4003f61c97cd02d35a2ab556f8ee1511fa4b0c36fdecaedc76"
     },
     {
       "name": "SYSMOD4AI.sysml",
@@ -40,7 +40,7 @@
     {
       "name": "examples/DeliveryDroneSystemProject.sysml",
       "role": "example",
-      "sha256": "21a83d93e351abcad538d209e9e64cb65a42c50456bbe18706216f5588a0ad51"
+      "sha256": "30ec87c4e30c2a53c870c465e2bdde9ddc97cb019e534a62f59f54617199efaf"
     },
     {
       "name": "examples/DeliveryDroneSystemStakeholders.sysml",

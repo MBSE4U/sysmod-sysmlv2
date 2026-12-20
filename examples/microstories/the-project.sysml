@@ -16,8 +16,7 @@ package MicroStory_TheProject {
             attribute :>> name = "John Finch";
         }
 
-        // Two views for the project cover (purpose, scope, owner): one standard and one AI-enhanced.
-        view projectCoverView   : SYSMODMethodology::ViewDefinitions::ProjectView   { expose this; }
-        view projectCoverAIView : SYSMODMethodology::ViewDefinitions::ProjectAIView { expose this; }
+        // The views of the project cover (ProjectView and ProjectAIView) come from the SYSMOD layer:
+        // the product Project of SYSMODMethodology declares them.
     }
 }

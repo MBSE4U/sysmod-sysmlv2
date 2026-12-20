@@ -864,7 +864,7 @@ library package SYSMODMethodology {
                 doc /* The problem statement as tree diagram with the project owner as stakeholder and the brownfield system as subject, as the step describes it. */
             }
             view problemStatementAIView :> views, problemStatement.problemStatementAIView {
-                doc /* The problem statement as AI-generated summary in plain text, for the project owner and other readers who do not read SysML. */
+                doc /* The problem statement as AI-generated one-page card without SysML notation, for the project owner and other readers who do not read SysML. */
             }
         }
 
@@ -1524,7 +1524,7 @@ library package SYSMODMethodology {
                 expose problemStatement;
             }
             view problemStatementAIView : ViewDefinitions::ProblemStatementAIView :> productViews {
-                doc /* The problem statement as AI-generated summary. */
+                doc /* The problem statement as AI-generated one-page card without SysML notation. */
                 expose problemStatement;
             }
         }
@@ -2161,11 +2161,20 @@ library package SYSMODMethodology {
             render Views::asTreeDiagram;
         }
         view def ProblemStatementAIView :> ProblemStatementView {
-            doc /* Product "Problem Statement" as an AI-generated summary: a short markdown text with the problem statement, project owner, and brownfield system. */
-            attribute :>> name default "Problem Statement Summary";
-            render asMarkdown {
-                :>> title = "Problem Statement";
-            }
+            doc /* Product "Problem Statement" as an AI-generated one-page card for readers who do not read SysML, e.g., the project
+                    * owner, the client, or managers. It specializes ProblemStatementView, i.e., it shows the same content (the problem
+                    * statement with the project owner as stakeholder and the brownfield system as subject) and adds nothing, but replaces
+                    * the tree diagram by the AI rendering asProblemStatementCard, a designed presentation without SysML notation.
+                    */
+            attribute :>> name default "Problem Statement Overview";
+            render asProblemStatementCard;
+        }
+        rendering asProblemStatementCard : AIRendering :> Views::renderings {
+            doc /* AI rendering that turns the exposed problem statement into a one-page card in everyday language. The create_prompt
+                    * defines the layout: the problem as a large quote, the pain points of today, a card with the project owner who has
+                    * the problem, a card with today's (brownfield) system, and the priority as a badge; no solution.
+                    */
+            :>> create_prompt = "Create an attractive one-page card of the exposed problem statement for readers who do not know SysML, like a slide that opens a project kick-off. Use only the information of the exposed elements and their documentation; add nothing, invent no figures, and suggest no solution, since a problem statement is solution-free. Layout: (1) A headline 'The problem' and the core question or problem of the documentation as a large, highlighted quote in plain words. (2) If the documentation describes the limitations of today, a short list 'Today' with one warning icon per limitation (e.g., 'Drones must return to a ground dock to recharge'). (3) A card 'Who has the problem' with a person icon, the name of the project owner (the stakeholder of the problem statement), and the role in everyday words. (4) A card 'Today's system' with a simple icon, the name of the brownfield system (the subject) in everyday words (e.g., 'Delivery drone system' instead of 'deliveryDroneSystemImpl'), and one sentence from its documentation. (5) The priority of the problem statement as a colored badge (e.g., 'Priority: critical'). Use a calm color scheme with one accent color for the quote, rounded cards, simple icons, and generous white space. Use no SysML notation, no keywords, no stereotypes, and no technical identifiers.";
         }
 
         view def BrownfieldArchitectureView :> StandardViewDefinitions::GeneralView, SYSMODView {

@@ -23,13 +23,8 @@ package MicroStory_ProblemStatement {
             subject;
             stakeholder :>> projectOwner = johnFinch;
         }
-
-        // Two views of the same statement. SYSMODMethodology defines them;
-        // the project declares them and exposes its problem statement.
-        view problemStatementView : SYSMODMethodology::ViewDefinitions::ProblemStatementView { expose problemStatement; }
-        view problemStatementAIView : SYSMODMethodology::ViewDefinitions::ProblemStatementAIView { expose problemStatement; }
-        // Both satisfy the ProblemSolutionViewpoint, which frames the concerns
-        // ProblemSolutionPitch and MissionGoalsAndMeasures of the
-        // ProductManager and the Acquirer.
+        // The views of the problem statement (ProblemStatementView and
+        // ProblemStatementAIView) come from the SYSMOD layer: the product
+        // ProblemStatement of SYSMODMethodology declares them.
     }
 }

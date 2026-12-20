@@ -1176,7 +1176,7 @@ export function readProject(M, projectId) {
   };
   view.artifacts = readArtifacts(M, project, view);
   view.map = mapOf(view);
-  view.checks = checksOf(view);
+  view.checks = checksOf(view, readRules(M) || DEFAULT_RULES);
   return view;
 }
 
@@ -1194,40 +1194,84 @@ export function mapOf(v) {
   };
 }
 
-/** Simple completeness checks (the "quality checks" of the original viewer, extended to SYSMOD v5). */
-export function checksOf(v) {
-  const c = (id, ok, title, okText, failText) => ({ id, status: ok ? 'passed' : 'failed', title, text: ok ? okText : failText });
-  const owner = v.stakeholders.find((s) => s.owner);
-  const hasContexts = v.contexts.some(Boolean);
-  const s = v.solution || { refinements: {}, variations: [], tradeStudies: [], verificationContext: '', verificationCases: [] };
+// ---------- the SYSMOD rules ----------
+// What a rule is (id, title, severity, rationale, enabled) is declared in the SYSMOD library, package SYSMOD::Rules (SYSMOD.sysml):
+// one constraint definition per rule. Here is only how a rule is evaluated: RULES maps the rule id to a function. Rules in the
+// library without a function here are reported by rulesReport(); functions without a rule in the library do not run.
+// Without the library in the model (readRules gives null), DEFAULT_RULES applies; a test keeps it equal to SYSMOD.sysml.
+
+export const DEFAULT_RULES = [
+  ['SYSMOD-001', 'Problem statement'], ['SYSMOD-002', 'Project owner'], ['SYSMOD-003', 'Stakeholders'], ['SYSMOD-004', 'System idea'],
+  ['SYSMOD-005', 'System context'], ['SYSMOD-006', 'Actors'], ['SYSMOD-007', 'Use cases'], ['SYSMOD-008', 'Requirements'],
+  ['SYSMOD-009', 'Requirement texts'], ['SYSMOD-010', 'Solution architecture'], ['SYSMOD-011', 'White box architectures'],
+  ['SYSMOD-012', 'Requirement refinement'], ['SYSMOD-013', 'Trade study'], ['SYSMOD-014', 'Verification context'], ['SYSMOD-015', 'Verification cases'],
+].map(([id, title]) => ({ id, title, severity: 'warning', doc: '', enabled: true }));
+
+/** The rules declared in the model (SYSMOD::Rules of the library) in the order of the library, or null if there are none. */
+export function readRules(M) {
+  const pkg = M.byQName('SYSMOD::Rules');
+  if (!pkg) return null;
+  const literal = (u) => { const l = M.get((u.ownedMember || [])[0]); return l && 'value' in l ? l.value : undefined; };
+  const out = [];
+  for (const d of M.all(pkg.ownedMember)) {
+    const id = d.shortName || d.declaredShortName;
+    if (d['@type'] !== 'ConstraintDefinition' || !id) continue;
+    const attr = Object.fromEntries(M.all(d.ownedAttribute).map((u) => [u.declaredName, literal(u)]));
+    out.push({ id, name: d.declaredName || d.name, title: attr.title || d.declaredName || id,
+      severity: ['error', 'warning', 'info'].includes(attr.severity) ? attr.severity : 'warning',
+      doc: M.all(d.documentation).map((x) => (x.body || '').trim()).join(' '), enabled: attr.enabled !== false });
+  }
+  return out;
+}
+
+const RULES = {
+  'SYSMOD-001': (v) => [!!v.problemStatement?.doc, 'The project has a problem statement with text.', 'The project has no problem statement with text (concern :>> problemStatement with a doc).'],
+  'SYSMOD-002': (v, k) => [!!k.owner, `The project owner is ${k.owner?.name}.`, 'No stakeholder redefines projectOwner.'],
+  'SYSMOD-003': (v) => [v.stakeholders.length > 1, `${v.stakeholders.length} stakeholders.`, 'Besides the project owner, no stakeholders are modeled (:> projectStakeholders).'],
+  'SYSMOD-004': (v) => [!!v.systemIdea, 'The system idea context has a system of interest.', 'No system idea context with a system of interest (:>> systemIdeaContext).'],
+  'SYSMOD-005': (v) => [v.contexts.some((x) => x && x.key === 'SC'), 'The project has a specification context.', 'No specification context (:>> specificationContext).'],
+  'SYSMOD-006': (v, k) => [v.contexts.filter(Boolean).every((x) => x.actors.length > 0), 'Every context has actors.',
+    `Contexts without actors: ${v.contexts.filter((x) => x && !x.actors.length).map((x) => x.title).join(', ')}.`, !k.hasContexts],
+  'SYSMOD-007': (v) => [v.useCases.length > 0, `${v.useCases.length} system use cases.`, 'The specification context has no system use cases.'],
+  'SYSMOD-008': (v) => [v.requirements.length > 0, `${v.requirements.length} requirements.`, 'No requirements under the system requirement specification (:>> systemRequirementSpecification).'],
+  'SYSMOD-009': (v) => [v.requirements.every((r) => r.doc), 'Every requirement has a text.', `Requirements without text: ${v.requirements.filter((r) => !r.doc).map((r) => r.name).join(', ')}.`, !v.requirements.length],
+  // the solution space
+  'SYSMOD-010': (v, k) => [k.archs.length > 0, `${k.archs.map((x) => x.title).join(', ')}.`, 'No functional, logical, or product architecture (:>> functionalContext, logicalContext, productContext).'],
+  'SYSMOD-011': (v, k) => [k.solution.every((x) => x.systemImpl && x.parts.length), 'Every solution context has a white box with an internal structure.',
+    `Solution contexts without a white box with parts (…ContextImpl): ${k.solution.filter((x) => !x.systemImpl || !x.parts.length).map((x) => x.title).join(', ')}.`, !k.solution.length],
+  'SYSMOD-012': (v, k) => [k.refined.every((x) => k.s.refinements[x.key] > 0), k.refined.map((x) => `${x.title}: ${k.s.refinements[x.key]} #refinement`).join(', ') + '.',
+    `No #refinement from the white box to requirements: ${k.refined.filter((x) => !k.s.refinements[x.key]).map((x) => x.title).join(', ')}.`, !k.refined.length],
+  'SYSMOD-013': (v, k) => [!k.s.variations.length || k.s.tradeStudies.length > 0, `Alternatives in ${k.s.variations.join(', ')}, decided by ${k.s.tradeStudies.join(', ')}.`,
+    `Alternatives in ${k.s.variations.join(', ')}, but no trade study (:> tradeStudies).`, !k.s.variations.length],
+  'SYSMOD-014': (v, k) => [!!k.s.verificationContext, `The verification context is ${k.s.verificationContext}.`, 'No verification context (:>> verificationContext).'],
+  'SYSMOD-015': (v, k) => [k.s.verificationCases.length > 0, `${k.s.verificationCases.length} verification case${k.s.verificationCases.length === 1 ? '' : 's'}: ${k.s.verificationCases.join(', ')}.`,
+    'The verification context has no verification cases (:> verificationCases).', !k.s.verificationContext],
+};
+// A function returns [passed, text if passed, text if failed, not applicable]. Checks about the elements of a context or of the
+// requirements, the solution contexts, the refinement, the trade studies or the verification cases do not apply while there are
+// none of these (the existence checks 005, 008, 010, 014 report that).
+
+/** Which rules of the library can be evaluated here, and which functions have no rule: for maintainers and tests */
+export function rulesReport(rules = DEFAULT_RULES) {
+  const ids = new Set(rules.map((r) => r.id));
+  return { notImplemented: rules.filter((r) => !RULES[r.id]).map((r) => r.id), notDeclared: Object.keys(RULES).filter((id) => !ids.has(id)), disabled: rules.filter((r) => !r.enabled).map((r) => r.id) };
+}
+
+/** Completeness checks of a SYSMOD project by the rules of the library (rules = readRules(M), by default the built-in copy). */
+export function checksOf(v, rules = DEFAULT_RULES) {
   const space = (key) => CONTEXTS.find((d) => d.key === key)?.space;
   const solution = v.contexts.filter((x) => x && space(x.key) === 'solution');
-  const archs = v.contexts.filter((x) => x && ['FUC', 'LAC', 'PAC'].includes(x.key));
-  const refined = v.contexts.filter((x) => x && x.systemImpl && ['FUC', 'LAC'].includes(x.key));
-  const checks = [
-    c('SYSMOD-001', !!v.problemStatement?.doc, 'Problem statement', 'The project has a problem statement with text.', 'The project has no problem statement with text (concern :>> problemStatement with a doc).'),
-    c('SYSMOD-002', !!owner, 'Project owner', `The project owner is ${owner?.name}.`, 'No stakeholder redefines projectOwner.'),
-    c('SYSMOD-003', v.stakeholders.length > 1, 'Stakeholders', `${v.stakeholders.length} stakeholders.`, 'Besides the project owner, no stakeholders are modeled (:> projectStakeholders).'),
-    c('SYSMOD-004', !!v.systemIdea, 'System idea', 'The system idea context has a system of interest.', 'No system idea context with a system of interest (:>> systemIdeaContext).'),
-    c('SYSMOD-005', v.contexts.some((x) => x && x.key === 'SC'), 'System context', 'The project has a specification context.', 'No specification context (:>> specificationContext).'),
-    c('SYSMOD-006', v.contexts.filter(Boolean).every((x) => x.actors.length > 0), 'Actors', 'Every context has actors.', `Contexts without actors: ${v.contexts.filter((x) => x && !x.actors.length).map((x) => x.title).join(', ')}.`),
-    c('SYSMOD-007', v.useCases.length > 0, 'Use cases', `${v.useCases.length} system use cases.`, 'The specification context has no system use cases.'),
-    c('SYSMOD-008', v.requirements.length > 0, 'Requirements', `${v.requirements.length} requirements.`, 'No requirements under the system requirement specification (:>> systemRequirementSpecification).'),
-    c('SYSMOD-009', v.requirements.every((r) => r.doc), 'Requirement texts', 'Every requirement has a text.', `Requirements without text: ${v.requirements.filter((r) => !r.doc).map((r) => r.name).join(', ')}.`),
-    // the solution space
-    c('SYSMOD-010', archs.length > 0, 'Solution architecture', `${archs.map((x) => x.title).join(', ')}.`, 'No functional, logical, or product architecture (:>> functionalContext, logicalContext, productContext).'),
-    c('SYSMOD-011', solution.every((x) => x.systemImpl && x.parts.length), 'White box architectures', 'Every solution context has a white box with an internal structure.',
-      `Solution contexts without a white box with parts (…ContextImpl): ${solution.filter((x) => !x.systemImpl || !x.parts.length).map((x) => x.title).join(', ')}.`),
-    c('SYSMOD-012', refined.every((x) => s.refinements[x.key] > 0), 'Requirement refinement', refined.map((x) => `${x.title}: ${s.refinements[x.key]} #refinement`).join(', ') + '.',
-      `No #refinement from the white box to requirements: ${refined.filter((x) => !s.refinements[x.key]).map((x) => x.title).join(', ')}.`),
-    c('SYSMOD-013', !s.variations.length || s.tradeStudies.length > 0, 'Trade study', `Alternatives in ${s.variations.join(', ')}, decided by ${s.tradeStudies.join(', ')}.`,
-      `Alternatives in ${s.variations.join(', ')}, but no trade study (:> tradeStudies).`),
-    c('SYSMOD-014', !!s.verificationContext, 'Verification context', `The verification context is ${s.verificationContext}.`, 'No verification context (:>> verificationContext).'),
-    c('SYSMOD-015', s.verificationCases.length > 0, 'Verification cases', `${s.verificationCases.length} verification case${s.verificationCases.length === 1 ? '' : 's'}: ${s.verificationCases.join(', ')}.`, 'The verification context has no verification cases (:> verificationCases).'),
-  ];
-  // Checks about the elements of a context or of the requirements do not apply while there are none (the existence checks 005 and 008 report that).
-  // nor checks about the solution contexts, the refinement, the trade studies or the verification cases while their elements are missing
-  const skip = { 'SYSMOD-006': !hasContexts, 'SYSMOD-009': !v.requirements.length, 'SYSMOD-011': !solution.length, 'SYSMOD-012': !refined.length,
-    'SYSMOD-013': !s.variations.length, 'SYSMOD-015': !s.verificationContext };
-  return checks.filter((x) => !skip[x.id]);
+  const k = {
+    owner: v.stakeholders.find((x) => x.owner), hasContexts: v.contexts.some(Boolean), solution,
+    s: v.solution || { refinements: {}, variations: [], tradeStudies: [], verificationContext: '', verificationCases: [] },
+    archs: v.contexts.filter((x) => x && ['FUC', 'LAC', 'PAC'].includes(x.key)),
+    refined: v.contexts.filter((x) => x && x.systemImpl && ['FUC', 'LAC'].includes(x.key)),
+  };
+  const out = [];
+  for (const r of rules) {
+    if (!r.enabled || !RULES[r.id]) continue;
+    const [ok, okText, failText, skip] = RULES[r.id](v, k);
+    if (!skip) out.push({ id: r.id, status: ok ? 'passed' : 'failed', title: r.title, text: ok ? okText : failText, severity: r.severity, rationale: r.doc });
+  }
+  return out;
 }

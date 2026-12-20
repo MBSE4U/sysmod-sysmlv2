@@ -714,7 +714,7 @@ class SysmlCheck extends HTMLElement{
     for(const {p,at} of found){
       const checks=core.readProject(M,p.id).checks, failed=checks.filter(c=>c.status!=="passed");
       projects.push({name:p.name,passed:checks.length-failed.length,total:checks.length});
-      for(const c of failed) diags.push({severity:"warning",code:c.id,stage:"sysmod",unit:at.unit,
+      for(const c of failed) diags.push({severity:c.severity||"warning",code:c.id,stage:"sysmod",unit:at.unit,
         message:(found.length>1?p.name+": ":"")+c.title+": "+c.text,span:{startLine:at.line,startCol:at.from,endLine:at.line,endCol:at.to}});
     }
     if(!found.length) diags.push({severity:"info",code:"SYSMOD",stage:"sysmod",unit:own[0],message:"No SYSMOD project found, so there is nothing to check. A project is a part marked #project, or a specialization of SYSMOD::Project, in your model.",span:{startLine:1,startCol:1,endLine:1,endCol:1}});

@@ -80,6 +80,26 @@ for (const mode of ["passthrough", "closure"]) {
         const ids = v.checks.map((c) => c.id + ":" + c.status);
         for (const id of ["SYSMOD-010", "SYSMOD-011", "SYSMOD-012", "SYSMOD-013", "SYSMOD-014", "SYSMOD-015"]) assert(ids.includes(id + ":passed"), id + " passed");
     });
+    check(`${mode}: the rules come from SYSMOD::Rules of the library, with severity and rationale`, () => {
+        const rules = core.readRules(M);
+        assert(rules && rules.length >= 15, "no rules read from the library");
+        same(rules.map((r) => ({ id: r.id, title: r.title, severity: r.severity, enabled: r.enabled })), core.DEFAULT_RULES.map((r) => ({ id: r.id, title: r.title, severity: r.severity, enabled: r.enabled })), "DEFAULT_RULES equals SYSMOD.sysml");
+        assert(rules.every((r) => r.doc.length > 20), "every rule has a rationale");
+        same(core.rulesReport(rules), { notImplemented: [], notDeclared: [], disabled: [] }, "every rule has a function and vice versa");
+        assert(v.checks.every((c) => c.severity && c.rationale), "checks carry severity and rationale");
+    });
+    check(`${mode}: a rule can be switched off, changed, added or deleted in the library`, () => {
+        const rules = core.readRules(M).map((r) => ({ ...r }));
+        const off = rules.map((r) => (r.id === "SYSMOD-003" ? { ...r, enabled: false } : r));
+        assert(!core.checksOf(v, off).some((c) => c.id === "SYSMOD-003"), "disabled rule still runs");
+        const sev = rules.map((r) => (r.id === "SYSMOD-001" ? { ...r, severity: "error", title: "Problem" } : r));
+        const c1 = core.checksOf(v, sev).find((c) => c.id === "SYSMOD-001");
+        same([c1.severity, c1.title], ["error", "Problem"], "changed rule");
+        const extra = [...rules, { id: "SYSMOD-099", title: "New", severity: "info", doc: "", enabled: true }];
+        same(core.rulesReport(extra).notImplemented, ["SYSMOD-099"], "a rule without a function is reported");
+        assert(!core.checksOf(v, extra).some((c) => c.id === "SYSMOD-099"), "a rule without a function does not run");
+        assert(!core.checksOf(v, rules.slice(1)).some((c) => c.id === "SYSMOD-001"), "a deleted rule does not run");
+    });
     check(`${mode}: AI renderings: prompts of the AI views and the request with the model content`, () => {
         const envAI = env.views.find((x) => x.name === "mbseEnvironmentAIView"), projAI = v.views.find((x) => x.name === "projectAIView");
         same([envAI?.ai?.rendering, projAI?.ai?.rendering], ["asEnvironmentMap", "asProjectOverview"], "AI renderings");

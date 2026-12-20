@@ -700,4 +700,106 @@ library package SYSMOD {
         :>> baseType = continuousUseCases meta SysML::Type;
         :> annotatedElement : SysML::UseCaseDefinition;
     }
+
+    //
+    // Rules
+    //
+    // The SYSMOD rules that the SYSMOD viewer and the SysML v2 checker apply to a SYSMOD project. One constraint definition per
+    // rule: the short name is the rule id, the declared name the title, the doc the rationale, and the attribute severity
+    // ("error", "warning" or "info"). A rule that is not wanted any more is deleted here or has "enabled = false".
+    // The evaluation of a rule is implemented in viewer/src/sysmod-viewer-core.js (RULES), by id, until a SysML engine can
+    // evaluate constraint expressions.
+    //
+    package Rules {
+        constraint def <'SYSMOD-001'> ProblemStatementDefined {
+            doc /* A project starts with the problem it solves. Without a problem statement text, nobody can tell what the project is for. */
+            attribute title = "Problem statement";
+            attribute severity = "warning";
+            attribute enabled = true;
+        }
+        constraint def <'SYSMOD-002'> ProjectOwnerDefined {
+            doc /* Every project has exactly one owner who decides about scope and priorities. */
+            attribute title = "Project owner";
+            attribute severity = "warning";
+            attribute enabled = true;
+        }
+        constraint def <'SYSMOD-003'> StakeholdersModeled {
+            doc /* Besides the project owner, the people and organizations affected by the system are the source of needs and requirements. */
+            attribute title = "Stakeholders";
+            attribute severity = "warning";
+            attribute enabled = true;
+        }
+        constraint def <'SYSMOD-004'> SystemIdeaDefined {
+            doc /* The system idea context names the system of interest and is the starting point of the specification. */
+            attribute title = "System idea";
+            attribute severity = "warning";
+            attribute enabled = true;
+        }
+        constraint def <'SYSMOD-005'> SpecificationContextDefined {
+            doc /* The specification context shows the system of interest in its environment. */
+            attribute title = "System context";
+            attribute severity = "warning";
+            attribute enabled = true;
+        }
+        constraint def <'SYSMOD-006'> ContextsHaveActors {
+            doc /* A context without actors does not say who or what interacts with the system. */
+            attribute title = "Actors";
+            attribute severity = "warning";
+            attribute enabled = true;
+        }
+        constraint def <'SYSMOD-007'> UseCasesDefined {
+            doc /* System use cases describe the benefit of the system for its actors and structure the requirements. */
+            attribute title = "Use cases";
+            attribute severity = "warning";
+            attribute enabled = true;
+        }
+        constraint def <'SYSMOD-008'> RequirementsDefined {
+            doc /* The system requirement specification collects the requirements the solution must fulfill. */
+            attribute title = "Requirements";
+            attribute severity = "warning";
+            attribute enabled = true;
+        }
+        constraint def <'SYSMOD-009'> RequirementsHaveText {
+            doc /* A requirement without a text cannot be understood, implemented or verified. */
+            attribute title = "Requirement texts";
+            attribute severity = "warning";
+            attribute enabled = true;
+        }
+        constraint def <'SYSMOD-010'> SolutionArchitectureDefined {
+            doc /* The solution space needs at least one functional, logical, or product architecture. */
+            attribute title = "Solution architecture";
+            attribute severity = "warning";
+            attribute enabled = true;
+        }
+        constraint def <'SYSMOD-011'> WhiteBoxArchitectures {
+            doc /* A solution context needs a white box with an internal structure, otherwise the architecture is only a black box. */
+            attribute title = "White box architectures";
+            attribute severity = "warning";
+            attribute enabled = true;
+        }
+        constraint def <'SYSMOD-012'> RequirementsRefined {
+            doc /* The white box refines the requirements (#refinement) so that each requirement is traceable to the architecture. */
+            attribute title = "Requirement refinement";
+            attribute severity = "warning";
+            attribute enabled = true;
+        }
+        constraint def <'SYSMOD-013'> TradeStudyForAlternatives {
+            doc /* Alternatives (variations) are decided by a trade study, so that the decision is documented. */
+            attribute title = "Trade study";
+            attribute severity = "warning";
+            attribute enabled = true;
+        }
+        constraint def <'SYSMOD-014'> VerificationContextDefined {
+            doc /* The verification context defines how the requirements are verified. */
+            attribute title = "Verification context";
+            attribute severity = "warning";
+            attribute enabled = true;
+        }
+        constraint def <'SYSMOD-015'> VerificationCasesDefined {
+            doc /* A verification context without verification cases verifies nothing. */
+            attribute title = "Verification cases";
+            attribute severity = "warning";
+            attribute enabled = true;
+        }
+    }
 }

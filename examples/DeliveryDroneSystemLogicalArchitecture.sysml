@@ -50,7 +50,7 @@ package <DD_LOGICAL> DeliveryDroneSystemLogicalArchitecture {
         doc
         /* The white box context of the logical architecture: adds the
          * technology-independent building blocks of the logical system. */
-        #system part :>> deliveryDroneSystemImpl : DeliveryDroneLogicalSystemImpl;
+        #system part :>> DD_SPECIFICATION::DeliveryDroneSystemContextImpl::deliveryDroneSystemImpl, DeliveryDroneLogicalContext::deliveryDroneSystem : DeliveryDroneLogicalSystemImpl;
     }
     part def DeliveryDroneLogicalSystem :> DD_SPECIFICATION::DeliveryDroneSystem {
         doc

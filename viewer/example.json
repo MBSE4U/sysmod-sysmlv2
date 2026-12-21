@@ -60,7 +60,7 @@
     {
       "name": "examples/DeliveryDroneSystemSpecification.sysml",
       "role": "example",
-      "sha256": "f8b2bc3f6c39de703d783eb63dad4b37c5cb054a4fdbb39ddfd71e98e015cbee"
+      "sha256": "048b22b1a39fc3fbe3d89d0e092dfd2025efe5cb945b03eecd9a77108d9b3941"
     },
     {
       "name": "examples/DeliveryDroneSystemFunctionalArchitecture.sysml",
@@ -70,12 +70,12 @@
     {
       "name": "examples/DeliveryDroneSystemLogicalArchitecture.sysml",
       "role": "example",
-      "sha256": "cf3e1e745514d254266e1e010f3ecafc70f7c8f4c2c22ece5e9157b4f885f7b2"
+      "sha256": "b74c31f332f48e7aeb739ead23a4b7fc29dd3c45a0c5765a0ab98696b2fe6514"
     },
     {
       "name": "examples/DeliveryDroneSystemProductArchitecture.sysml",
       "role": "example",
-      "sha256": "c5b31932b11754458df4b6cc97a55bba5b9e75d3a2569a1e3ea3a837497f6620"
+      "sha256": "ba02754063012a440b8e69aa03b9b94ede9501c671f7c19c1129c283782ae719"
     },
     {
       "name": "examples/DeliveryDroneSystemControlStationProject.sysml",

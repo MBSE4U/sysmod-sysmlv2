@@ -57,7 +57,7 @@ package <DD_SPECIFICATION> DeliveryDroneSystemSpecification {
         doc
         /* The white-box specification context: adds the internal structure of
          * the specification system. */
-        #system part deliveryDroneSystemImpl :>> deliveryDroneSystemImpl : DeliveryDroneSystemImpl;
+        #system part deliveryDroneSystemImpl :>> DD_SYSTEMIDEA::DeliveryDroneSystemIdeaContextImpl::deliveryDroneSystemImpl, DeliveryDroneSystemContext::deliveryDroneSystem : DeliveryDroneSystemImpl;
     }
     part def DeliveryDroneSystem :> DD_SYSTEMIDEA::DeliveryDroneSystem {
         doc

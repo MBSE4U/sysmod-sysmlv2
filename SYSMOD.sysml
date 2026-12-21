@@ -57,7 +57,6 @@ library package SYSMOD {
             attribute :>> priority default LevelKind::critical;
         }
 
-
         //
         // Stakeholders and their Needs
         //
@@ -312,6 +311,13 @@ library package SYSMOD {
              * e.g., end #derive ::> <sub-project usage>.handoverRequirements.<requirement>. They are declared in this project, where
              * the requirements of both levels are accessible; the sub-project does not need access to this project. Together with the
              * subProjects, they form the specification tree. Created by the modelSubProject step. */
+        }
+
+        //
+        // SYSMOD Rules
+        //
+        assert constraint sysmodRuleSet : Rules::SYSMODRuleSet {
+            in occurrence project = this as SYSMOD::Project;
         }
     }
     abstract occurrence projects : Project [*] {
@@ -704,12 +710,6 @@ library package SYSMOD {
     //
     // Rules
     //
-    // The SYSMOD rules that the SYSMOD viewer and the SysML v2 checker apply to a SYSMOD project. One constraint definition per
-    // rule: the short name is the rule id, the declared name the title, the doc the rationale, and the attribute severity
-    // (RuleSeverity: error, warning or info). A rule that is not wanted any more is deleted here or has "enabled = false".
-    // The evaluation of a rule is implemented in viewer/src/sysmod-viewer-core.js (RULES), by id, until a SysML engine can
-    // evaluate constraint expressions.
-    //
     package Rules {
         enum def RuleSeverity {
             doc /* How serious a failed rule is. */
@@ -717,95 +717,139 @@ library package SYSMOD {
             enum warning;
             enum info;
         }
-        constraint def <'SYSMOD-001'> ProblemStatementDefined {
-            doc /* A project starts with the problem it solves. Without a problem statement text, nobody can tell what the project is for. */
-            attribute title = "Problem statement";
-            attribute severity : RuleSeverity = RuleSeverity::warning;
-            attribute enabled = true;
+        abstract constraint def AbstractSYSMODRule {
+            doc /* Base class for all SYSMOD rules. */
+            attribute title : ScalarValues::String;
+            attribute severity : RuleSeverity default RuleSeverity::info;
+            attribute enabled : ScalarValues::Boolean default true;
         }
-        constraint def <'SYSMOD-002'> ProjectOwnerDefined {
-            doc /* Every project has exactly one owner who decides about scope and priorities. */
-            attribute title = "Project owner";
-            attribute severity : RuleSeverity = RuleSeverity::warning;
-            attribute enabled = true;
-        }
-        constraint def <'SYSMOD-003'> StakeholdersModeled {
-            doc /* Besides the project owner, the people and organizations affected by the system are the source of needs and requirements. */
-            attribute title = "Stakeholders";
-            attribute severity : RuleSeverity = RuleSeverity::warning;
-            attribute enabled = true;
-        }
-        constraint def <'SYSMOD-004'> SystemIdeaDefined {
-            doc /* The system idea context names the system of interest and is the starting point of the specification. */
-            attribute title = "System idea";
-            attribute severity : RuleSeverity = RuleSeverity::warning;
-            attribute enabled = true;
-        }
-        constraint def <'SYSMOD-005'> SpecificationContextDefined {
-            doc /* The specification context shows the system of interest in its environment. */
-            attribute title = "System context";
-            attribute severity : RuleSeverity = RuleSeverity::warning;
-            attribute enabled = true;
-        }
-        constraint def <'SYSMOD-006'> ContextsHaveActors {
-            doc /* A context without actors does not say who or what interacts with the system. */
-            attribute title = "Actors";
-            attribute severity : RuleSeverity = RuleSeverity::warning;
-            attribute enabled = true;
-        }
-        constraint def <'SYSMOD-007'> UseCasesDefined {
-            doc /* System use cases describe the benefit of the system for its actors and structure the requirements. */
-            attribute title = "Use cases";
-            attribute severity : RuleSeverity = RuleSeverity::warning;
-            attribute enabled = true;
-        }
-        constraint def <'SYSMOD-008'> RequirementsDefined {
-            doc /* The system requirement specification collects the requirements the solution must fulfill. */
-            attribute title = "Requirements";
-            attribute severity : RuleSeverity = RuleSeverity::warning;
-            attribute enabled = true;
-        }
-        constraint def <'SYSMOD-009'> RequirementsHaveText {
-            doc /* A requirement without a text cannot be understood, implemented or verified. */
-            attribute title = "Requirement texts";
-            attribute severity : RuleSeverity = RuleSeverity::warning;
-            attribute enabled = true;
-        }
-        constraint def <'SYSMOD-010'> SolutionArchitectureDefined {
-            doc /* The solution space needs at least one functional, logical, or product architecture. */
-            attribute title = "Solution architecture";
-            attribute severity : RuleSeverity = RuleSeverity::warning;
-            attribute enabled = true;
-        }
-        constraint def <'SYSMOD-011'> WhiteBoxArchitectures {
-            doc /* A solution context needs a white box with an internal structure, otherwise the architecture is only a black box. */
-            attribute title = "White box architectures";
-            attribute severity : RuleSeverity = RuleSeverity::warning;
-            attribute enabled = true;
-        }
-        constraint def <'SYSMOD-012'> RequirementsRefined {
-            doc /* The white box refines the requirements (#refinement) so that each requirement is traceable to the architecture. */
-            attribute title = "Requirement refinement";
-            attribute severity : RuleSeverity = RuleSeverity::warning;
-            attribute enabled = true;
-        }
-        constraint def <'SYSMOD-013'> TradeStudyForAlternatives {
-            doc /* Alternatives (variations) are decided by a trade study, so that the decision is documented. */
-            attribute title = "Trade study";
-            attribute severity : RuleSeverity = RuleSeverity::warning;
-            attribute enabled = true;
-        }
-        constraint def <'SYSMOD-014'> VerificationContextDefined {
-            doc /* The verification context defines how the requirements are verified. */
-            attribute title = "Verification context";
-            attribute severity : RuleSeverity = RuleSeverity::warning;
-            attribute enabled = true;
-        }
-        constraint def <'SYSMOD-015'> VerificationCasesDefined {
-            doc /* A verification context without verification cases verifies nothing. */
-            attribute title = "Verification cases";
-            attribute severity : RuleSeverity = RuleSeverity::warning;
-            attribute enabled = true;
+        constraint def SYSMODRuleSet {
+            in occurrence project : SYSMOD::Project;
+
+            assert constraint <'SYSMOD-001'> problemStatementDefined : AbstractSYSMODRule {
+                doc /* A project starts with the problem it solves. Without a problem statement text, nobody can tell what the project is for. */
+                attribute :>> title = "Problem statement";
+                attribute :>> severity : RuleSeverity = RuleSeverity::warning;
+
+                enabled implies
+                not SequenceFunctions::isEmpty((project.problemStatement meta SysML::ConcernUsage).documentation)
+            }
+
+            assert constraint <'SYSMOD-002'> projectOwnerDefined : AbstractSYSMODRule {
+                doc /* Every project has exactly one owner who decides about scope and priorities. */
+                attribute :>> title = "Project owner";
+                attribute :>> severity : RuleSeverity = RuleSeverity::warning;
+
+                enabled implies
+                project.projectOwner != null
+            }
+
+            assert constraint <'SYSMOD-003'> stakeholdersModeled : AbstractSYSMODRule {
+                doc /* Besides the project owner, the people and organizations affected by the system are the source of needs and requirements. */
+                attribute :>> title = "Stakeholders";
+                attribute :>> severity : RuleSeverity = RuleSeverity::warning;
+
+                enabled implies
+                SequenceFunctions::size(project.projectStakeholders) > 1
+            }
+
+            assert constraint <'SYSMOD-004'> systemIdeaDefined : AbstractSYSMODRule {
+                doc /* The system idea context names the system of interest and is the starting point of the specification. */
+                attribute :>> title = "System idea";
+                attribute :>> severity : RuleSeverity = RuleSeverity::warning;
+
+                enabled implies
+                project.systemIdeaContext != null and project.systemIdeaContextImpl != null
+            }
+
+            assert constraint <'SYSMOD-005'> specificationContextDefined : AbstractSYSMODRule {
+                doc /* The specification context shows the system of interest in its environment. */
+                attribute :>> title = "System context";
+                attribute :>> severity : RuleSeverity = RuleSeverity::warning;
+
+                enabled implies
+                project.specificationContext != null and project.specificationContextImpl != null
+            }
+
+            assert constraint <'SYSMOD-006'> contextsHaveActors : AbstractSYSMODRule {
+                doc /* A context without actors does not say who or what interacts with the system. Applies to every context that the project has. */
+                attribute :>> title = "Actors";
+                attribute :>> severity : RuleSeverity = RuleSeverity::warning;
+
+                enabled implies
+                SequenceFunctions::size(project.specificationContext.actors) > 0 and
+                (project.functionalContext == null or SequenceFunctions::size(project.functionalContext.actors) > 0) and
+                (project.logicalContext == null or SequenceFunctions::size(project.logicalContext.actors) > 0) and
+                (project.productContext == null or SequenceFunctions::size(project.productContext.actors) > 0)
+            }
+
+            assert constraint <'SYSMOD-007'> useCasesDefined : AbstractSYSMODRule {
+                doc /* System use cases describe the benefit of the system for its actors and structure the requirements. */
+                attribute :>> title = "Use cases";
+                attribute :>> severity : RuleSeverity = RuleSeverity::warning;
+
+                enabled implies
+                SequenceFunctions::size(project.specificationContext.useCases) > 0
+            }
+
+            assert constraint <'SYSMOD-008'> requirementsDefined : AbstractSYSMODRule {
+                doc /* The system requirement specification collects the requirements the solution must fulfill. */
+                attribute :>> title = "Requirements";
+                attribute :>> severity : RuleSeverity = RuleSeverity::warning;
+
+                enabled implies
+                SequenceFunctions::size(project.systemRequirementSpecification.subrequirements) > 0
+            }
+
+            assert constraint <'SYSMOD-009'> requirementsHaveText : AbstractSYSMODRule {
+                doc /* A requirement without a text cannot be understood, implemented or verified. Applies while there are requirements. */
+                attribute :>> title = "Requirement texts";
+                attribute :>> severity : RuleSeverity = RuleSeverity::warning;
+
+                enabled implies
+                project.systemRequirementSpecification.subrequirements->ControlFunctions::forAll {
+                    in requirement r;
+                    not SequenceFunctions::isEmpty((r meta SysML::RequirementUsage).documentation)
+                }
+            }
+
+            assert constraint <'SYSMOD-010'> solutionArchitectureDefined : AbstractSYSMODRule {
+                doc /* The solution space needs at least one functional, logical, or product architecture. */
+                attribute :>> title = "Solution architecture";
+                attribute :>> severity : RuleSeverity = RuleSeverity::warning;
+
+                enabled implies
+                project.functionalContextImpl != null or project.logicalContextImpl != null or project.productContextImpl != null
+            }
+
+            assert constraint <'SYSMOD-011'> whiteBoxArchitectures : AbstractSYSMODRule {
+                doc /* A solution context needs a white box with an internal structure, otherwise the architecture is only a black box. Applies to every functional, logical, or product context that the project has. */
+                attribute :>> title = "White box architectures";
+                attribute :>> severity : RuleSeverity = RuleSeverity::warning;
+
+                enabled implies
+                (project.functionalContext == null or project.functionalContextImpl != null) and
+                (project.logicalContext == null or project.logicalContextImpl != null) and
+                (project.productContext == null or project.productContextImpl != null)
+            }
+
+            assert constraint <'SYSMOD-012'> verificationContextDefined : AbstractSYSMODRule {
+                doc /* The verification context defines how the requirements are verified. */
+                attribute :>> title = "Verification context";
+                attribute :>> severity : RuleSeverity = RuleSeverity::warning;
+
+                enabled implies
+                project.verificationContext != null
+            }
+
+            assert constraint <'SYSMOD-013'> verificationCasesDefined : AbstractSYSMODRule {
+                doc /* A verification context without verification cases verifies nothing. */
+                attribute :>> title = "Verification cases";
+                attribute :>> severity : RuleSeverity = RuleSeverity::warning;
+
+                enabled implies
+                SequenceFunctions::size(project.verificationContext.verificationCases) > 0
+            }
         }
     }
 }

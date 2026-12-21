@@ -3,7 +3,7 @@
 ## Unreleased
 
 - Checker: new switch "SYSMOD checks". If on, the checker also applies the SYSMOD completeness rules (SYSMOD-001 …, `checksOf` in `viewer/src/sysmod-viewer-core.js`) to the SYSMOD project of the model. Runs on *Check model* (a few seconds), not while typing.
-- SYSMOD rules: declared in `SYSMOD.sysml` (package `SYSMOD::Rules`, one `constraint def` per rule with title, severity, `enabled` and rationale), evaluated by id in `viewer/src/sysmod-viewer-core.js`. See `doc/SYSMOD-Rules.md`. Checks now carry `severity` and `rationale`.
+- SYSMOD rules: declared in `SYSMOD.sysml` (package `SYSMOD::Rules`, `constraint def SYSMODRuleSet` with one `assert constraint` per rule: id, title, severity, `enabled`, rationale and the constraint expression; asserted by `Project::sysmodRuleSet`), evaluated by id in `viewer/src/sysmod-viewer-core.js`. 13 rules: SYSMOD-012 and 013 are the verification rules; the rules for #refinement and trade studies are no longer part of the set, so the viewer and checker do not run them. See `doc/SYSMOD-Rules.md`. Checks now carry `severity` and `rationale`.
 
 ## Unreleased
 

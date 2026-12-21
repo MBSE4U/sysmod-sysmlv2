@@ -78,11 +78,11 @@ for (const mode of ["passthrough", "closure"]) {
     });
     check(`${mode}: the completeness rules cover the solution space`, () => {
         const ids = v.checks.map((c) => c.id + ":" + c.status);
-        for (const id of ["SYSMOD-010", "SYSMOD-011", "SYSMOD-012", "SYSMOD-013", "SYSMOD-014", "SYSMOD-015"]) assert(ids.includes(id + ":passed"), id + " passed");
+        for (const id of ["SYSMOD-010", "SYSMOD-011", "SYSMOD-012", "SYSMOD-013"]) assert(ids.includes(id + ":passed"), id + " passed");
     });
     check(`${mode}: the rules come from SYSMOD::Rules of the library, with severity and rationale`, () => {
         const rules = core.readRules(M);
-        assert(rules && rules.length >= 15, "no rules read from the library");
+        assert(rules && rules.length >= 13, "no rules read from the library");
         same(rules.map((r) => ({ id: r.id, title: r.title, severity: r.severity, enabled: r.enabled })), core.DEFAULT_RULES.map((r) => ({ id: r.id, title: r.title, severity: r.severity, enabled: r.enabled })), "DEFAULT_RULES equals SYSMOD.sysml");
         assert(rules.every((r) => r.doc.length > 20), "every rule has a rationale");
         same(core.rulesReport(rules), { notImplemented: [], notDeclared: [], disabled: [] }, "every rule has a function and vice versa");

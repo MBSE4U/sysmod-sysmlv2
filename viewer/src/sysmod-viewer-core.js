@@ -1066,36 +1066,12 @@ export function readProjectViews(M, project) {
   return setup ? viewsOf(M, setup, MBSE.behaviorViews) : [];
 }
 
-/**
- * The solution space of a project, for the completeness checks: the dependencies (#refinement) from the white boxes of the
- * functional and logical architecture to requirements, the solution contexts with alternatives (variations), the trade
- * studies, and the verification context with its verification cases.
- */
-function readSolution(M, project, contexts) {
-  // the dependencies to requirements (#refinement dependency <part> to <requirement>); the metadata Refinement itself is a
-  // library element that the exported model does not always contain, so the requirement as supplier decides
-  const isRequirement = (x) => !!x && /^Requirement(Definition|Usage)$/.test(x['@type']);
-  const refinements = M.ofType('Dependency').filter((d) => M.all(d.supplier).some(isRequirement));
-  const refinementsOf = (ctx) => {
-    const impl = M.get(ctx?.systemImpl?.id);
-    if (!impl) return 0;
-    const owners = new Set([impl['@id'], ...definitionsOf(M, impl).map((d) => d['@id'])]);
-    return refinements.filter((d) => M.all(d.client).some((c) => {
-      const o = M.get(c.owningType ?? c.owner);
-      return o && (owners.has(o['@id']) || specializes(M, impl, o) || definitionsOf(M, impl).some((d) => specializes(M, d, o)));
-    })).length;
-  };
-  const byKey = Object.fromEntries(contexts.filter(Boolean).map((c) => [c.key, c]));
-  const variations = CONTEXTS.filter((d) => d.space === 'solution')
-    .filter((d) => [...roleOf(M, project, d.role), ...roleOf(M, project, `${d.role}Impl`)].some((x) => x.isVariation))
-    .map((d) => d.title);
+/** The solution space of a project, for the completeness checks: the verification context with its verification cases. */
+function readSolution(M, project) {
   const vc = roleOf(M, project, 'verificationContext')[0] || null;
   const casesLib = M.byQName(`${SYSMOD.project}::verificationContext::verificationCases`);
   const cases = vc && casesLib ? featuresOf(M, vc).filter((f) => f !== casesLib && !isLibrary(f) && specializes(M, f, casesLib)) : [];
   return {
-    refinements: { FUC: refinementsOf(byKey.FUC), LAC: refinementsOf(byKey.LAC) },
-    variations,
-    tradeStudies: roleOf(M, project, 'tradeStudies', { transitive: true }).map(nameOf),
     verificationContext: vc ? nameOf(vc) : '',
     verificationCases: cases.map(nameOf),
   };
@@ -1170,7 +1146,7 @@ export function readProject(M, projectId) {
     viewStakeholders: sectionStakeholders(M),
     // the MBSE environment of the project with its views
     environment: readEnvironment(M, project),
-    solution: readSolution(M, project, contexts),
+    solution: readSolution(M, project),
     // the views of the project: those of the step SetupProject
     views: readProjectViews(M, project),
   };
@@ -1196,7 +1172,7 @@ export function mapOf(v) {
 
 // ---------- the SYSMOD rules ----------
 // What a rule is (id, title, severity, rationale, enabled) is declared in the SYSMOD library, package SYSMOD::Rules (SYSMOD.sysml):
-// one constraint definition per rule. Here is only how a rule is evaluated: RULES maps the rule id to a function. Rules in the
+// one assert constraint per rule in the constraint definition SYSMODRuleSet. Here is only how a rule is evaluated: RULES maps the rule id to a function. Rules in the
 // library without a function here are reported by rulesReport(); functions without a rule in the library do not run.
 // Without the library in the model (readRules gives null), DEFAULT_RULES applies; a test keeps it equal to SYSMOD.sysml.
 
@@ -1204,13 +1180,13 @@ export const DEFAULT_RULES = [
   ['SYSMOD-001', 'Problem statement'], ['SYSMOD-002', 'Project owner'], ['SYSMOD-003', 'Stakeholders'], ['SYSMOD-004', 'System idea'],
   ['SYSMOD-005', 'System context'], ['SYSMOD-006', 'Actors'], ['SYSMOD-007', 'Use cases'], ['SYSMOD-008', 'Requirements'],
   ['SYSMOD-009', 'Requirement texts'], ['SYSMOD-010', 'Solution architecture'], ['SYSMOD-011', 'White box architectures'],
-  ['SYSMOD-012', 'Requirement refinement'], ['SYSMOD-013', 'Trade study'], ['SYSMOD-014', 'Verification context'], ['SYSMOD-015', 'Verification cases'],
+  ['SYSMOD-012', 'Verification context'], ['SYSMOD-013', 'Verification cases'],
 ].map(([id, title]) => ({ id, title, severity: 'warning', doc: '', enabled: true }));
 
-/** The rules declared in the model (SYSMOD::Rules of the library) in the order of the library, or null if there are none. */
+/** The rules declared in the model (SYSMOD::Rules::SYSMODRuleSet of the library) in the order of the library, or null if there are none. */
 export function readRules(M) {
-  const pkg = M.byQName('SYSMOD::Rules');
-  if (!pkg) return null;
+  const set = M.byQName('SYSMOD::Rules::SYSMODRuleSet');
+  if (!set) return null;
   // a literal ("title", true) or an enumeration value (RuleSeverity::warning, an expression that refers to the enumeration usage)
   const literal = (u) => {
     const l = M.get((u.ownedMember || [])[0]);
@@ -1218,10 +1194,11 @@ export function readRules(M) {
     return 'value' in l ? l.value : M.all(l.member).find((x) => x['@type'] === 'EnumerationUsage')?.name;
   };
   const out = [];
-  for (const d of M.all(pkg.ownedMember)) {
+  for (const d of M.all(set.ownedMember)) {
     const id = d.shortName || d.declaredShortName;
-    if (d['@type'] !== 'ConstraintDefinition' || !id) continue;
-    const attr = Object.fromEntries(M.all(d.ownedAttribute).map((u) => [u.declaredName, literal(u)]));
+    if (!/ConstraintUsage$/.test(d['@type']) || !id) continue;
+    // title, severity and enabled are redefined in the rule (attribute :>> title = "…"), so the name is the inherited one
+    const attr = Object.fromEntries(M.all(d.ownedMember).filter((u) => u['@type'] === 'AttributeUsage').map((u) => [u.declaredName || u.name, literal(u)]));
     out.push({ id, name: d.declaredName || d.name, title: attr.title || d.declaredName || id,
       severity: ['error', 'warning', 'info'].includes(attr.severity) ? attr.severity : 'warning',
       doc: M.all(d.documentation).map((x) => (x.body || '').trim()).join(' '), enabled: attr.enabled !== false });
@@ -1244,17 +1221,13 @@ const RULES = {
   'SYSMOD-010': (v, k) => [k.archs.length > 0, `${k.archs.map((x) => x.title).join(', ')}.`, 'No functional, logical, or product architecture (:>> functionalContext, logicalContext, productContext).'],
   'SYSMOD-011': (v, k) => [k.solution.every((x) => x.systemImpl && x.parts.length), 'Every solution context has a white box with an internal structure.',
     `Solution contexts without a white box with parts (…ContextImpl): ${k.solution.filter((x) => !x.systemImpl || !x.parts.length).map((x) => x.title).join(', ')}.`, !k.solution.length],
-  'SYSMOD-012': (v, k) => [k.refined.every((x) => k.s.refinements[x.key] > 0), k.refined.map((x) => `${x.title}: ${k.s.refinements[x.key]} #refinement`).join(', ') + '.',
-    `No #refinement from the white box to requirements: ${k.refined.filter((x) => !k.s.refinements[x.key]).map((x) => x.title).join(', ')}.`, !k.refined.length],
-  'SYSMOD-013': (v, k) => [!k.s.variations.length || k.s.tradeStudies.length > 0, `Alternatives in ${k.s.variations.join(', ')}, decided by ${k.s.tradeStudies.join(', ')}.`,
-    `Alternatives in ${k.s.variations.join(', ')}, but no trade study (:> tradeStudies).`, !k.s.variations.length],
-  'SYSMOD-014': (v, k) => [!!k.s.verificationContext, `The verification context is ${k.s.verificationContext}.`, 'No verification context (:>> verificationContext).'],
-  'SYSMOD-015': (v, k) => [k.s.verificationCases.length > 0, `${k.s.verificationCases.length} verification case${k.s.verificationCases.length === 1 ? '' : 's'}: ${k.s.verificationCases.join(', ')}.`,
+  'SYSMOD-012': (v, k) => [!!k.s.verificationContext, `The verification context is ${k.s.verificationContext}.`, 'No verification context (:>> verificationContext).'],
+  'SYSMOD-013': (v, k) => [k.s.verificationCases.length > 0, `${k.s.verificationCases.length} verification case${k.s.verificationCases.length === 1 ? '' : 's'}: ${k.s.verificationCases.join(', ')}.`,
     'The verification context has no verification cases (:> verificationCases).', !k.s.verificationContext],
 };
 // A function returns [passed, text if passed, text if failed, not applicable]. Checks about the elements of a context or of the
-// requirements, the solution contexts, the refinement, the trade studies or the verification cases do not apply while there are
-// none of these (the existence checks 005, 008, 010, 014 report that).
+// requirements, the solution contexts or the verification cases do not apply while there are
+// none of these (the existence checks 005, 008, 010, 012 report that).
 
 /** Which rules of the library can be evaluated here, and which functions have no rule: for maintainers and tests */
 export function rulesReport(rules = DEFAULT_RULES) {
@@ -1268,9 +1241,8 @@ export function checksOf(v, rules = DEFAULT_RULES) {
   const solution = v.contexts.filter((x) => x && space(x.key) === 'solution');
   const k = {
     owner: v.stakeholders.find((x) => x.owner), hasContexts: v.contexts.some(Boolean), solution,
-    s: v.solution || { refinements: {}, variations: [], tradeStudies: [], verificationContext: '', verificationCases: [] },
+    s: v.solution || { verificationContext: '', verificationCases: [] },
     archs: v.contexts.filter((x) => x && ['FUC', 'LAC', 'PAC'].includes(x.key)),
-    refined: v.contexts.filter((x) => x && x.systemImpl && ['FUC', 'LAC'].includes(x.key)),
   };
   const out = [];
   for (const r of rules) {

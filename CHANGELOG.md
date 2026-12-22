@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `MBSEMethodology::MethodologyBehavior` has the attribute `purpose` (`String[0..1]`): why the process or method is performed and what it achieves. `SYSMODMethodology::Methods::SetupProject` sets it by default: the scope is clear (what is part of the project and also what is not), who is in charge, and the purpose of the project.
 - Delivery Drone example: the system of interest of the white box specification, logical, and product contexts redefines both inherited systems of interest, the white box and the black box one, as in the system idea context and in `SYSMOD::Project` (before, only the white box one).
 - Checker: new switch "SYSMOD checks". If on, the checker also applies the SYSMOD completeness rules (SYSMOD-001 …, `checksOf` in `viewer/src/sysmod-viewer-core.js`) to the SYSMOD project of the model. Runs on *Check model* (a few seconds), not while typing.
 - SYSMOD rules: declared in `SYSMOD.sysml` (package `SYSMOD::Rules`, `constraint def SYSMODRuleSet` with one `assert constraint` per rule: id, title, severity, `enabled`, rationale and the constraint expression; asserted by `Project::sysmodRuleSet`), evaluated by id in `viewer/src/sysmod-viewer-core.js`. 13 rules: SYSMOD-012 and 013 are the verification rules; the rules for #refinement and trade studies are no longer part of the set, so the viewer and checker do not run them. See `doc/SYSMOD-Rules.md`. Checks now carry `severity` and `rationale`.

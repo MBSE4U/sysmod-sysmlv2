@@ -230,6 +230,9 @@ library package MBSEMethodology {
              * capabilities. A methodology behavior is composed of subbehaviors; the "all" features collect the
              * respective features of the behavior and its direct subbehaviors.
              */
+        attribute purpose : ScalarValues::String[0..1] {
+            doc /* The purpose of the behavior: why it is performed and what it achieves for the project. */
+        }
         derived ref item allInputs  : Product[0..*] = SequenceFunctions::union(inputs, subbehavior.allInputs) {
             doc /* The inputs of the behavior and of its subbehaviors. */
         }

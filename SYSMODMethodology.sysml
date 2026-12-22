@@ -779,6 +779,7 @@ library package SYSMODMethodology {
 
         action def SetupProject :> MBSEMethodology::Method {
             doc /* Sets up a new SYSMOD project by assigning the project owner, purpose, and scope, and sets up its MBSE infrastructure in the nested step setupMBSEInfrastructure. Covers parts of the ISO 15288 Project Planning process and, with the nested step, the Infrastructure Management process. */
+            attribute :>> purpose default "Makes clear what the project is about: its scope, i.e., what is part of the project and also what is not, who is in charge of the project, and the purpose of the project.";
             ref occurrence project : SYSMOD::Project :>> this {
                 doc /* The project that is set up. */
             }

@@ -315,3 +315,16 @@
     cursor: pointer;
 }
 .fv-empty .fv-primary:hover { filter: brightness(1.08); }
+
+/* Capabilities of the organization and competencies of the people (CapabilitiesView) */
+.capabilities-view { height: 100%; overflow: auto; }
+.cv-page { padding: 16px 20px 32px; display: grid; gap: 28px; max-width: 1200px; }
+.cv-page section { display: grid; gap: 8px; min-width: 0; }
+.cv-page h2, .cv-page p { margin: 0; padding: 0; }
+.cv-table { width: 100%; }
+.cv-table th, .cv-table td { text-align: left; vertical-align: top; }
+.cv-gap { color: var(--dtfa-bottleneck); }
+.cv-gaps { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 4px; }
+.cv-gaps li { display: grid; grid-template-columns: 44px 1fr; gap: 8px; }
+.cv-mark { font-weight: 700; color: var(--dtfa-unrated); }
+.cv-gaps li.warning .cv-mark { color: var(--dtfa-bottleneck); }

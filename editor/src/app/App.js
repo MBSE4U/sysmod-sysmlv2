@@ -38,11 +38,12 @@ import { FormView } from "../ui/FormView.js";
 import { ProcessView } from "../ui/ProcessView.js";
 import { OverviewView } from "../ui/OverviewView.js";
 import { OrganizationView } from "../ui/OrganizationView.js";
+import { CapabilitiesView } from "../ui/CapabilitiesView.js";
 import { ElementsView } from "../ui/ElementsView.js";
 import { formDialog, confirmDialog, infoDialog } from "../ui/FormDialog.js";
 
 const $ = selector => document.querySelector(selector);
-const VIEWS = ["environment", "organization", "roles", "tools", "methodology", "products", "process", "overview", "text", "form", "matrix", "steps", "policy"];
+const VIEWS = ["environment", "organization", "capabilities", "roles", "tools", "methodology", "products", "process", "overview", "text", "form", "matrix", "steps", "policy"];
 const LIBRARY_EDITING_KEY = "mbse-methodology-editor.library-editing";
 const AUTOSAVE_KEY = "mbse-methodology-editor.autosave";
 /** The pause after the last change before it is written (typing in the text editor writes once, not per key). */
@@ -144,6 +145,7 @@ export class App {
         this.processView = new ProcessView($("#process"));
         this.overviewView = new OverviewView($("#overview"));
         this.organizationView = new OrganizationView($("#organization"));
+        this.capabilitiesView = new CapabilitiesView($("#capabilities"));
         this.elementViews = Object.fromEntries(["roles", "tools", "methodology", "products"].map(kind => [kind, new ElementsView($(`#${kind}`), kind)]));
         this.wireUi();
 
@@ -458,6 +460,7 @@ export class App {
         if (this.view === "process") this.processView.show(state);
         if (this.view === "overview") this.overviewView.show(state);
         if (this.view === "organization") this.organizationView.show(state);
+        if (this.view === "capabilities") this.capabilitiesView.show(state);
         if (this.elementViews[this.view]) this.elementViews[this.view].show(state);
         // The form follows the selection: its tab too.
         if (this.view === "form") this.updateViewTabs();
@@ -2129,6 +2132,8 @@ export class App {
         // In the text, a click in the list shows the declaration of the element.
         const browse = id => (this.view === "text" ? this.reveal(id).then(() => this.renderModelViews()) : this.select(id, { reveal: false }));
         organization.addEventListener("select", e => browse(e.detail.id));
+        this.capabilitiesView.addEventListener("reveal", e => this.reveal(e.detail.id));
+        this.capabilitiesView.addEventListener("open", e => this.openElement(e.detail.id));
         organization.addEventListener("open", e => this.openElement(e.detail.id));
         organization.addEventListener("form", e => this.openForm(e.detail.id));
         organization.addEventListener("reveal", e => this.reveal(e.detail.id));

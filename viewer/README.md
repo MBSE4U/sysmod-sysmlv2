@@ -90,3 +90,7 @@ The viewer started as a port of the SYSMOD viewer of [Open-MBEE/sysmod-sysmlv2-a
 ## Licenses
 
 The viewer is under the Apache License 2.0 of this repository. The SysML v2 engine is [sysml-toolkit](https://github.com/Open-MBEE/sysml-toolkit) by Open-MBEE (Apache License 2.0), with the SysML v2 standard library (Eclipse Public License 2.0); their license texts and notices come with the engine (`vendor/engine/`, and in `dist/sysmod-viewer.html`).
+
+## Capability and competency gaps
+
+The section of the MBSE environment shows the capabilities of the organization and the competencies of its people, in two separate parts, each with its gaps. The rules are in [`doc/Capability-Gaps.md`](../doc/Capability-Gaps.md). An environment that declares neither shows nothing.

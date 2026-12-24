@@ -20,13 +20,14 @@
 import {
     DtfaModel, MBSEEnvironment, FlowAnalysis, Role, Process, Tool, Method, Artifact, Step, Handover, ToolTransition, Measure, ToolPolicyRule, OrgUnit,
 } from "./model.js";
+import { readCapabilityData } from "./CapabilityReader.js";
 
 /** The DTFA and MBSEMethodology definitions whose conformance the engine reports for each symbol. */
 export const LANGUAGE_TYPES = [
     "DTFA::DigitalThreadFlowAnalysis", "DTFA::ToolTransition", "DTFA::Measure", "DTFA::ToolPolicyRule", "DTFA::StepDefinition",
     "MBSEMethodology::MBSEEnvironment", "MBSEMethodology::Role", "MBSEMethodology::Tool", "MBSEMethodology::Process",
     "MBSEMethodology::Method", "MBSEMethodology::Product", "MBSEMethodology::Methodology", "MBSEMethodology::MethodologyBehavior",
-    "MBSEMethodology::OrgUnit",
+    "MBSEMethodology::OrgUnit", "MBSEMethodology::Capability",
 ];
 
 /** The packages of the languages: their features are the metamodel, not elements of the user's methodology. */
@@ -39,7 +40,8 @@ const inLanguage = id => LANGUAGE_PACKAGES.some(p => id === p || id.startsWith(p
  */
 export const ANALYSIS_OPTIONS = {
     languageTypes: LANGUAGE_TYPES,
-    inheritingTypes: ["MBSEMethodology::MBSEEnvironment", "MBSEMethodology::Methodology", "MBSEMethodology::MethodologyBehavior"],
+    inheritingTypes: ["MBSEMethodology::MBSEEnvironment", "MBSEMethodology::Methodology", "MBSEMethodology::MethodologyBehavior",
+        "MBSEMethodology::Role", "MBSEMethodology::Capability"],
     languagePackages: LANGUAGE_PACKAGES,
 };
 
@@ -81,14 +83,16 @@ const isRedefinition = symbol => (symbol.specializations || []).some(s => s.kind
 const redefinesModelFeature = symbol => (symbol.specializations || []).some(s => s.kind === "redefines" && s.targetId && !inLanguage(s.targetId));
 
 /** @param {{referenced?: boolean}} options referenced: the element is the value of a reference, so redefinitions count */
-export function elementClassOf(symbol, { referenced = false } = {}) {
+export function elementClassOf(symbol, { referenced = false, inEnvironment = false } = {}) {
     if (!symbol.types || !symbol.types.length) return null;
     const kind = KINDS.find(k => symbol.types.includes(k.type) && k.kinds.includes(symbol.kind));
     if (!kind) return null;
     // A redefinition of a language feature (e.g. "part :>> tools") is no element. A product that redefines a product of a
     // library methodology is one, e.g. "item :>> systemRequirementsDescription { ... }" in an environment whose methodology
     // is a SYSMODMethodologyDef: the environment's product, which can have an authoritative tool and model elements.
-    if (kind.environment && isRedefinition(symbol) && !referenced && !(kind.Class === Artifact && redefinesModelFeature(symbol))) return null;
+    if (kind.environment && isRedefinition(symbol) && !referenced && !(kind.Class === Artifact && redefinesModelFeature(symbol))
+        // A role that an environment redefines, e.g. "part :>> systemArchitect { ... }" to set the levels of its competencies.
+        && !(kind.Class === Role && inEnvironment && redefinesModelFeature(symbol))) return null;
     return kind.Class;
 }
 
@@ -164,7 +168,8 @@ export function buildDtfaModel(symbols, { documentOf = () => "", truncated = fal
     //    a library process inherited by the process of an environment.
     for (const symbol of Object.values(symbols)) {
         if (inLanguage(symbol.id)) continue;
-        const Class = elementClassOf(symbol);
+        const owner = get(ownerOf(symbol.id));
+        const Class = elementClassOf(symbol, { inEnvironment: !!owner && elementClassOf(owner) === MBSEEnvironment });
         if (!Class) continue;
         if ((Class === Role || Class === Tool || Class === Artifact) && ownedByBehavior(symbol.id)) continue;
         // Stakeholders of concerns and requirements (e.g. "stakeholder acquirer : Acquirer" in ISO15288::Concerns)
@@ -529,6 +534,9 @@ export function buildDtfaModel(symbols, { documentOf = () => "", truncated = fal
 
     // 5. Derived: the process steps and hand-overs of each analysis.
     for (const analysis of model.analyses) deriveFlow(model, analysis);
+
+    // 6. Capabilities of the organization and competencies of its people, with their assessments (see analyzeCapabilities).
+    for (const environment of model.environments) environment.capabilityData = readCapabilityData(model, environment.id, get, generals);
     return model;
 }
 

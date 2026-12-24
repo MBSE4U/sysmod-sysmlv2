@@ -159,6 +159,17 @@ button, input, select { font: inherit; color: inherit; }
 .sv-sec { margin-top: 3rem; scroll-margin-top: 5rem; }
 .sv-env { border-top: 1.5px solid var(--line); padding-top: 1.5rem; margin-bottom: 2.5rem; display: grid; gap: 0.35rem; scroll-margin-top: 5rem; }
 .sv-env-facts { display: grid; gap: 0.2rem; margin: 0.5rem 0; }
+.sv-cap { display: grid; gap: 1.5rem; margin: 0.75rem 0 1rem; }
+.sv-cap section { display: grid; gap: 0.5rem; min-width: 0; }
+.sv-cap-table { border-collapse: collapse; width: 100%; font-size: 0.875rem; }
+.sv-cap-table th, .sv-cap-table td { text-align: left; vertical-align: top; padding: 0.35rem 0.75rem 0.35rem 0; border-bottom: 1px solid var(--grid); }
+.sv-cap-table thead th { border-bottom: 1.5px solid var(--line); }
+.sv-cap-table tbody th { font-weight: 600; }
+.sv-gaps { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.3rem; }
+.sv-gap { display: grid; grid-template-columns: 3.25rem 1fr; gap: 0.5rem; font-size: 0.875rem; }
+.sv-gap-mark { font-weight: 700; }
+.sv-gap-warning .sv-gap-mark { color: var(--c-books); }
+.sv-gap-info .sv-gap-mark { color: var(--muted); }
 .sv-views { margin-top: 0.6rem; max-width: 60rem; }
 .sv-views.sv-views-none { display: none; }
 .sv-view-list { display: grid; gap: 0.35rem; margin: 0.4rem 0 0.6rem; }

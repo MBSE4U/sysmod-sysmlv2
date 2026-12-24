@@ -900,6 +900,32 @@ const facts = (label, list) => (list?.length
     list.map((x, i) => [i ? ', ' : '', x.name, x.types?.length ? h('span', { class: 'notation text-muted' }, ' : ' + x.types.join(', ')) : null]))
   : null);
 
+/** The gaps of one type: "capability" (of the organization) or "competency" (of its people) */
+function gapList(gaps, type) {
+  const list = gaps.filter((g) => g.type === type);
+  return list.length ? h('ul', { class: 'sv-gaps' }, list.map((g) => h('li', { class: 'ui sv-gap sv-gap-' + g.severity },
+    h('span', { class: 'sv-gap-mark' }, g.severity === 'warning' ? 'Gap' : 'Open'), h('span', {}, g.message, ' ', h('span', { class: 'notation text-muted' }, g.rule + (g.priority ? ' · priority ' + g.priority : ''))))))
+    : h('p', { class: 'ui text-muted m-0' }, `No ${type} gaps.`);
+}
+
+/** Capabilities and competencies, clearly separated: what the organization can achieve, and what its people know and can do */
+function capabilitySection(c) {
+  if (!c?.used) return null;
+  const words = (n) => (n ? n.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase() : '–');
+  const table = (head, rows) => h('div', { class: 'overflow-x-auto' }, h('table', { class: 'sv-cap-table ui' }, h('thead', {}, h('tr', {}, head.map((x) => h('th', { scope: 'col' }, x)))),
+    h('tbody', {}, rows.map(([first, ...rest]) => h('tr', {}, h('th', { scope: 'row' }, first), rest.map((x) => h('td', {}, x)))))));
+  const gapText = (r) => (r.gap === null ? h('span', { class: 'text-muted' }, 'not assessed') : r.gap ? h('strong', {}, `${r.gap} level${r.gap === 1 ? '' : 's'}`) : 'none');
+  return h('div', { class: 'sv-cap' },
+    h('section', { 'aria-labelledby': 'sv-cap-h' }, h('h3', { id: 'sv-cap-h', class: 'm-0' }, 'Capabilities of the organization'),
+      h('p', { class: 'ui text-muted m-0' }, 'What the organization can achieve, with its people, processes and tools.'),
+      table(['Capability', 'Kind', 'Organization unit', 'Contributing steps', 'Current', 'Target', 'Gap'], c.capabilities.map((r) => [r.name, r.kind || '–', r.units.join(', ') || '–', r.contributors.join(', ') || '–', words(r.current), words(r.target), gapText(r)])),
+      gapList(c.gaps, 'capability')),
+    h('section', { 'aria-labelledby': 'sv-comp-h' }, h('h3', { id: 'sv-comp-h', class: 'm-0' }, 'Competencies of the people'),
+      h('p', { class: 'ui text-muted m-0' }, 'What the people who take on a role must know and be able to do.'),
+      c.competencies.length ? table(['Role', 'Competency', 'Current', 'Required', 'Gap'], c.competencies.map((r) => [r.role, r.kind, words(r.current), words(r.required), gapText(r)])) : null,
+      gapList(c.gaps, 'competency')));
+}
+
 /** The MBSE environment at the top: what it holds and its views (the other views are reached through the SYSMOD Map) */
 function environmentSection(e) {
   const m = e.methodology;
@@ -912,6 +938,7 @@ function environmentSection(e) {
       m ? h('p', { class: 'ui m-0' }, h('span', { class: 'font-semibold' }, 'Methodology: '), m.name, h('span', { class: 'notation text-muted' }, typesText(m.types))) : null,
       e.rootProduct ? h('p', { class: 'ui m-0' }, h('span', { class: 'font-semibold' }, 'Root product: '), e.rootProduct.name, h('span', { class: 'notation text-muted' }, typesText(e.rootProduct.types))) : null,
       facts('Tools', e.tools), facts('Roles', e.roles), facts('Organization units', e.orgUnits)),
+    capabilitySection(e.capabilities),
     viewsBlock(e.views, e.id));
 }
 

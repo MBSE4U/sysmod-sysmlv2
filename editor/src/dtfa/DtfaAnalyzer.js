@@ -8,6 +8,8 @@
 // - findings: open work and inconsistencies, e.g. an unrated hand-over, a bottleneck without priority, a step at a
 //   bottleneck without a step definition, or a tool/method combination that the tool policy forbids
 
+import { capabilityGaps } from "./capability-gaps.js";
+
 /** The kind of a hand-over from the roles and tools of its process steps. */
 export function handoverKind(analysis, handover) {
     const source = analysis.stepOf(handover.sourceId), target = analysis.stepOf(handover.targetId);
@@ -118,4 +120,9 @@ export function analyzeAll(model) {
     for (const analysis of model.analyses) results.set(analysis.id, analyzeFlow(model, analysis));
     for (const environment of model.environments) if (environment.rules.length) results.set(environment.id, analyzePolicy(model, environment));
     return results;
+}
+
+/** The capability gaps (organization) and competency gaps (people) of an MBSE environment, or null (see capabilityGaps). */
+export function analyzeCapabilities(environment) {
+    return environment && environment.capabilityData ? capabilityGaps(environment.capabilityData) : null;
 }

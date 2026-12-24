@@ -43,11 +43,13 @@ package <DD> DeliveryDrone {
                 doc /* The department that specifies the system and designs its architecture. */
                 attribute :>> kind = MBSEMethodology::OrgUnitKind::department;
                 ref part :>> assignedRoles = (systemArchitect, requirementsEngineer);
+                ref occurrence :>> capabilities = (requirementsCapability, architectureCapability);
             }
             part testAndVerification : MBSEMethodology::OrgUnit :> subUnits {
                 doc /* The department that verifies the system on the test bench and in flight tests. */
                 attribute :>> kind = MBSEMethodology::OrgUnitKind::department;
                 ref part :>> assignedRoles = verificationEngineer;
+                ref occurrence :>> capabilities = droneVerificationCapability;
             }
             part projectOffice : MBSEMethodology::OrgUnit :> subUnits {
                 doc /* Plans and steers the projects of the company. */
@@ -63,9 +65,90 @@ package <DD> DeliveryDrone {
             ref part :>> reportsTo = droneCompany.projectOffice;
         }
 
+        //
+        // Capabilities and competencies: what the organization must be able to do, and what its people must know and be able
+        // to do. The example contains gaps on purpose; the SYSMOD viewer and the MBSE Methodology Editor show them
+        // (rules: doc/Capability-Gaps.md). All levels are invented.
+        //
+
+        // Capabilities of the organization: three of the library SECapability and one of the company itself
+        occurrence requirementsCapability : SECapability::Capabilities::SystemSpecificationCapability :> capabilities {
+            doc /* The company can turn the needs of its customers into verifiable requirements. */
+        }
+        occurrence architectureCapability : SECapability::Capabilities::ArchitectureDevelopmentCapability :> capabilities {
+            doc /* The company can develop drone architectures that it can extend and reuse. */
+        }
+        occurrence droneVerificationCapability : SECapability::Capabilities::SystemVerificationCapability :> capabilities {
+            doc /* The company can show that its drones fulfill their requirements. */
+        }
+        occurrence def FlightRiskAssessment :> MBSEMethodology::Competency {
+            doc /* Recognizes and assesses the risks of flights over people. A competency that the library does not contain. */
+        }
+        occurrence def FlightRiskControlCapability :> MBSEMethodology::Capability {
+            doc /* A capability that the library does not contain: it is specific for a company that lets drones fly. */
+            attribute :>> desiredEffect default "Nobody on the ground is endangered by a flight.";
+            ref occurrence flightRiskAssessmentCompetency : FlightRiskAssessment :> requiredCompetencies;
+        }
+        occurrence flightRiskCapability : FlightRiskControlCapability :> capabilities {
+            doc /* The company can recognize and handle the risks of flying over people. Nobody has taken it on yet. */
+        }
+
+        // Competencies of the people (SECompetency): the levels at which the roles require them
+        part :>> requirementsEngineer {
+            ref occurrence :>> requirementsWritingCompetency { attribute :>> requiredLevel = MBSEMethodology::CompetencyLevel::independent; }
+        }
+        part :>> systemArchitect {
+            ref occurrence :>> architectureDesignCompetency { attribute :>> requiredLevel = MBSEMethodology::CompetencyLevel::guiding; }
+            ref occurrence :>> interfaceDesignCompetency { attribute :>> requiredLevel = MBSEMethodology::CompetencyLevel::independent; }
+        }
+        part :>> verificationEngineer {
+            ref occurrence :>> verificationCaseDesignCompetency { attribute :>> requiredLevel = MBSEMethodology::CompetencyLevel::independent; }
+        }
+
+        analysis capabilityAssessment : SECapability::CapabilityAssessment :> analyses {
+            doc /* How well the company masters the capabilities, compared with what the project needs. */
+            occurrence requirementsRating :> ratings {
+                ref occurrence :>> capability = requirementsCapability;
+                attribute :>> currentLevel = SECapability::CapabilityLevel::established;
+                attribute :>> targetLevel = SECapability::CapabilityLevel::established;
+            }
+            occurrence architectureRating :> ratings {
+                ref occurrence :>> capability = architectureCapability;
+                attribute :>> currentLevel = SECapability::CapabilityLevel::managed;
+                attribute :>> targetLevel = SECapability::CapabilityLevel::established;
+                attribute :>> priority = 2;
+            }
+            occurrence verificationRating :> ratings {
+                ref occurrence :>> capability = droneVerificationCapability;
+                attribute :>> currentLevel = SECapability::CapabilityLevel::performed;
+                attribute :>> targetLevel = SECapability::CapabilityLevel::established;
+                attribute :>> priority = 1;
+            }
+        }
+        analysis competencyAssessment : SECompetency::CompetencyAssessment :> analyses {
+            doc /* The level of the people who take on the roles, compared with the level that the roles require. */
+            occurrence requirementsWritingRating :> ratings {
+                ref occurrence :>> competency = requirementsEngineer.requirementsWritingCompetency;
+                attribute :>> currentLevel = MBSEMethodology::CompetencyLevel::independent;
+            }
+            occurrence architectureDesignRating :> ratings {
+                ref occurrence :>> competency = systemArchitect.architectureDesignCompetency;
+                attribute :>> currentLevel = MBSEMethodology::CompetencyLevel::independent;
+                attribute :>> priority = 2;
+            }
+            occurrence verificationCaseDesignRating :> ratings {
+                ref occurrence :>> competency = verificationEngineer.verificationCaseDesignCompetency;
+                attribute :>> currentLevel = MBSEMethodology::CompetencyLevel::assisted;
+                attribute :>> priority = 1;
+            }
+        }
+
         // SYSMOD as the methodology of the environment (SYSMODEnvironment::sysmod): its roles, tools, and role connections
         // are inherited; the redefinition adds only what is specific to the Delivery Drone project.
         part :>> sysmod {
+            // Objectives: the capabilities to which the methodology shall contribute. SYSMOD does not cover flight risks.
+            ref occurrence :>> capabilities = (requirementsCapability, architectureCapability, droneVerificationCapability);
+
             //
             // Products: the model elements of the Delivery Drone project
             //

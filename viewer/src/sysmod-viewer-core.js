@@ -676,6 +676,9 @@ const MBSE = {
   orgUnits: 'MBSEMethodology::MBSEEnvironment::orgUnits',
   methodology: 'MBSEMethodology::MBSEEnvironment::methodology',
   rootProduct: 'MBSEMethodology::MBSEEnvironment::rootProduct',
+  capabilities: 'MBSEMethodology::MBSEEnvironment::capabilities',
+  capability: 'MBSEMethodology::Capability',
+  competency: 'MBSEMethodology::Competency',
 };
 /** a feature declared in MBSEMethodology itself (tools, views, processes, subbehavior, ...): the base, not an entry of the model */
 const isBaseFeature = (f) => (f.qualifiedName || '').startsWith('MBSEMethodology::');
@@ -1054,6 +1057,148 @@ export function readEnvironment(M, project) {
   };
 }
 
+// ---------- capabilities of the organization and competencies of its people ----------
+
+/** The levels in ascending order: SECapability::CapabilityLevel (0-5) and MBSEMethodology::CompetencyLevel (1-4). */
+export const CAPABILITY_LEVELS = ['incomplete', 'performed', 'managed', 'established', 'predictable', 'innovating'];
+export const COMPETENCY_LEVELS = ['basic', 'assisted', 'independent', 'guiding'];
+
+/**
+ * The capability gaps (of the organization) and the competency gaps (of its people) of an MBSE environment. The rules are
+ * described in doc/Capability-Gaps.md. The SYSMOD viewer (viewer/src/sysmod-viewer-core.js) and the MBSE Methodology Editor
+ * (editor/src/dtfa/capability-gaps.js) have the same copy of this function; their tests fail if the copies differ.
+ * data: { capabilities: [{ id, name, kind, units, competencies }], provided: [{ behavior, kinds, names }],
+ *   required: [{ behavior, name, kinds, names }], capabilityRatings: [{ capability, current, target, priority }],
+ *   roles: [{ id, name, competencies: [{ name, kind, required }] }], competencyRatings: [{ role, competency, current, priority }] }
+ * kind(s) are qualified names of definitions, names are names of capabilities of the environment, levels are literal names.
+ */
+export function capabilityGaps(data) {
+  const label = (n) => (n || '').split('::').pop().replace(/(?:Capability|Competency)$/, '').split(/(SysML|SYSMOD|MBSE)/).map((x, i) => (i % 2 ? x : x.replace(/([a-z0-9])([A-Z])/g, '$1 $2'))).filter(Boolean).join(' ').replace(/^./, (c) => c.toUpperCase()).replace(/ (And|Or) /g, (w) => w.toLowerCase());
+  const level = (levels, n) => { const i = levels.indexOf(n); return i < 0 ? null : i; };
+  const levelLabel = (n) => label(n).toLowerCase();
+  const gaps = [];
+  const gap = (rule, type, severity, subject, id, message, priority = null) => gaps.push({ rule, type, severity, subject, id, message, priority });
+  const last = (list, test) => list.filter(test).pop() || {};
+  const covers = (c, x) => (!!c.kind && x.kinds.includes(c.kind)) || x.names.includes(c.name);
+
+  // capabilities: properties of the organization
+  const capabilities = data.capabilities.map((c) => {
+    const rating = last(data.capabilityRatings, (r) => r.capability === c.name);
+    const current = level(CAPABILITY_LEVELS, rating.current), target = level(CAPABILITY_LEVELS, rating.target);
+    const row = { id: c.id, name: c.name, kind: label(c.kind), units: c.units, contributors: [...new Set(data.provided.filter((p) => covers(c, p)).map((p) => p.behavior))],
+      current: current === null ? '' : rating.current, target: target === null ? '' : rating.target,
+      gap: current === null || target === null ? null : Math.max(0, target - current), priority: rating.priority ?? null };
+    if (!row.units.length) gap('CAP-001', 'capability', 'warning', c.name, c.id, `No organization unit has the capability ${c.name}.`);
+    if (!row.contributors.length) gap('CAP-002', 'capability', 'warning', c.name, c.id, `No process or method of the methodology contributes to the capability ${c.name}.`);
+    if (row.gap === null) gap('CAP-003', 'capability', 'info', c.name, c.id, `The capability ${c.name} has no ${current === null && target === null ? 'current and target level' : current === null ? 'current level' : 'target level'}: it is not assessed.`);
+    else if (row.gap > 0) gap('CAP-004', 'capability', 'warning', c.name, c.id, `The capability ${c.name} is ${levelLabel(row.current)}, needed is ${levelLabel(row.target)}: ${row.gap} level${row.gap === 1 ? '' : 's'} missing.`, row.priority);
+    return row;
+  });
+  for (const r of data.required) {
+    if (!data.capabilities.some((c) => covers(c, r))) gap('CAP-005', 'capability', 'warning', r.name, null, `${r.behavior} requires the capability ${r.name}, which is not among the capabilities of the environment.`);
+  }
+
+  // competencies: properties of the people who take on the roles
+  const kinds = new Set(data.roles.flatMap((r) => r.competencies.map((c) => c.kind)).filter(Boolean));
+  for (const c of data.capabilities) {
+    for (const k of c.competencies) if (!kinds.has(k)) gap('COMP-001', 'competency', 'warning', label(k), c.id, `The capability ${c.name} needs the competency ${label(k)}, which no role requires.`);
+  }
+  const competencies = [], open = [];
+  for (const role of data.roles) {
+    for (const c of role.competencies) {
+      const rating = last(data.competencyRatings, (r) => r.role === role.name && r.competency === c.name);
+      const required = level(COMPETENCY_LEVELS, c.required), current = level(COMPETENCY_LEVELS, rating.current);
+      if (required === null) open.push(`${label(c.kind || c.name)} (${role.name})`);
+      if (required === null && current === null) continue;
+      const row = { id: role.id, role: role.name, name: c.name, kind: label(c.kind || c.name), required: required === null ? '' : c.required, current: current === null ? '' : rating.current,
+        gap: required === null || current === null ? null : Math.max(0, required - current), priority: rating.priority ?? null };
+      competencies.push(row);
+      const subject = `${role.name}.${c.name}`;
+      if (current === null) gap('COMP-002', 'competency', 'info', subject, role.id, `The competency ${row.kind} of the role ${role.name} is not assessed.`);
+      else if (row.gap > 0) gap('COMP-003', 'competency', 'warning', subject, role.id, `The role ${role.name} requires ${row.kind} at the level ${levelLabel(c.required)}; its people are at the level ${levelLabel(rating.current)}.`, row.priority);
+    }
+  }
+  if (open.length) gap('COMP-004', 'competency', 'info', '', null, `${open.length} required competenc${open.length === 1 ? 'y has' : 'ies have'} no level yet: ${open.join(', ')}.`);
+  const order = (g) => (g.severity === 'warning' ? 0 : 1000) + (g.priority ?? 500);
+  gaps.sort((a, b) => order(a) - order(b));
+  // an environment that says nothing about its capabilities and the levels of its competencies has nothing to show
+  return { used: capabilities.length > 0 || competencies.length > 0, capabilities, competencies, gaps };
+}
+
+/** The elements that the value of a feature refers to, as paths of names: "= (a, b.c)" gives [['a'], ['b', 'c']]. */
+function pathsOf(M, feature) {
+  const walk = (e, depth = 0) => {
+    if (!e || depth > 200) return [];
+    if (e['@type'] === 'FeatureReferenceExpression') return [[nameOf(M.get(e.referent))]];
+    if (e['@type'] === 'OperatorExpression' && e.operator === ',') return argsOf(M, e).flatMap((a) => walk(a, depth + 1));
+    if (e['@type'] === 'FeatureChainExpression') {
+      const target = M.get(e.targetFeature), chain = target && refs(target.chainingFeature).length ? M.all(target.chainingFeature) : [target];
+      return [[...(argsOf(M, e).flatMap((a) => walk(a, depth + 1))[0] || []), ...chain.map(nameOf)]];
+    }
+    return [];
+  };
+  for (const r of M.all(feature?.ownedRelationship)) if (r['@type'] === 'FeatureValue') return walk(M.get(r.value));
+  return [];
+}
+
+/** All definitions of an element, transitively, as qualified names, the most specific first */
+function kindsOf(M, el) {
+  const out = [], seen = new Set(), todo = [el];
+  while (todo.length) {
+    const e = todo.shift();
+    if (!e || seen.has(e['@id'])) continue;
+    seen.add(e['@id']);
+    if (/Definition$/.test(e['@type']) && e.qualifiedName) out.push(e.qualifiedName);
+    todo.push(...generals(M, e).map((g) => M.get(g)));
+  }
+  return out;
+}
+
+/** The capabilities, the required competencies and the assessments of an MBSE environment, with their gaps (capabilityGaps). */
+export function readCapabilities(M, envId) {
+  const env = M.get(envId);
+  if (!env || !M.byQName(MBSE.capability)) return null;
+  const specific = (el) => kindsOf(M, el).find((k) => k !== MBSE.capability && k !== MBSE.competency) || null;
+  const entries = (el, qn) => { const base = M.byQName(qn); return base ? featuresOf(M, el).filter((f) => f !== base && !isBaseFeature(f) && specializes(M, f, base)) : []; };
+  const valuesNamed = (el, name) => pathsOf(M, featureNamed(M, el, name));
+  const priorityOf = (el) => { const n = Number(valueNamed(M, el, 'priority')); return n > 0 ? n : null; };
+  const lastName = (paths) => paths.map((p) => p[p.length - 1]);
+
+  const units = [];
+  const addUnits = (list) => { for (const u of list) { units.push({ name: nameOf(u), capabilities: lastName(valuesNamed(u, 'capabilities')) }); addUnits(entries(u, 'MBSEMethodology::OrgUnit::subUnits')); } };
+  addUnits(entriesOf(M, env, MBSE.orgUnits));
+
+  const provided = [], required = [];
+  const meth = entriesOf(M, env, MBSE.methodology)[0];
+  const seen = new Set();
+  const visit = (el, depth) => {
+    for (const b of depth > 8 ? [] : featuresOf(M, el, 'ActionUsage')) {
+      if (seen.has(b['@id']) || isBaseFeature(b) || !specializes(M, b, M.byQName('MBSEMethodology::MethodologyBehavior'))) continue;
+      seen.add(b['@id']);
+      for (const [name, list] of [['providedCapabilities', provided], ['requiredCapabilities', required]]) {
+        for (const c of entries(b, `MBSEMethodology::MethodologyBehavior::${name}`)) list.push({ behavior: nameOf(b), name: nameOf(c), kinds: kindsOf(M, c).filter((k) => k !== MBSE.capability), names: lastName(pathsOf(M, c)) });
+        for (const n of lastName(valuesNamed(b, name))) list.push({ behavior: nameOf(b), name: n, kinds: [], names: [n] });
+      }
+      visit(b, depth + 1);
+    }
+  };
+  if (meth) visit(meth, 0);
+
+  const ratings = (def) => {
+    const base = M.byQName(def), analyses = M.byQName('MBSEMethodology::MBSEEnvironment::analyses');
+    return base && analyses ? featuresOf(M, env).filter((a) => specializes(M, a, base)).flatMap((a) => entries(a, `${def}::ratings`)) : [];
+  };
+  return capabilityGaps({
+    capabilities: entriesOf(M, env, MBSE.capabilities).map((c) => ({ id: c['@id'], name: nameOf(c), kind: specific(c), units: units.filter((u) => u.capabilities.includes(nameOf(c))).map((u) => u.name),
+      competencies: entries(c, `${MBSE.capability}::requiredCompetencies`).map(specific).filter(Boolean) })),
+    provided, required,
+    capabilityRatings: ratings('SECapability::CapabilityAssessment').map((r) => ({ capability: lastName(valuesNamed(r, 'capability'))[0], current: valueNamed(M, r, 'currentLevel'), target: valueNamed(M, r, 'targetLevel'), priority: priorityOf(r) })),
+    roles: entriesOf(M, env, MBSE.roles).map((r) => ({ id: r['@id'], name: nameOf(r),
+      competencies: entries(r, 'MBSEMethodology::Role::requiredCompetencies').map((c) => ({ name: nameOf(c), kind: specific(c), required: valueNamed(M, c, 'requiredLevel') })) })),
+    competencyRatings: ratings('SECompetency::CompetencyAssessment').map((r) => { const p = valuesNamed(r, 'competency')[0] || []; return { role: p[p.length - 2], competency: p[p.length - 1], current: valueNamed(M, r, 'currentLevel'), priority: priorityOf(r) }; }),
+  });
+}
+
 /**
  * The views of the project: the views of the step SetupProject (MethodologyBehavior::views) — of the setupProject of the
  * methodology of the project's environment, else of the action definition SYSMODMethodology::Methods::SetupProject.
@@ -1150,6 +1295,7 @@ export function readProject(M, projectId) {
     // the views of the project: those of the step SetupProject
     views: readProjectViews(M, project),
   };
+  if (view.environment) view.environment.capabilities = readCapabilities(M, view.environment.id);
   view.artifacts = readArtifacts(M, project, view);
   view.map = mapOf(view);
   view.checks = checksOf(view, readRules(M) || DEFAULT_RULES);

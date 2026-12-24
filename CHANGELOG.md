@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Capabilities and competencies are two separate concepts (`MBSEMethodology`, `doc/Capability-Gaps.md`): a `Capability` belongs to an organization (new `OrgUnit::capabilities`, `MBSEEnvironment::capabilities`, `Capability::desiredEffect`, `subcapabilities`, `requiredCompetencies`), a `Competency` to the people who take on a role (new `Competency`, `CompetencyLevel`, `Role::requiredCompetencies`). **Breaking:** `Role::providedCapabilities` is removed (use `requiredCompetencies`), and `Tool::providedCapabilities` is renamed to `enabledCapabilities`.
+- New library `SECapability`: the 15 capabilities that an organization needs for a SYSMOD project, and `CapabilityAssessment` with current and target levels (names of ISO/IEC 33020).
+- New library `SECompetency`: the 24 competencies that the SYSMOD roles need, and `CompetencyAssessment`.
+- The SYSMOD steps and the ISO/IEC/IEEE 15288 processes that they refine declare the capabilities to which they contribute (`providedCapabilities`); the roles declare the competencies they require, without levels.
+- SYSMOD viewer and MBSE Methodology Editor show the capability gaps and the competency gaps of an MBSE environment (nine rules). The Delivery Drone example contains gaps on purpose; both tests check them against `examples/CapabilityGaps.expected.json`.
+- Editor: a role that an environment redefines (e.g. `part :>> systemArchitect { ... }`) stays in the lists of the environment.
+
 - `MBSEMethodology::MethodologyBehavior` has the attribute `purpose` (`String[0..1]`): why the process or method is performed and what it achieves. `SYSMODMethodology::Methods::SetupProject` sets it by default: the scope is clear (what is part of the project and also what is not), who is in charge, and the purpose of the project.
 - Delivery Drone example: the system of interest of the white box specification, logical, and product contexts redefines both inherited systems of interest, the white box and the black box one, as in the system idea context and in `SYSMOD::Project` (before, only the white box one).
 - Checker: new switch "SYSMOD checks". If on, the checker also applies the SYSMOD completeness rules (SYSMOD-001 …, `checksOf` in `viewer/src/sysmod-viewer-core.js`) to the SYSMOD project of the model. Runs on *Check model* (a few seconds), not while typing.

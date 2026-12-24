@@ -8,6 +8,14 @@
       "role": "library"
     },
     {
+      "name": "SECompetency.sysml",
+      "role": "library"
+    },
+    {
+      "name": "SECapability.sysml",
+      "role": "library"
+    },
+    {
       "name": "SYSMOD.sysml",
       "role": "library"
     },

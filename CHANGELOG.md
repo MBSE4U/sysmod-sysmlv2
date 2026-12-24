@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Capabilities and competencies are two separate concepts (`MBSEMethodology`, `doc/Capability-Gaps.md`): a `Capability` belongs to an organization (new `OrgUnit::capabilities`, `MBSEEnvironment::capabilities`, `Capability::desiredEffect`, `subcapabilities`, `requiredCompetencies`), a `Competency` to the people who take on a role (new `Competency`, `CompetencyLevel`, `Role::requiredCompetencies`). **Breaking:** `Role::providedCapabilities` is removed (use `requiredCompetencies`), and `Tool::providedCapabilities` is renamed to `enabledCapabilities`.
+- `doc/MBSEMethodologyView.svg` shows the new concepts: `Capability`, `Competency` and `CompetencyLevel` with their relationships.
 - New library `SECapability`: the 15 capabilities that an organization needs for a SYSMOD project, and `CapabilityAssessment` with current and target levels (names of ISO/IEC 33020).
 - New library `SECompetency`: the 24 competencies that the SYSMOD roles need, and `CompetencyAssessment`.
 - The SYSMOD steps and the ISO/IEC/IEEE 15288 processes that they refine declare the capabilities to which they contribute (`providedCapabilities`); the roles declare the competencies they require, without levels.

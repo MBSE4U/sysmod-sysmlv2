@@ -6589,8 +6589,8 @@ function revealInEnvironment(el) {
 }
 
 /**
- * The MBSE environment, kept short: its name and one line of links, each of which opens its details below. The views of the
- * environment are one of them (the other views are reached through the SYSMOD Map).
+ * The MBSE environment, kept short: its name, one line of links, each of which opens its details below, and the cards of the
+ * views of the environment (the other views are reached through the SYSMOD Map).
  */
 function environmentSection(e) {
   const m = e.methodology;
@@ -6605,7 +6605,6 @@ function environmentSection(e) {
     e.orgUnits?.length && ['units', plural(e.orgUnits.length, 'organization unit'), facts('Organization units', e.orgUnits)],
     c && ['capabilities', `Capabilities: ${gapCount('capability')}`, capabilityPanel(c)],
     c && ['competencies', `Competencies: ${gapCount('competency')}`, competencyPanel(c)],
-    e.views?.length && ['views', plural(e.views.length, 'view'), viewsBlock(e.views, e.id)],
   ].filter(Boolean);
   const panels = items.map(([key, label, body]) => h('div', { class: 'sv-env-panel', id: 'sv-env-' + key, role: 'region', 'aria-label': label, hidden: true }, body));
   const links = items.map(([key, label], i) => {
@@ -6621,7 +6620,9 @@ function environmentSection(e) {
     h('p', { class: 'stereo m-0' }, 'MBSE environment'),
     h('h2', { id: 'sv-env-h', class: 'sv-env-name m-0' }, e.name),
     h('div', { class: 'sv-env-links' }, links),
-    panels);
+    panels,
+    // the views of the environment, as cards like those of the other sections
+    viewsBlock(e.views, e.id));
 }
 
 /** The artifacts below the SYSMOD Map Navigator, in this order: the brownfield system first, then the problem space, then the solution space */

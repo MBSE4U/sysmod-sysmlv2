@@ -1188,7 +1188,7 @@ export function readCapabilities(M, envId) {
     const base = M.byQName(def), analyses = M.byQName('MBSEMethodology::MBSEEnvironment::analyses');
     return base && analyses ? featuresOf(M, env).filter((a) => specializes(M, a, base)).flatMap((a) => entries(a, `${def}::ratings`)) : [];
   };
-  return capabilityGaps({
+  const data = {
     capabilities: entriesOf(M, env, MBSE.capabilities).map((c) => ({ id: c['@id'], name: nameOf(c), kind: specific(c), units: units.filter((u) => u.capabilities.includes(nameOf(c))).map((u) => u.name),
       competencies: entries(c, `${MBSE.capability}::requiredCompetencies`).map(specific).filter(Boolean) })),
     provided, required,
@@ -1196,7 +1196,9 @@ export function readCapabilities(M, envId) {
     roles: entriesOf(M, env, MBSE.roles).map((r) => ({ id: r['@id'], name: nameOf(r),
       competencies: entries(r, 'MBSEMethodology::Role::requiredCompetencies').map((c) => ({ name: nameOf(c), kind: specific(c), required: valueNamed(M, c, 'requiredLevel') })) })),
     competencyRatings: ratings('SECompetency::CompetencyAssessment').map((r) => { const p = valuesNamed(r, 'competency')[0] || []; return { role: p[p.length - 2], competency: p[p.length - 1], current: valueNamed(M, r, 'currentLevel'), priority: priorityOf(r) }; }),
-  });
+  };
+  const unleveled = data.roles.flatMap((r) => r.competencies.filter((c) => !COMPETENCY_LEVELS.includes(c.required)).map((c) => ({ role: r.name, name: (c.kind || c.name).split('::').pop() })));
+  return { ...capabilityGaps(data), unleveled };
 }
 
 /**

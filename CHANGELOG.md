@@ -8,6 +8,7 @@
 - New library `SECompetency`: the 24 competencies that the SYSMOD roles need, and `CompetencyAssessment`.
 - The SYSMOD steps and the ISO/IEC/IEEE 15288 processes that they refine declare the capabilities to which they contribute (`providedCapabilities`); the roles declare the competencies they require, without levels.
 - SYSMOD viewer and MBSE Methodology Editor show the capability gaps and the competency gaps of an MBSE environment (nine rules). The Delivery Drone example contains gaps on purpose; both tests check them against `examples/CapabilityGaps.expected.json`.
+- SYSMOD viewer: the SYSMOD Map Navigator is at the top, the choice of the model shrinks to one line once a model is shown, and the MBSE environment is a line of links that open its details. The levels of capabilities and competencies are explained, and the list of gaps is a short to-do list.
 - Editor: a role that an environment redefines (e.g. `part :>> systemArchitect { ... }`) stays in the lists of the environment.
 
 - `MBSEMethodology::MethodologyBehavior` has the attribute `purpose` (`String[0..1]`): why the process or method is performed and what it achieves. `SYSMODMethodology::Methods::SetupProject` sets it by default: the scope is clear (what is part of the project and also what is not), who is in charge, and the purpose of the project.

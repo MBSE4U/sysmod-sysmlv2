@@ -233,7 +233,12 @@ function mapCell(v, k) {
 }
 
 function mapSection(v) {
+  const jump = (id, kind, name) => h('a', { class: 'sv-cell on', href: '#' + id, title: 'Go to the ' + kind },
+    h('span', { class: 'sv-cell-mark', 'aria-hidden': 'true' }, '■'), h('span', {}, kind + ': ' + name));
   const sysmodMap = h('div', { class: 'sv-map' },
+    h('div', { class: 'sv-row sv-map-context' },
+      jump('sv-project', 'Project', v.name),
+      v.environment ? jump('sv-env', 'MBSE Environment', v.environment.name) : null),
     ['problem', 'solution'].map((side) => h('div', { class: 'sv-space sv-' + side },
       h('p', { class: 'stereo sv-space-h' }, side + ' space'),
       MAP[side].map((row) => h('div', { class: 'sv-row' }, row.map((k) => mapCell(v, k)))))));
@@ -241,14 +246,14 @@ function mapSection(v) {
   const checks = h('ul', { class: 'sv-checks' }, v.checks.map((c) => h('li', { class: 'sv-check ' + c.status },
     h('span', { class: 'sv-check-mark', 'aria-hidden': 'true' }, passed(c) ? '✓' : '!'),
     h('span', {}, h('strong', {}, c.title), ' ', h('span', { class: 'sr-only' }, passed(c) ? '(passed) ' : '(open) '), c.text))));
-  return section('sv-map', 'SYSMOD Map Navigator', h('p', { class: 'ui text-muted m-0 mb-3' }, h('strong', {}, v.name), ' · ', 'Which SYSMOD artifacts the project has. Click one to go to it and its views.'), sysmodMap,
+  return section('sv-map', 'SYSMOD Map Navigator', h('p', { class: 'ui text-muted m-0 mb-3' }, 'Which SYSMOD artifacts the project has. Click one to go to it and its views.'), sysmodMap,
     h('details', { class: 'sv-details' }, h('summary', { class: 'ui' }, 'Completeness: ' + v.checks.filter(passed).length + ' of ' + v.checks.length), checks));
 }
 
 function projectHead(v, sourceLabel, size, ms) {
   const facts = [when(v.sysmodVersion, 'SYSMOD ' + v.sysmodVersion), when(v.coverView, 'cover view: ' + v.coverView)].filter(Boolean).join(' · ');
   const origin = 'Source: ' + sourceLabel + ' · ' + nf.format(size) + ' elements' + when(ms, ' · read in ' + Math.round(ms) + ' ms');
-  return h('header', { class: 'sv-head' },
+  return h('header', { class: 'sv-head', id: 'sv-project' },
     h('p', { class: 'stereo m-0' }, 'project'),
     h('h2', { class: 'display display-md m-0' }, v.name),
     v.qualifiedName ? h('p', { class: 'notation text-muted m-0' }, v.qualifiedName) : null,
@@ -1375,9 +1380,9 @@ async function start(root, cfg) {
     const [map, ...artifacts] = [...holder.childNodes];
     const rest = h('div', {}, ...(filter ? [filter.el] : []), ...artifacts);
     out.replaceChildren(map, head, ...(env ? [env] : []), rest);
-    // above the artifacts: the documentation bar with all views
+    // directly after the SYSMOD Map Navigator and its completeness check: the documentation bar with all views
     const doc = docBar(out, v);
-    if (doc) rest.before(doc);
+    if (doc) map.after(doc);
     filter?.apply();
     out.querySelector('h2')?.setAttribute('tabindex', '-1');
     out.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });

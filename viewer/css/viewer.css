@@ -162,7 +162,8 @@ button, input, select { font: inherit; color: inherit; }
 .sv-source.sv-loaded > .sv-loaded-bar { display: block; }
 .sv-source.sv-loaded + .sv-out { margin-top: 1rem; }
 .sv-source.sv-loaded + .sv-out > .sv-sec:first-child { margin-top: 0; }
-.sv-head { margin-top: 2rem; }
+.sv-head { margin-top: 2rem; scroll-margin-top: 5rem; }
+.sv-map-context { grid-column: 1 / -1; }
 .sv-env { border-top: 1.5px solid var(--line); padding-top: 1rem; margin-top: 2rem; display: grid; gap: 0.35rem; scroll-margin-top: 5rem; }
 .sv-env-name { font-size: 1.25rem; font-weight: 700; }
 .sv-env-links { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; }
@@ -189,7 +190,7 @@ button, input, select { font: inherit; color: inherit; }
 .sv-view-doc { display: block; margin: 0.25rem 0 0 1.1rem; font-family: var(--font-text); font-size: 0.9375rem; line-height: 1.5; color: var(--ink); white-space: pre-line; }
 .sv-view-body { display: grid; gap: 0.45rem; padding: 0.5rem 0 0.35rem; }
 .sv-view-img { max-width: 100%; height: auto; border: 1px solid color-mix(in oklab, var(--line) 35%, transparent); border-radius: 4px; background: #fff; }
-.sv-doc { display: grid; gap: 0.45rem; margin: 0 0 1.5rem; padding: 0.7rem 0.9rem; border: 1.5px solid var(--line); border-radius: 6px; background: #fff; font-size: 0.9375rem; }
+.sv-doc { display: grid; gap: 0.45rem; margin: 1rem 0 1.5rem; padding: 0.7rem 0.9rem; border: 1.5px solid var(--line); border-radius: 6px; background: #fff; font-size: 0.9375rem; }
 .sv-doc-row { display: flex; align-items: center; gap: 0.5rem 1rem; flex-wrap: wrap; }
 .sv-doc-btn { padding: 0.3rem 0.8rem; font-size: 0.875rem; }
 .sv-doc-progress, .sv-ai-progress { width: 14rem; height: 0.6rem; accent-color: var(--line); }

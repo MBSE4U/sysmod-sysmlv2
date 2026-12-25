@@ -6,7 +6,9 @@
     "SYSMODMethodology": "SYSMODMethodology.sysml",
     "ISO15288": "SYSMODMethodology.sysml",
     "MBSEMethodology": "MBSEMethodology.sysml",
-    "DTFA": "DTFA.sysml"
+    "DTFA": "DTFA.sysml",
+    "SECapability": "SECapability.sysml",
+    "SECompetency": "SECompetency.sysml"
   },
   "created": "2026-06-15T08:50:55Z",
   "metamodel": "https://www.omg.org/spec/SysML/20250201",
@@ -32,6 +34,14 @@
       "algorithm": "NONE"
     },
     "DTFA.sysml": {
+      "value": "",
+      "algorithm": "NONE"
+    },
+    "SECapability.sysml": {
+      "value": "",
+      "algorithm": "NONE"
+    },
+    "SECompetency.sysml": {
       "value": "",
       "algorithm": "NONE"
     }

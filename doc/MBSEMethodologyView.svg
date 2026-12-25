@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1640" height="1150" viewBox="0 0 1640 1150" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="1640" height="1320" viewBox="0 0 1640 1320" font-family="Segoe UI, Helvetica, Arial, sans-serif">
   <!-- Rendering of MBSEMethodology::mbseMethodologyView : StandardViewDefinitions::GeneralView.
        Exposed: MBSEMethodology::*, filtered to definitions and comments.
-       Shown: the definitions and the comments about them (notes on the concepts taken from SPEM 2.0 and OMG OSM) with their compartments, the composite and reference features between them as edges,
+       Shown: the definitions and the comments about them (notes on the concepts taken from SPEM 2.0 and OMG OSM, and on INCOSE) with their compartments, the composite and reference features between them as edges,
        the specializations, and the connection definitions as edges with their end names. Features shown as
        edges are not repeated in the compartments; the doc comments and the subsetted feature of the end features
        (crosses) are not shown. Drawn after MBSEMethodology.sysml; update it when the library changes. -->
@@ -13,32 +13,36 @@
     <marker id="triangle" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="13" markerHeight="13" orient="auto-start-reverse">
       <path d="M1,1 L11,6 L1,11 Z" fill="#fff" stroke="#333" stroke-width="1.2"/></marker>
   </defs>
-  <rect width="1640" height="1150" fill="#ffffff"/>
+  <rect width="1640" height="1320" fill="#ffffff"/>
   <text x="20" y="30" font-size="15" font-weight="600" fill="#333">[view] mbseMethodologyView : GeneralView — MBSEMethodology: concepts and relationships</text>
 
 <g id="MBSEEnvironment">
-<rect x="560" y="64" width="330" height="193" fill="#ffffff" stroke="#333" stroke-width="1.4"/>
+<rect x="560" y="64" width="330" height="208" fill="#ffffff" stroke="#333" stroke-width="1.4"/>
 <text x="725.0" y="81" text-anchor="middle" font-size="11" fill="#555">«occurrence def»</text>
 <text x="725.0" y="99" text-anchor="middle" font-size="14" font-weight="600" fill="#111">MBSEEnvironment</text>
 <line x1="560" y1="112" x2="890" y2="112" stroke="#333" stroke-width="1"/>
 <text x="725.0" y="125" text-anchor="middle" font-size="10" font-style="italic" fill="#666">occurrences</text>
 <text x="568" y="141" font-size="11" fill="#222">rootProduct : Product</text>
-<line x1="560" y1="149" x2="890" y2="149" stroke="#333" stroke-width="1"/>
-<text x="725.0" y="162" text-anchor="middle" font-size="10" font-style="italic" fill="#666">analyses</text>
-<text x="568" y="178" font-size="11" fill="#222">analyses[*]</text>
-<line x1="560" y1="186" x2="890" y2="186" stroke="#333" stroke-width="1"/>
-<text x="725.0" y="199" text-anchor="middle" font-size="10" font-style="italic" fill="#666">connections</text>
-<text x="568" y="215" font-size="11" fill="#222">toolConnections[*] (tools to methodology)</text>
-<text x="568" y="230" font-size="11" fill="#222">roleConnection[*] (roles to methodology)</text>
-<text x="568" y="245" font-size="11" fill="#222">toolProductConnections[*] : ToolProductConnection</text>
+<text x="568" y="156" font-size="11" fill="#222">capabilities : Capability[*]</text>
+<line x1="560" y1="164" x2="890" y2="164" stroke="#333" stroke-width="1"/>
+<text x="725.0" y="177" text-anchor="middle" font-size="10" font-style="italic" fill="#666">analyses</text>
+<text x="568" y="193" font-size="11" fill="#222">analyses[*]</text>
+<line x1="560" y1="201" x2="890" y2="201" stroke="#333" stroke-width="1"/>
+<text x="725.0" y="214" text-anchor="middle" font-size="10" font-style="italic" fill="#666">connections</text>
+<text x="568" y="230" font-size="11" fill="#222">toolConnections[*] (tools to methodology)</text>
+<text x="568" y="245" font-size="11" fill="#222">roleConnection[*] (roles to methodology)</text>
+<text x="568" y="260" font-size="11" fill="#222">toolProductConnections[*] : ToolProductConnection</text>
 </g>
 <g id="OrgUnit">
-<rect x="1090" y="64" width="250" height="89" fill="#ffffff" stroke="#333" stroke-width="1.4"/>
+<rect x="1090" y="64" width="250" height="126" fill="#ffffff" stroke="#333" stroke-width="1.4"/>
 <text x="1215.0" y="81" text-anchor="middle" font-size="11" fill="#555">«part def»</text>
 <text x="1215.0" y="99" text-anchor="middle" font-size="14" font-weight="600" fill="#111">OrgUnit</text>
 <line x1="1090" y1="112" x2="1340" y2="112" stroke="#333" stroke-width="1"/>
 <text x="1215.0" y="125" text-anchor="middle" font-size="10" font-style="italic" fill="#666">attributes</text>
 <text x="1098" y="141" font-size="11" fill="#222">kind : OrgUnitKind[0..1]</text>
+<line x1="1090" y1="149" x2="1340" y2="149" stroke="#333" stroke-width="1"/>
+<text x="1215.0" y="162" text-anchor="middle" font-size="10" font-style="italic" fill="#666">references</text>
+<text x="1098" y="178" font-size="11" fill="#222">capabilities : Capability[*]</text>
 </g>
 <g id="OrgUnitKind">
 <rect x="1395" y="64" width="140" height="164" fill="#ffffff" stroke="#333" stroke-width="1.4"/>
@@ -104,15 +108,12 @@
 <text x="175.0" y="759" text-anchor="middle" font-size="14" font-weight="600" fill="#111">Tool</text>
 <line x1="60" y1="772" x2="290" y2="772" stroke="#333" stroke-width="1"/>
 <text x="175.0" y="785" text-anchor="middle" font-size="10" font-style="italic" fill="#666">references</text>
-<text x="68" y="801" font-size="11" fill="#222">providedCapabilities : Capability[*]</text>
+<text x="68" y="801" font-size="11" fill="#222">enabledCapabilities : Capability[*]</text>
 </g>
 <g id="Role">
 <rect x="1170" y="724" width="230" height="89" fill="#ffffff" stroke="#333" stroke-width="1.4"/>
 <text x="1285.0" y="741" text-anchor="middle" font-size="11" fill="#555">«part def»</text>
 <text x="1285.0" y="759" text-anchor="middle" font-size="14" font-weight="600" fill="#111">Role</text>
-<line x1="1170" y1="772" x2="1400" y2="772" stroke="#333" stroke-width="1"/>
-<text x="1285.0" y="785" text-anchor="middle" font-size="10" font-style="italic" fill="#666">references</text>
-<text x="1178" y="801" font-size="11" fill="#222">providedCapabilities : Capability[*]</text>
 </g>
 <g id="Product">
 <rect x="1170" y="985" width="230" height="126" fill="#ffffff" stroke="#333" stroke-width="1.4"/>
@@ -126,9 +127,30 @@
 <text x="1178" y="1099" font-size="11" fill="#222">modelElements[*]</text>
 </g>
 <g id="Capability">
-<rect x="610" y="1010" width="230" height="52" fill="#ffffff" stroke="#333" stroke-width="1.4"/>
-<text x="725.0" y="1027" text-anchor="middle" font-size="11" fill="#555">«occurrence def»</text>
-<text x="725.0" y="1045" text-anchor="middle" font-size="14" font-weight="600" fill="#111">Capability</text>
+<rect x="560" y="1010" width="230" height="89" fill="#ffffff" stroke="#333" stroke-width="1.4"/>
+<text x="675.0" y="1027" text-anchor="middle" font-size="11" fill="#555">«occurrence def»</text>
+<text x="675.0" y="1045" text-anchor="middle" font-size="14" font-weight="600" fill="#111">Capability</text>
+<line x1="560" y1="1058" x2="790" y2="1058" stroke="#333" stroke-width="1"/>
+<text x="675.0" y="1071" text-anchor="middle" font-size="10" font-style="italic" fill="#666">attributes</text>
+<text x="568" y="1087" font-size="11" fill="#222">desiredEffect : String[0..1]</text>
+</g>
+<g id="Competency">
+<rect x="940" y="1010" width="218" height="89" fill="#ffffff" stroke="#333" stroke-width="1.4"/>
+<text x="1049.0" y="1027" text-anchor="middle" font-size="11" fill="#555">«occurrence def»</text>
+<text x="1049.0" y="1045" text-anchor="middle" font-size="14" font-weight="600" fill="#111">Competency</text>
+<line x1="940" y1="1058" x2="1158" y2="1058" stroke="#333" stroke-width="1"/>
+<text x="1049.0" y="1071" text-anchor="middle" font-size="10" font-style="italic" fill="#666">attributes</text>
+<text x="948" y="1087" font-size="11" fill="#222">requiredLevel : CompetencyLevel[0..1]</text>
+</g>
+<g id="CompetencyLevel">
+<rect x="979" y="1140" width="140" height="122" fill="#ffffff" stroke="#333" stroke-width="1.4"/>
+<text x="1049.0" y="1157" text-anchor="middle" font-size="11" fill="#555">«enum def»</text>
+<text x="1049.0" y="1175" text-anchor="middle" font-size="14" font-weight="600" fill="#111">CompetencyLevel</text>
+<line x1="979" y1="1188" x2="1119" y2="1188" stroke="#333" stroke-width="1"/>
+<text x="987" y="1205" font-size="11" fill="#222">basic</text>
+<text x="987" y="1220" font-size="11" fill="#222">assisted</text>
+<text x="987" y="1235" font-size="11" fill="#222">independent</text>
+<text x="987" y="1250" font-size="11" fill="#222">guiding</text>
 </g>
 <polyline points="560,104 250,104 250,724" fill="none" stroke="#333" stroke-width="1.3" marker-start="url(#diamond)" marker-end="url(#open)"/>
 <text x="256" y="716" text-anchor="start" font-size="10.5" fill="#333"><tspan paint-order="stroke" stroke="#fff" stroke-width="3">tools[*]</tspan></text>
@@ -136,16 +158,16 @@
 <text x="1084" y="88" text-anchor="end" font-size="10.5" fill="#333"><tspan paint-order="stroke" stroke="#fff" stroke-width="3">orgUnits[*]</tspan></text>
 <polyline points="890,237 1200,237 1200,724" fill="none" stroke="#333" stroke-width="1.3" marker-start="url(#diamond)" marker-end="url(#open)"/>
 <text x="1194" y="716" text-anchor="end" font-size="10.5" fill="#333"><tspan paint-order="stroke" stroke="#fff" stroke-width="3">roles[*]</tspan></text>
-<polyline points="725,257 725,300" fill="none" stroke="#333" stroke-width="1.3" marker-start="url(#diamond)" marker-end="url(#open)"/>
+<polyline points="725,272 725,300" fill="none" stroke="#333" stroke-width="1.3" marker-start="url(#diamond)" marker-end="url(#open)"/>
 <text x="731" y="292" text-anchor="start" font-size="10.5" fill="#333"><tspan paint-order="stroke" stroke="#fff" stroke-width="3">methodology</tspan></text>
 <polyline points="1340,116 1395,116" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#open)"/>
 <text x="1390" y="110" text-anchor="end" font-size="10.5" fill="#333"><tspan paint-order="stroke" stroke="#fff" stroke-width="3">kind [0..1]</tspan></text>
-<polyline points="1290,153 1290,724" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#open)"/>
+<polyline points="1290,190 1290,724" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#open)"/>
 <text x="1296" y="716" text-anchor="start" font-size="10.5" fill="#333"><tspan paint-order="stroke" stroke="#fff" stroke-width="3">assignedRoles[*]</tspan></text>
-<polyline points="1140,153 1140,187 1064,187 1064,139 1090,139" fill="none" stroke="#333" stroke-width="1.3" marker-start="url(#diamond)" marker-end="url(#open)"/>
-<text x="1146" y="201" text-anchor="start" font-size="10.5" fill="#333"><tspan paint-order="stroke" stroke="#fff" stroke-width="3">subUnits[*]</tspan></text>
-<polyline points="1325,153 1325,187 1366,187 1366,139 1340,139" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#open)"/>
-<text x="1370" y="201" text-anchor="end" font-size="10.5" fill="#333"><tspan paint-order="stroke" stroke="#fff" stroke-width="3">reportsTo [0..1]</tspan></text>
+<polyline points="1140,190 1140,212 1064,212 1064,139 1090,139" fill="none" stroke="#333" stroke-width="1.3" marker-start="url(#diamond)" marker-end="url(#open)"/>
+<text x="1146" y="208" text-anchor="start" font-size="10.5" fill="#333"><tspan paint-order="stroke" stroke="#fff" stroke-width="3">subUnits[*]</tspan></text>
+<polyline points="1325,190 1325,212 1366,212 1366,139 1340,139" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#open)"/>
+<text x="1370" y="225" text-anchor="end" font-size="10.5" fill="#333"><tspan paint-order="stroke" stroke="#fff" stroke-width="3">reportsTo [0..1]</tspan></text>
 <polyline points="840,530 840,556" fill="none" stroke="#333" stroke-width="1.3" marker-start="url(#diamond)" marker-end="url(#open)"/>
 <text x="834" y="548" text-anchor="end" font-size="10.5" fill="#333"><tspan paint-order="stroke" stroke="#fff" stroke-width="3">processes[*]</tspan></text>
 <polyline points="760,580 700,580" fill="none" stroke="#333" stroke-width="1.3" marker-start="url(#diamond)" marker-end="url(#open)"/>
@@ -167,8 +189,16 @@
 <text x="674" y="1002" text-anchor="end" font-size="10.5" fill="#333"><tspan paint-order="stroke" stroke="#fff" stroke-width="3">providedCapabilities[*]</tspan></text>
 <polyline points="770,916 770,1010" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#open)"/>
 <text x="776" y="1002" text-anchor="start" font-size="10.5" fill="#333"><tspan paint-order="stroke" stroke="#fff" stroke-width="3">requiredCapabilities[*]</tspan></text>
-<polyline points="840,1024 870,1024 870,1084 790,1084 790,1062" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#open)"/>
-<text x="876" y="1080" text-anchor="start" font-size="10.5" fill="#333"><tspan paint-order="stroke" stroke="#fff" stroke-width="3">requiredCapabilities[*]</tspan></text>
+<polyline points="590,1099 590,1125 524,1125 524,1075 560,1075" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#open)"/>
+<text x="530" y="1139" text-anchor="start" font-size="10.5" fill="#333"><tspan paint-order="stroke" stroke="#fff" stroke-width="3">requiredCapabilities[*]</tspan></text>
+<polyline points="760,1099 760,1125 826,1125 826,1075 790,1075" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#open)"/>
+<text x="740" y="1139" text-anchor="start" font-size="10.5" fill="#333"><tspan paint-order="stroke" stroke="#fff" stroke-width="3">subcapabilities[*]</tspan></text>
+<polyline points="790,1040 940,1040" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#open)"/>
+<text x="865" y="1034" text-anchor="middle" font-size="10.5" fill="#333"><tspan paint-order="stroke" stroke="#fff" stroke-width="3">requiredCompetencies[*]</tspan></text>
+<polyline points="1190,813 1190,936 1080,936 1080,1010" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#open)"/>
+<text x="1074" y="1002" text-anchor="end" font-size="10.5" fill="#333"><tspan paint-order="stroke" stroke="#fff" stroke-width="3">requiredCompetencies[*]</tspan></text>
+<polyline points="1049,1099 1049,1140" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#open)"/>
+<text x="1055" y="1122" text-anchor="start" font-size="10.5" fill="#333"><tspan paint-order="stroke" stroke="#fff" stroke-width="3">requiredLevel [0..1]</tspan></text>
 <polyline points="290,750 560,750" fill="none" stroke="#1f5fa8" stroke-width="1.3" stroke-dasharray="7 4"/>
 <text x="304" y="742" text-anchor="start" font-size="11" fill="#1f5fa8" font-style="italic"><tspan paint-order="stroke" stroke="#fff" stroke-width="3">«connection def» FacilitatesConnection</tspan></text>
 <text x="295" y="766" text-anchor="start" font-size="10.5" fill="#333"><tspan paint-order="stroke" stroke="#fff" stroke-width="3">facilitationTool</tspan></text>
@@ -186,8 +216,8 @@
 <text x="1368" y="886" text-anchor="start" font-size="11" fill="#1f5fa8" font-style="italic"><tspan paint-order="stroke" stroke="#fff" stroke-width="3">ProductOwnershipConnection</tspan></text>
 <text x="1366" y="829" text-anchor="start" font-size="10.5" fill="#333"><tspan paint-order="stroke" stroke="#fff" stroke-width="3">owner</tspan></text>
 <text x="1366" y="977" text-anchor="start" font-size="10.5" fill="#333"><tspan paint-order="stroke" stroke="#fff" stroke-width="3">product</tspan></text>
-<polyline points="180,813 180,1128 1340,1128 1340,1111" fill="none" stroke="#1f5fa8" stroke-width="1.3" stroke-dasharray="7 4"/>
-<text x="188" y="1120" text-anchor="start" font-size="11" fill="#1f5fa8" font-style="italic"><tspan paint-order="stroke" stroke="#fff" stroke-width="3">«connection def» ToolProductConnection</tspan></text>
+<polyline points="180,813 180,1296 1340,1296 1340,1111" fill="none" stroke="#1f5fa8" stroke-width="1.3" stroke-dasharray="7 4"/>
+<text x="188" y="1288" text-anchor="start" font-size="11" fill="#1f5fa8" font-style="italic"><tspan paint-order="stroke" stroke="#fff" stroke-width="3">«connection def» ToolProductConnection</tspan></text>
 <text x="186" y="829" text-anchor="start" font-size="10.5" fill="#333"><tspan paint-order="stroke" stroke="#fff" stroke-width="3">tool</tspan></text>
 <text x="1346" y="1127" text-anchor="start" font-size="10.5" fill="#333"><tspan paint-order="stroke" stroke="#fff" stroke-width="3">product</tspan></text>
 <g id="spemTool">
@@ -233,7 +263,7 @@
 </g>
 <g id="osmOrgUnit">
 <polyline points="1500,262 1500,228" fill="none" stroke="#b59f3b" stroke-width="1" stroke-dasharray="3 3"/>
-<polyline points="1425,262 1425,246 1310,246 1310,153" fill="none" stroke="#b59f3b" stroke-width="1" stroke-dasharray="3 3"/>
+<polyline points="1425,262 1425,246 1310,246 1310,190" fill="none" stroke="#b59f3b" stroke-width="1" stroke-dasharray="3 3"/>
 <path d="M1415,262 H1613 L1625,274 V426 H1415 Z" fill="#fff8dc" stroke="#b59f3b" stroke-width="1"/>
 <path d="M1613,262 V274 H1625" fill="none" stroke="#b59f3b" stroke-width="1"/>
 <text x="1423" y="278" font-size="10.5" font-weight="600" fill="#5c4d0f">osmOrgUnit — OMG OSM, simplified</text>
@@ -276,6 +306,17 @@
 <text x="1423" y="988" font-size="10.5" fill="#333">correspond to the task definition</text>
 <text x="1423" y="1001" font-size="10.5" fill="#333">parameters with direction in and</text>
 <text x="1423" y="1014" font-size="10.5" fill="#333">out.</text>
+</g>
+<g id="incoseCapability">
+<polyline points="490,1045 560,1045" fill="none" stroke="#b59f3b" stroke-width="1" stroke-dasharray="3 3"/>
+<polyline points="370,1086 370,1165 915,1165 915,1080 940,1080" fill="none" stroke="#b59f3b" stroke-width="1" stroke-dasharray="3 3"/>
+<path d="M250,1010 H478 L490,1022 V1086 H250 Z" fill="#fff8dc" stroke="#b59f3b" stroke-width="1"/>
+<path d="M478,1010 V1022 H490" fill="none" stroke="#b59f3b" stroke-width="1"/>
+<text x="258" y="1026" font-size="10.5" font-weight="600" fill="#5c4d0f">incoseCapability — INCOSE</text>
+<text x="258" y="1041" font-size="10.5" fill="#333">The distinction agrees with the one of</text>
+<text x="258" y="1054" font-size="10.5" fill="#333">the INCOSE SE Competency Framework:</text>
+<text x="258" y="1067" font-size="10.5" fill="#333">organizations have capabilities,</text>
+<text x="258" y="1080" font-size="10.5" fill="#333">individuals have competencies.</text>
 </g>
 <g font-size="11" fill="#222">
 <rect x="20" y="64" width="215" height="176" fill="#f7f9fc" stroke="#bbb"/>

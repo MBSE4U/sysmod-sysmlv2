@@ -233,7 +233,12 @@ function mapCell(v, k) {
 }
 
 function mapSection(v) {
+  const jump = (id, kind, name) => h('a', { class: 'sv-cell on', href: '#' + id, title: 'Go to the ' + kind },
+    h('span', { class: 'sv-cell-mark', 'aria-hidden': 'true' }, '■'), h('span', {}, kind + ': ' + name));
   const sysmodMap = h('div', { class: 'sv-map' },
+    h('div', { class: 'sv-row sv-map-context' },
+      jump('sv-project', 'Project', v.name),
+      v.environment ? jump('sv-env', 'MBSE Environment', v.environment.name) : null),
     ['problem', 'solution'].map((side) => h('div', { class: 'sv-space sv-' + side },
       h('p', { class: 'stereo sv-space-h' }, side + ' space'),
       MAP[side].map((row) => h('div', { class: 'sv-row' }, row.map((k) => mapCell(v, k)))))));
@@ -242,13 +247,13 @@ function mapSection(v) {
     h('span', { class: 'sv-check-mark', 'aria-hidden': 'true' }, passed(c) ? '✓' : '!'),
     h('span', {}, h('strong', {}, c.title), ' ', h('span', { class: 'sr-only' }, passed(c) ? '(passed) ' : '(open) '), c.text))));
   return section('sv-map', 'SYSMOD Map Navigator', h('p', { class: 'ui text-muted m-0 mb-3' }, 'Which SYSMOD artifacts the project has. Click one to go to it and its views.'), sysmodMap,
-    h('details', { class: 'sv-details', open: true }, h('summary', { class: 'ui' }, 'Completeness: ' + v.checks.filter(passed).length + ' of ' + v.checks.length), checks));
+    h('details', { class: 'sv-details' }, h('summary', { class: 'ui' }, 'Completeness: ' + v.checks.filter(passed).length + ' of ' + v.checks.length), checks));
 }
 
 function projectHead(v, sourceLabel, size, ms) {
   const facts = [when(v.sysmodVersion, 'SYSMOD ' + v.sysmodVersion), when(v.coverView, 'cover view: ' + v.coverView)].filter(Boolean).join(' · ');
   const origin = 'Source: ' + sourceLabel + ' · ' + nf.format(size) + ' elements' + when(ms, ' · read in ' + Math.round(ms) + ' ms');
-  return h('header', { class: 'sv-head' },
+  return h('header', { class: 'sv-head', id: 'sv-project' },
     h('p', { class: 'stereo m-0' }, 'project'),
     h('h2', { class: 'display display-md m-0' }, v.name),
     v.qualifiedName ? h('p', { class: 'notation text-muted m-0' }, v.qualifiedName) : null,
@@ -900,19 +905,141 @@ const facts = (label, list) => (list?.length
     list.map((x, i) => [i ? ', ' : '', x.name, x.types?.length ? h('span', { class: 'notation text-muted' }, ' : ' + x.types.join(', ')) : null]))
   : null);
 
-/** The MBSE environment at the top: what it holds and its views (the other views are reached through the SYSMOD Map) */
+/** The levels of capabilities and competencies, lowest first: number, name (as in the library), meaning */
+const CAPABILITY_SCALE = [
+  [0, 'incomplete', 'does not reliably achieve its purpose'],
+  [1, 'performed', 'achieves its purpose'],
+  [2, 'managed', 'is planned and controlled'],
+  [3, 'established', 'follows a defined way of working'],
+  [4, 'predictable', 'delivers results within known limits'],
+  [5, 'innovating', 'is improved continuously'],
+];
+const COMPETENCY_SCALE = [
+  [1, 'basic', 'knows the concepts and can follow the work of others'],
+  [2, 'assisted', 'does the work with help'],
+  [3, 'independent', 'does the work alone, also in new situations'],
+  [4, 'guiding', 'leads and teaches others'],
+];
+
+/** 'droneVerificationCapability' → 'Drone Verification' */
+const readable = (name) => (name || '').replace(/(?:Capability|Competency)$/, '').split(/(SysML|SYSMOD|MBSE)/)
+  .map((x, i) => (i % 2 ? x : x.replace(/([a-z0-9])([A-Z])/g, '$1 $2'))).filter(Boolean).join(' ').replace(/^./, (c) => c.toUpperCase()).replace(/ (And|Or) /g, (w) => w.toLowerCase());
+
+/** A level as number and name, e.g. '2 managed' */
+const levelText = (scale, name) => { const l = scale.find((x) => x[1] === name); return l ? `${l[0]} ${l[1]}` : '–'; };
+
+const scaleNote = (title, scale) => h('div', { class: 'sv-scale ui' },
+  h('p', { class: 'm-0 font-semibold' }, title),
+  h('ul', {}, scale.map(([n, name, meaning]) => h('li', {}, h('strong', {}, `${n} ${name}`), ': ' + meaning))));
+
+const gapTable = (head, rows) => h('div', { class: 'overflow-x-auto' }, h('table', { class: 'sv-cap-table ui' },
+  h('thead', {}, h('tr', {}, head.map((x) => h('th', { scope: 'col' }, x)))),
+  h('tbody', {}, rows.map(([first, ...rest]) => h('tr', {}, h('th', { scope: 'row' }, first), rest.map((x) => h('td', {}, x)))))));
+
+const missing = (r) => (r.gap === null ? h('span', { class: 'text-muted' }, 'not rated') : r.gap ? h('strong', {}, `${r.gap} level${r.gap === 1 ? '' : 's'}`) : 'nothing');
+
+/**
+ * What to do about the gaps, one entry per capability or role competency, the most urgent first:
+ * { who, todo: [sentence], priority, rules: [rule id] }
+ */
+function todos(c, type) {
+  const list = new Map();
+  const add = (key, who, sentence, rule, priority = null, urgent = true) => {
+    const t = list.get(key) || { who, todo: [], rules: [], priority: null, urgent: false };
+    t.todo.push(sentence); t.rules.push(rule); t.priority = priority ?? t.priority; t.urgent ||= urgent;
+    list.set(key, t);
+  };
+  for (const g of c.gaps.filter((x) => x.type === type)) {
+    const cap = c.capabilities.find((x) => x.name === g.subject);
+    const comp = c.competencies.find((x) => `${x.role}.${x.name}` === g.subject);
+    if (g.rule === 'CAP-001') add(g.subject, readable(g.subject), 'give it to an organization unit', g.rule);
+    else if (g.rule === 'CAP-002') add(g.subject, readable(g.subject), 'add a step of the methodology that supports it', g.rule);
+    else if (g.rule === 'CAP-003') add(g.subject, readable(g.subject), !cap?.current && !cap?.target ? 'rate its level today and the level needed' : !cap.current ? 'rate its level today' : 'set the level needed', g.rule, null, false);
+    else if (g.rule === 'CAP-004') add(g.subject, readable(g.subject), `raise it from ${cap.current} to ${cap.target}`, g.rule, g.priority);
+    else if (g.rule === 'CAP-005') add(g.subject, readable(g.subject), 'add it to the environment: a step requires it', g.rule);
+    else if (g.rule === 'COMP-001') add(g.subject, g.subject, `no role has it, but the capability ${readable(c.capabilities.find((x) => x.id === g.id)?.name)} needs it: add it to a role`, g.rule);
+    else if (g.rule === 'COMP-002') add(g.subject, `${readable(comp.role)}: ${comp.kind}`, 'rate the level of the people today', g.rule, null, false);
+    else if (g.rule === 'COMP-003') add(g.subject, `${readable(comp.role)}: ${comp.kind}`, `train from ${comp.current} to ${comp.required}`, g.rule, g.priority);
+  }
+  return [...list.values()].sort((a, b) => (b.urgent - a.urgent) || ((a.priority ?? 999) - (b.priority ?? 999)));
+}
+
+function todoList(c, type) {
+  const items = todos(c, type);
+  if (!items.length) return h('p', { class: 'ui m-0' }, 'Nothing to do.');
+  return [h('h4', { class: 'ui sv-todo-h' }, 'To do'),
+    h('ul', { class: 'sv-todos ui' }, items.map((t) => h('li', { title: 'Rule ' + t.rules.join(', ') },
+      h('strong', {}, t.who), ' – ' + t.todo.join('; ') + '.',
+      t.priority ? h('span', { class: 'sv-tag' }, 'priority ' + t.priority) : null)))];
+}
+
+function capabilityPanel(c) {
+  return [
+    h('p', { class: 'ui m-0' }, 'What the organization can achieve with its people, processes and tools.'),
+    gapTable(['Capability', 'Organization unit', 'Supported by step', 'Level today', 'Level needed', 'Missing'], c.capabilities.map((r) => [
+      h('span', { title: r.name + (r.kind ? ' : ' + r.kind : '') }, readable(r.name)), r.units.map(readable).join(', ') || '–', r.contributors.map(readable).join(', ') || '–',
+      levelText(CAPABILITY_SCALE, r.current), levelText(CAPABILITY_SCALE, r.target), missing(r)])),
+    scaleNote('Capability levels: how well the organization masters a capability (0 lowest, 5 highest)', CAPABILITY_SCALE),
+    todoList(c, 'capability'),
+  ];
+}
+
+function competencyPanel(c) {
+  const open = c.unleveled || [];
+  const byRole = new Map();
+  for (const o of open) byRole.set(o.role, [...(byRole.get(o.role) || []), readable(o.name)]);
+  return [
+    h('p', { class: 'ui m-0' }, 'What the people in a role must know and be able to do.'),
+    c.competencies.length ? gapTable(['Role', 'Competency', 'Level today', 'Level needed', 'Missing'], c.competencies.map((r) => [
+      readable(r.role), r.kind, levelText(COMPETENCY_SCALE, r.current), levelText(COMPETENCY_SCALE, r.required), missing(r)])) : null,
+    scaleNote('Competency levels: how well a person masters a competency (1 lowest, 4 highest)', COMPETENCY_SCALE),
+    todoList(c, 'competency'),
+    open.length ? h('details', { class: 'sv-details ui' },
+      h('summary', {}, `Not in the table: ${open.length} competencies without a needed level`),
+      h('ul', { class: 'sv-todos' }, [...byRole].map(([role, names]) => h('li', {}, h('strong', {}, readable(role)), ' – ' + names.join(', '))))) : null,
+  ];
+}
+
+/** Shows the panel of the environment that holds el, if it is closed */
+function revealInEnvironment(el) {
+  const panel = el.closest('.sv-env-panel[hidden]');
+  if (panel) panel.closest('.sv-env').querySelector(`[aria-controls="${panel.id}"]`)?.click();
+}
+
+/**
+ * The MBSE environment, kept short: its name and one line of links, each of which opens its details below. The views of the
+ * environment are one of them (the other views are reached through the SYSMOD Map).
+ */
 function environmentSection(e) {
   const m = e.methodology;
+  const c = e.capabilities?.used ? e.capabilities : null;
+  const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+  const gapCount = (type) => { const n = todos(c, type).filter((t) => t.urgent).length; return n ? plural(n, 'gap') : 'no gaps'; };
+  const line = (label, x) => (x ? h('p', { class: 'ui m-0' }, h('span', { class: 'font-semibold' }, label + ': '), x.name, h('span', { class: 'notation text-muted' }, typesText(x.types))) : null);
+  const items = [
+    ['about', 'About', [e.qualifiedName ? h('p', { class: 'notation text-muted m-0' }, e.qualifiedName) : null, e.doc ? paras(e.doc, 'sv-purpose') : null, line('Methodology', m), line('Root product', e.rootProduct)]],
+    e.tools?.length && ['tools', plural(e.tools.length, 'tool'), facts('Tools', e.tools)],
+    e.roles?.length && ['roles', plural(e.roles.length, 'role'), facts('Roles', e.roles)],
+    e.orgUnits?.length && ['units', plural(e.orgUnits.length, 'organization unit'), facts('Organization units', e.orgUnits)],
+    c && ['capabilities', `Capabilities: ${gapCount('capability')}`, capabilityPanel(c)],
+    c && ['competencies', `Competencies: ${gapCount('competency')}`, competencyPanel(c)],
+    e.views?.length && ['views', plural(e.views.length, 'view'), viewsBlock(e.views, e.id)],
+  ].filter(Boolean);
+  const panels = items.map(([key, label, body]) => h('div', { class: 'sv-env-panel', id: 'sv-env-' + key, role: 'region', 'aria-label': label, hidden: true }, body));
+  const links = items.map(([key, label], i) => {
+    const b = h('button', { type: 'button', class: 'sv-env-link ui', 'aria-expanded': 'false', 'aria-controls': 'sv-env-' + key }, label);
+    b.addEventListener('click', () => {
+      const open = panels[i].hidden;
+      panels.forEach((p, j) => { p.hidden = !(open && i === j); });
+      links.forEach((l, j) => l.setAttribute('aria-expanded', String(open && i === j)));
+    });
+    return b;
+  });
   return h('section', { class: 'sv-env', id: 'sv-env', 'aria-labelledby': 'sv-env-h' },
     h('p', { class: 'stereo m-0' }, 'MBSE environment'),
-    h('h2', { id: 'sv-env-h', class: 'display display-md m-0' }, e.name),
-    e.qualifiedName ? h('p', { class: 'notation text-muted m-0' }, e.qualifiedName) : null,
-    e.doc ? paras(e.doc, 'sv-purpose') : null,
-    h('div', { class: 'sv-env-facts' },
-      m ? h('p', { class: 'ui m-0' }, h('span', { class: 'font-semibold' }, 'Methodology: '), m.name, h('span', { class: 'notation text-muted' }, typesText(m.types))) : null,
-      e.rootProduct ? h('p', { class: 'ui m-0' }, h('span', { class: 'font-semibold' }, 'Root product: '), e.rootProduct.name, h('span', { class: 'notation text-muted' }, typesText(e.rootProduct.types))) : null,
-      facts('Tools', e.tools), facts('Roles', e.roles), facts('Organization units', e.orgUnits)),
-    viewsBlock(e.views, e.id));
+    h('h2', { id: 'sv-env-h', class: 'sv-env-name m-0' }, e.name),
+    h('div', { class: 'sv-env-links' }, links),
+    panels);
 }
 
 /** The artifacts below the SYSMOD Map Navigator, in this order: the brownfield system first, then the problem space, then the solution space */
@@ -1033,7 +1160,7 @@ function docBar(root, v) {
     if (!groups.has(head)) groups.set(head, []);
     groups.get(head).push(c);
   }
-  const go = (c) => (e) => { e.preventDefault(); c.open = true; c.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+  const go = (c) => (e) => { e.preventDefault(); revealInEnvironment(c); c.open = true; c.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   // a check box per view and per section: the selection for a presentation
   const boxes = new Map();
   const count = h('span', { class: 'sv-doc-count text-muted' });
@@ -1089,6 +1216,7 @@ function docBar(root, v) {
     for (let i = 0; i < todo.length && !ctl.signal.aborted; i++) {
       const j = todo[i];
       status.textContent = `${i + 1} of ${todo.length}: ${j.view.label || j.view.name} …`;
+      revealInEnvironment(j.card);
       j.card.open = true;
       try { if (await j.run(ctl.signal)) ok++; } catch (e) {
         failed++;
@@ -1215,6 +1343,13 @@ async function start(root, cfg) {
   tabs.forEach((t) => t.addEventListener('click', () => showTab(t.dataset.srcTab)));
   root.querySelector('[data-js-only]')?.removeAttribute('hidden');
 
+  // once a model is shown, the choice of the model shrinks to one line, so that the SYSMOD Map Navigator is at the top
+  const chooser = $('.sv-source');
+  const loadedText = h('span', {});
+  const loadedBar = h('p', { class: 'ui sv-loaded-bar' }, loadedText, ' ',
+    h('button', { type: 'button', class: 'sv-ai-link ui', onclick: () => chooser.classList.remove('sv-loaded') }, 'Open another model'));
+  chooser?.prepend(loadedBar);
+
   // ---------- the model ----------
   let model = null, source = null;   // source: { kind: 'server'|'example'|'files', label, server?, project?, commit? }
   const out = $('[data-out]');
@@ -1241,10 +1376,13 @@ async function start(root, cfg) {
     }
     const env = v.environment ? environmentSection(v.environment) : null;
     const head = projectHead(v, source?.label || '', model.size, ms);
-    out.replaceChildren(...(env ? [env] : []), head, ...(filter ? [filter.el] : []), ...holder.childNodes);
-    // at the top: the documentation bar with all views
+    // first the SYSMOD Map Navigator, the main entry point; then the project, its environment and the artifacts
+    const [map, ...artifacts] = [...holder.childNodes];
+    const rest = h('div', {}, ...(filter ? [filter.el] : []), ...artifacts);
+    out.replaceChildren(map, head, ...(env ? [env] : []), rest);
+    // directly after the SYSMOD Map Navigator and its completeness check: the documentation bar with all views
     const doc = docBar(out, v);
-    if (doc) out.prepend(doc);
+    if (doc) map.after(doc);
     filter?.apply();
     out.querySelector('h2')?.setAttribute('tabindex', '-1');
     out.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
@@ -1269,6 +1407,8 @@ async function start(root, cfg) {
     pick.hidden = projects.length < 2;
     const first = projects.find((p) => p.id === params.get('sysmod')) || projects[0];
     pickSel.value = first.id;
+    loadedText.textContent = 'Model: ' + src.label + ' ·';
+    chooser?.classList.add('sv-loaded');
     render(first.id, performance.now() - t0);
   }
   pickSel.addEventListener('change', () => render(pickSel.value));

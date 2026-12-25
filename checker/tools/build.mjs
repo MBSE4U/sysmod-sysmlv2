@@ -23,7 +23,7 @@ const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
 const mb = (n) => (n / 1048576).toFixed(1) + " MB";
 
 // ---------- library.json: the library files in the order of their dependencies, others alphabetically at the end ----------
-const LIB_ORDER = ["MBSEMethodology.sysml", "SYSMOD.sysml", "SYSMODMethodology.sysml", "SYSMOD4AI.sysml", "SYSMODRequirementsBoilerPlates.sysml", "DTFA.sysml"];
+const LIB_ORDER = ["MBSEMethodology.sysml", "SECompetency.sysml", "SECapability.sysml", "SYSMOD.sysml", "SYSMODMethodology.sysml", "SYSMOD4AI.sysml", "SYSMODRequirementsBoilerPlates.sysml", "DTFA.sysml"];
 const present = (await readdir(repo)).filter((n) => n.endsWith(".sysml"));
 const names = [...LIB_ORDER.filter((n) => present.includes(n)), ...present.filter((n) => !LIB_ORDER.includes(n)).sort()];
 const version = JSON.parse(await text(".project.json")).version ?? "";

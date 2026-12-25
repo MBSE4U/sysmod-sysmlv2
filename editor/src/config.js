@@ -35,7 +35,7 @@ export const config = {
     // Each library is loaded from the first URL that works: the copy in this repository (when the editor is served
     // from the repository root), then the GitHub copy.
     libraries: [
-        "MBSEMethodology.sysml", "DTFA.sysml", "SYSMOD.sysml",
+        "MBSEMethodology.sysml", "SECompetency.sysml", "SECapability.sysml", "DTFA.sysml", "SYSMOD.sysml",
         "SYSMODMethodology.sysml", "SYSMOD4AI.sysml", "SYSMODRequirementsBoilerPlates.sysml",
     ].map(name => ({ name, urls: [`../${name}`, `https://cdn.jsdelivr.net/gh/MBSE4U/sysmod-sysmlv2@main/${name}`] })),
 

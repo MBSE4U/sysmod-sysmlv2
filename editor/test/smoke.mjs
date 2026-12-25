@@ -7,7 +7,7 @@
 
 import { readFileSync, existsSync, readdirSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { dirname, resolve } from "node:path";
 import assert from "node:assert/strict";
 
@@ -15,7 +15,9 @@ import { config } from "../src/config.js";
 import { analyze as analyzeWith, createEngine } from "../src/engine/engine-core.js";
 import { buildFromAnalysis } from "../src/workspace/TextModelProvider.js";
 import { ANALYSIS_OPTIONS } from "../src/dtfa/DtfaModelBuilder.js";
-import { analyzeFlow, analyzeAll } from "../src/dtfa/DtfaAnalyzer.js";
+import { analyzeFlow, analyzeAll, analyzeCapabilities } from "../src/dtfa/DtfaAnalyzer.js";
+import { capabilityGaps, CAPABILITY_LEVELS, COMPETENCY_LEVELS } from "../src/dtfa/capability-gaps.js";
+import { capabilitiesHtml } from "../src/ui/CapabilitiesView.js";
 import { behaviorEdits } from "../src/dtfa/edits.js";
 import {
     TextModelEditor, applyEditsToText, toolTransitionLines, measureLines, policyRuleLines, environmentElementLines, analysisLines, methodLines,
@@ -639,6 +641,61 @@ check("specializations: a role inherits the doc and the responsibilities of its 
     assert.deepEqual(m.performersOf(byName("review"), team.id, ["additional"]).map(r => r.name), ["qa"], "typed slot matches the specialized role");
     assert.deepEqual(m.performersOf(byName("write"), team.id, ["primary"]).map(r => r.id), [writer.id], "anonymous connection");
     assert.deepEqual(m.performersOf(byName("write"), team.id, ["tool"]).map(t => t.name), ["editor"], "anonymous facilitates connection");
+});
+
+// Capabilities (of the organization) and competencies (of its people): the gaps that the Delivery Drone example contains on
+// purpose, and how they change with the model. The viewer test uses the same expected gaps.
+const expectedGaps = JSON.parse(read("examples/CapabilityGaps.expected.json"));
+const viewerCore = await import(pathToFileURL(resolve(repo, "viewer/src/sysmod-viewer-core.js")).href);
+const PROJECT = "DeliveryDroneSystemProject.sysml";
+const droneText = read(`examples/${PROJECT}`).replace(/\r\n/g, "\n");
+const environmentOf = (result, name) => result.model.environments.find(e => e.name === name);
+const droneEnvironment = text => environmentOf(load([{ name: PROJECT, content: text }]), "Delivery Drone MBSE Environment");
+const gapsOf = environment => analyzeCapabilities(environment).gaps.map(g => [g.rule, g.subject]);
+const drone = droneEnvironment(droneText);
+check("capabilities: the capability and competency gaps of the Delivery Drone example", () => assert.deepEqual(gapsOf(drone), expectedGaps.gaps));
+for (const change of expectedGaps.changes) check(`capabilities: ${change.name}`, () => {
+    assert.equal(droneText.split(change.from).length, 2, "the changed text occurs once");
+    const found = gapsOf(droneEnvironment(droneText.replace(change.from, () => change.to))).map(String), before = expectedGaps.gaps.map(String);
+    assert.deepEqual(before.filter(g => !found.includes(g)), change.closed.map(String), "closed gaps");
+    assert.deepEqual(found.filter(g => !before.includes(g)), change.opened.map(String), "new gaps");
+});
+check("capabilities: readable names, also with SysML and SYSMOD", () => {
+    const message = analyzeCapabilities(drone).gaps.find(g => g.rule === "COMP-004").message;
+    assert.ok(message.includes("SysML Modeling (systemArchitect)") && message.includes("SYSMOD Application (systemArchitect)"), message);
+});
+check("capabilities: the editor and the viewer have the same gap rules and levels", () => {
+    assert.equal(capabilityGaps.toString(), viewerCore.capabilityGaps.toString(), "copy capabilityGaps in both files");
+    assert.deepEqual([CAPABILITY_LEVELS, COMPETENCY_LEVELS], [viewerCore.CAPABILITY_LEVELS, viewerCore.COMPETENCY_LEVELS]);
+});
+check("capabilities: the view shows capabilities and competencies separately, each with its gaps", () => {
+    const html = capabilitiesHtml(drone, analyzeCapabilities(drone));
+    const [capabilities, competencies] = html.split('<h2 id="cv-competencies">');
+    const rules = part => [...new Set([...part.matchAll(/data-rule="([A-Z]+)-\d+"/g)].map(m => m[1]))];
+    assert.deepEqual([rules(capabilities), rules(competencies)], [["CAP"], ["COMP"]]);
+    assert.ok(capabilities.includes("flightRiskCapability") && !competencies.includes("data-reveal"));
+});
+check("capabilities: a team environment inherits the capabilities, roles and levels of the company environment", () => {
+    const m = load([{ name: "Team.sysml", content: `package T {
+        private import MBSEMethodology::*;
+        occurrence def Company :> MBSEEnvironment {
+            occurrence designing : SECapability::Capabilities::ArchitectureDecisionCapability :> capabilities;
+            part designer : ISO15288::Roles::SystemAnalyst :> roles { ref occurrence :>> alternativeEvaluationCompetency { attribute :>> requiredLevel = CompetencyLevel::independent; } }
+            part company : OrgUnit :> orgUnits { ref occurrence :>> capabilities = designing; }
+            part companyMethodology :>> methodology { action design : ISO15288::Processes::DecisionManagement :> processes; }
+        }
+        occurrence def Team :> Company {
+            analysis people : SECompetency::CompetencyAssessment :> analyses {
+                occurrence r :> ratings { ref occurrence :>> competency = designer.alternativeEvaluationCompetency; attribute :>> currentLevel = CompetencyLevel::basic; }
+            }
+        }
+    }` }]);
+    assert.deepEqual(gapsOf(environmentOf(m, "Company")), [["CAP-003", "designing"], ["COMP-002", "designer.alternativeEvaluationCompetency"]]);
+    assert.deepEqual(gapsOf(environmentOf(m, "Team")), [["COMP-003", "designer.alternativeEvaluationCompetency"], ["CAP-003", "designing"]]);
+});
+check("capabilities: an environment without capabilities and levels has nothing to show", () => {
+    const m = load([{ name: "Empty.sysml", content: "package E { occurrence def Env :> SYSMODMethodology::SYSMODEnvironment { part modelingTool : MBSEMethodology::Tool :> tools; } }" }]);
+    assert.equal(analyzeCapabilities(environmentOf(m, "Env")).used, false);
 });
 check("outline names", () => {
     const outline = buildOutline("package P { part r : Role; action s { :>> primaryPerformer = r; } }");

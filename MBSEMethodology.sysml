@@ -7,7 +7,7 @@ library package MBSEMethodology {
      *
      * The metamodel of an MBSE environment: the methodology with its processes and methods, the roles that
      * perform them, the tools that facilitate them, the products they need and produce, and the capabilities
-     * they provide and require. The terms methodology, process, method and tool follow J. Estefan, T. Weilkiens:
+     * of the organization to which they contribute. The terms methodology, process, method and tool follow J. Estefan, T. Weilkiens:
      * MBSE Methodologies. Handbook of Model-Based Systems Engineering. Springer.
      * Other libraries build on it, e.g., ISO15288 (products and processes), SYSMOD (the SYSMOD steps
      * are methods) and DTFA (the Digital Thread Flow Analysis of an MBSE environment).
@@ -45,12 +45,21 @@ library package MBSEMethodology {
             doc /* The methodology applied in the environment. Its tools and roles are those of the environment. */
             part :>> tools :> MBSEEnvironment::tools;
             part :>> roles :> MBSEEnvironment::roles;
+            ref occurrence :>> capabilities :> MBSEEnvironment::capabilities;
+        }
+        occurrence capabilities[*] : Capability {
+            doc /* The capabilities that the organization needs in the environment. A needed capability that no
+                 * organization unit has (OrgUnit::capabilities) is a capability gap. The objectives of the methodology are
+                 * among them.
+                 */
         }
         occurrence rootProduct : Product {
             doc /* The top-level product developed in the environment, e.g., a SYSMOD project. */
         }
         analysis analyses[*] {
-            doc /* Analyses of the MBSE environment, e.g., a Digital Thread Flow Analysis (library package DTFA). */
+            doc /* Analyses of the MBSE environment, e.g., a Digital Thread Flow Analysis (library package DTFA) a capability
+                 * assessment (SECapability) or a competency assessment (SECompetency).
+                 */
         }
         part orgUnits[*] : OrgUnit {
             doc /* The organization of the environment: its top-level organization units, e.g., the company and the
@@ -117,6 +126,11 @@ library package MBSEMethodology {
                  * OrgPositions of the unit and the OrgAssignments of persons to them).
                  */
         }
+        ref occurrence capabilities[*] : Capability {
+            doc /* The capabilities the unit has. The competencies of its people are not capabilities of the unit; its
+                 * roles require them (Role::requiredCompetencies).
+                 */
+        }
         ref part reportsTo[0..1] : OrgUnit {
             doc /* A reporting line besides the hierarchy of sub-units, e.g., a project team that reports to a
                  * steering board in a matrix organization (OSM OrgRelationship of type reports-to).
@@ -139,13 +153,62 @@ library package MBSEMethodology {
             doc /* The model elements that make up the product. */
         }
     }
+    // ------------------------------------------------------------
+    // Capabilities and competencies
+    // ------------------------------------------------------------
+    // Two different concepts, never interchangeable:
+    //                  Capability                                   Competency
+    //   belongs to     an organization or a team (OrgUnit)          a person who takes on a role (Role)
+    //   question       What can the organization achieve?           What must a person know and be able to do?
+    //   made of        people, processes and methods, tools         knowledge, skills and behavior
+    //   level          of the capability (library SECapability)     of the person's proficiency (CompetencyLevel)
+    //   relationship   requires competencies                        contributes to capabilities
+    // A capability can be missing although the people are competent, e.g., without a process or a tool.
+
     occurrence def Capability {
-        doc /* The ability to achieve a desired effect under specified conditions, independent of how it is achieved.
-             * A capability is provided by methodology behaviors (processes, methods), tools and roles, and it is
-             * required by methodology behaviors. Capabilities are refined by specialization.
+        doc /* The ability of an organization or a team to achieve a desired effect under specified conditions,
+             * independent of how it is achieved. It results from the integration of people with their competencies,
+             * processes and methods, and tools; none of them alone is a capability. Methodology behaviors contribute to
+             * it (providedCapabilities), tools enable it (enabledCapabilities), and it requires competencies
+             * (requiredCompetencies). It is not a property of a person: that is a Competency.
+             * A special kind of a capability is a specialization, a part of a capability is a subcapability. How well an
+             * organization masters a capability is the result of an assessment (library package SECapability).
              */
+        attribute desiredEffect : ScalarValues::String[0..1] {
+            doc /* The outcome that the capability achieves, not the way to achieve it. */
+        }
+        ref occurrence subcapabilities[*] : Capability {
+            doc /* The capabilities of which the capability consists. */
+        }
         ref occurrence requiredCapabilities[*] : Capability {
             doc /* The capabilities this capability depends on. */
+        }
+        ref occurrence requiredCompetencies[*] : Competency {
+            doc /* The competencies that people must bring in so that the organization can have the capability. */
+        }
+    }
+    enum def CompetencyLevel :> ScalarValues::Integer {
+        doc /* How well a person masters a competency:
+             * - basic: knows the concepts and can follow the work of others
+             * - assisted: does the work with help
+             * - independent: does the work alone, also in new situations
+             * - guiding: leads and teaches others
+             * The levels do not measure capabilities.
+             */
+        basic = 1;
+        assisted = 2;
+        independent = 3;
+        guiding = 4;
+    }
+    occurrence def Competency {
+        doc /* The knowledge, skills and behavior that a role requires of the people who take it on, e.g., requirements
+             * definition or system architecting. A competency is a property of a person, not of an organization: that is a
+             * Capability. The library package SECompetency contains the competencies that the SYSMOD roles need.
+             */
+        attribute requiredLevel : CompetencyLevel[0..1] {
+            doc /* The level at which the role requires the competency. The level of the people is the result of an
+                 * assessment (SECompetency::CompetencyAssessment).
+                 */
         }
     }
     part def Tool {
@@ -153,8 +216,10 @@ library package MBSEMethodology {
              * Source: J. Estefan, T. Weilkiens: MBSE Methodologies. Handbook of Model-Based Systems Engineering. Springer.
              */
 
-        ref occurrence providedCapabilities[*] : Capability {
-            doc /* The capabilities the tool provides. */
+        ref occurrence enabledCapabilities[*] : Capability {
+            doc /* The capabilities the tool enables. The tool alone does not provide them: it needs people who master it
+                 * and methods in which it is applied.
+                 */
         }
         ref action facilitatesMethodologyBehaviors[1..*] : MethodologyBehavior {
             doc /* The processes and methods the tool facilitates (FacilitatesConnection). */
@@ -169,8 +234,8 @@ library package MBSEMethodology {
         doc /* A set of responsibilities and competencies that a person or a group takes on in the methodology,
              * e.g., system architect or requirements engineer. A role performs methodology behaviors and owns products.
              */
-        ref occurrence providedCapabilities[*] : Capability {
-            doc /* The capabilities the role provides, e.g., competencies. */
+        ref occurrence requiredCompetencies[*] : Competency {
+            doc /* The competencies the role requires of the people who take it on. A role has no capabilities. */
         }
         ref item responsibleForProducts[*] : Product {
             doc /* The products the role owns (ProductOwnershipConnection). */
@@ -200,7 +265,7 @@ library package MBSEMethodology {
             doc /* The processes of the methodology. */
         }
         ref occurrence capabilities[*] : Capability {
-            doc /* The capabilities the methodology shall provide: its objectives. */
+            doc /* The capabilities to which the methodology shall contribute: its objectives. */
         }
 
         connection responsibleFor[*] : ResponsibleForConnection
@@ -256,7 +321,7 @@ library package MBSEMethodology {
             doc /* The products the behavior produces. A methodology behavior produces at least one product. */
         }
         ref occurrence providedCapabilities[*] : Capability {
-            doc /* "provides": performing the behavior contributes to the capability. */
+            doc /* "provides": performing the behavior contributes to the capability of the organization. */
         }
         ref occurrence requiredCapabilities[*] : Capability {
             doc /* "requires": the behavior can only be performed with the capability. */
@@ -428,14 +493,19 @@ library package MBSEMethodology {
          * OrgAssignments of persons to them.
          */
 
+    comment incoseCapability about Capability, Competency
+        /* The distinction agrees with the one of the INCOSE Systems Engineering Competency Framework: organizations have
+         * capabilities, individuals have competencies.
+         */
+
     // ------------------------------------------------------------
     // Views
     // ------------------------------------------------------------
     view mbseMethodologyView : StandardViewDefinitions::GeneralView {
         doc /* The concepts of the MBSE methodology and their relationships as general view: the definitions of the
              * library with their features, the composite and reference features between them, the specializations,
-             * and the connection definitions, with notes on their relationships to SPEM 2.0 and OMG OSM (the comments
-             * spem... and osm...). A rendering is doc/MBSEMethodologyView.svg.
+             * and the connection definitions, with notes on their relationships to SPEM 2.0, OMG OSM and INCOSE (the comments
+             * spem..., osm... and incose...). A rendering is doc/MBSEMethodologyView.svg.
              */
         expose MBSEMethodology::*;
         filter @SysML::Definition or @SysML::Comment;

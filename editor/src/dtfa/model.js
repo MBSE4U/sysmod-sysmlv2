@@ -61,6 +61,8 @@ export class MBSEEnvironment extends ModelElement {
         this.analyses = [];
         /** The tool policy rules declared in it. @type {ToolPolicyRule[]} */
         this.rules = [];
+        /** Its capabilities, required competencies and assessments: the data of capabilityGaps (capability-gaps.js), or null. */
+        this.capabilityData = null;
     }
 }
 

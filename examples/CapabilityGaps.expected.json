@@ -1,0 +1,119 @@
+{
+  "_comment": "The gaps that the Delivery Drone example contains on purpose, as [rule, subject]: expected by the tests of the SYSMOD viewer and of the MBSE Methodology Editor. Rules: doc/Capability-Gaps.md.",
+  "gaps": [
+    [
+      "CAP-004",
+      "droneVerificationCapability"
+    ],
+    [
+      "COMP-003",
+      "verificationEngineer.verificationCaseDesignCompetency"
+    ],
+    [
+      "CAP-004",
+      "architectureCapability"
+    ],
+    [
+      "COMP-003",
+      "systemArchitect.architectureDesignCompetency"
+    ],
+    [
+      "CAP-001",
+      "flightRiskCapability"
+    ],
+    [
+      "CAP-002",
+      "flightRiskCapability"
+    ],
+    [
+      "COMP-001",
+      "Flight Risk Assessment"
+    ],
+    [
+      "CAP-003",
+      "flightRiskCapability"
+    ],
+    [
+      "COMP-002",
+      "systemArchitect.interfaceDesignCompetency"
+    ],
+    [
+      "COMP-004",
+      ""
+    ]
+  ],
+  "changes": [
+    {
+      "name": "the verification capability reaches its target: only the capability gap closes, not the competency gap",
+      "from": "attribute :>> currentLevel = SECapability::CapabilityLevel::performed;",
+      "to": "attribute :>> currentLevel = SECapability::CapabilityLevel::established;",
+      "closed": [
+        [
+          "CAP-004",
+          "droneVerificationCapability"
+        ]
+      ],
+      "opened": []
+    },
+    {
+      "name": "the people learn verification: only the competency gap closes, not the capability gap",
+      "from": "attribute :>> currentLevel = MBSEMethodology::CompetencyLevel::assisted;",
+      "to": "attribute :>> currentLevel = MBSEMethodology::CompetencyLevel::guiding;",
+      "closed": [
+        [
+          "COMP-003",
+          "verificationEngineer.verificationCaseDesignCompetency"
+        ]
+      ],
+      "opened": []
+    },
+    {
+      "name": "a unit takes on the risk capability",
+      "from": "ref occurrence :>> capabilities = droneVerificationCapability;",
+      "to": "ref occurrence :>> capabilities = (droneVerificationCapability, flightRiskCapability);",
+      "closed": [
+        [
+          "CAP-001",
+          "flightRiskCapability"
+        ]
+      ],
+      "opened": []
+    },
+    {
+      "name": "a role requires the missing competency",
+      "from": "        part :>> verificationEngineer {\n",
+      "to": "        part flightRiskManager : ISO15288::Roles::RiskManager :> roles { ref occurrence flightRiskAssessmentCompetency : FlightRiskAssessment :> requiredCompetencies; }\n        part :>> verificationEngineer {\n",
+      "closed": [
+        [
+          "COMP-001",
+          "Flight Risk Assessment"
+        ]
+      ],
+      "opened": []
+    },
+    {
+      "name": "a required level is raised above the level of the people",
+      "from": "requirementsWritingCompetency { attribute :>> requiredLevel = MBSEMethodology::CompetencyLevel::independent; }",
+      "to": "requirementsWritingCompetency { attribute :>> requiredLevel = MBSEMethodology::CompetencyLevel::guiding; }",
+      "closed": [],
+      "opened": [
+        [
+          "COMP-003",
+          "requirementsEngineer.requirementsWritingCompetency"
+        ]
+      ]
+    },
+    {
+      "name": "a step requires a capability that the environment does not have",
+      "from": "                action :>> describeProblemStatement { ",
+      "to": "                action :>> describeProblemStatement { ref occurrence fitnessCheck : SECapability::Capabilities::SystemValidationCapability :> requiredCapabilities; ",
+      "closed": [],
+      "opened": [
+        [
+          "CAP-005",
+          "fitnessCheck"
+        ]
+      ]
+    }
+  ]
+}

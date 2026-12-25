@@ -722,6 +722,7 @@ library package SYSMODMethodology {
             doc
             /* The project manager who is responsible for the overall project planning, execution, and delivery. A sub role of the ProjectManager
             * defined in the ISO/IEC/IEEE 15288 standard. */
+            ref occurrence sysmodApplicationCompetency : SECompetency::Competencies::SYSMODApplication :> requiredCompetencies;
         }
 
         part def ProductOwner :> ISO15288::Roles::ProductManager, ProjectMember {
@@ -736,6 +737,8 @@ library package SYSMODMethodology {
             /* The requirements engineer who elicits the stakeholder needs and specifies the requirements of the system of interest,
             * e.g., the stakeholder requirements and the system requirements. A sub role of the RequirementsEngineer
             * defined in the ISO/IEC/IEEE 15288 standard. */
+            ref occurrence sysmodApplicationCompetency : SECompetency::Competencies::SYSMODApplication :> requiredCompetencies;
+            ref occurrence sysmlModelingCompetency : SECompetency::Competencies::SysMLModeling :> requiredCompetencies;
         }
 
         part def SystemArchitect :> ISO15288::Roles::SystemArchitect, ProjectMember {
@@ -743,6 +746,8 @@ library package SYSMODMethodology {
             /* The system architect who is responsible for the architecture steps of SYSMOD, e.g., the system context, the
             * logical and product architecture, and the architecture decisions and trade studies. A sub role of the SystemArchitect
             * defined in the ISO/IEC/IEEE 15288 standard. */
+            ref occurrence sysmodApplicationCompetency : SECompetency::Competencies::SYSMODApplication :> requiredCompetencies;
+            ref occurrence sysmlModelingCompetency : SECompetency::Competencies::SysMLModeling :> requiredCompetencies;
         }
 
         part def VerificationEngineer :> ISO15288::Roles::VerificationEngineer, ISO15288::Roles::ValidationEngineer, ProjectMember {
@@ -752,6 +757,8 @@ library package SYSMODMethodology {
             * with the view of validation, its system objectives in its intended use. The test engineer performs the
             * verification. SYSMOD merges the VerificationEngineer and the ValidationEngineer defined in the ISO/IEC/IEEE 15288
             * standard into this role, a sub role of both. */
+            ref occurrence sysmodApplicationCompetency : SECompetency::Competencies::SYSMODApplication :> requiredCompetencies;
+            ref occurrence sysmlModelingCompetency : SECompetency::Competencies::SysMLModeling :> requiredCompetencies;
         }
 
         part def TestEngineer :> ISO15288::Roles::VerificationEngineer, ProjectMember {
@@ -760,6 +767,7 @@ library package SYSMODMethodology {
             * e.g., on a test bench, and documents the results in the verification reports. A sub role of the VerificationEngineer
             * derived from the ISO/IEC/IEEE 15288 Verification process: the verification engineer specifies the verification,
             * the test engineer performs it. */
+            ref occurrence testExecutionCompetency : SECompetency::Competencies::TestExecution :> requiredCompetencies;
         }
     }
     
@@ -772,6 +780,7 @@ library package SYSMODMethodology {
          * input product of others. Methods with nested steps (SetupProject, SpecifySystem, ModelSolutionArchitecture) define them as
          * submethods; the primary performer of the step is responsible for them unless a nested responsibleFor connection
          * assigns another role. Each method refines one or more ISO/IEC/IEEE 15288 processes (#refinement dependencies below).
+         * Each method declares the capabilities to which it contributes (providedCapabilities, library SECapability).
          * Each method types its primary performer (redefinition of primaryPerformer) and names its additional performers
          * (subsets of additionalPerformers); SYSMODDefaultProcess connects its roles to them (responsibleFor, supports, and
          * binds of the additional performers) and assigns the owners of the products.
@@ -779,6 +788,7 @@ library package SYSMODMethodology {
 
         action def SetupProject :> MBSEMethodology::Method {
             doc /* Sets up a new SYSMOD project by assigning the project owner, purpose, and scope, and sets up its MBSE infrastructure in the nested step setupMBSEInfrastructure. Covers parts of the ISO 15288 Project Planning process and, with the nested step, the Infrastructure Management process. */
+            ref occurrence projectSetupCapability : SECapability::Capabilities::ProjectSetupCapability :> providedCapabilities;
             attribute :>> purpose default "Makes clear what the project is about: its scope, i.e., what is part of the project and also what is not, who is in charge of the project, and the purpose of the project.";
             ref occurrence project : SYSMOD::Project :>> this {
                 doc /* The project that is set up. */
@@ -807,6 +817,7 @@ library package SYSMODMethodology {
                 @StepStatus;
                 doc /* Sets up the MBSE infrastructure for the project, including necessary tools, repositories, and initial configurations,
                      * i.e., the MBSE environment whose rootProduct is the project. Refines the ISO 15288 Infrastructure Management process. */
+                ref occurrence modelingEnvironmentCapability : SECapability::Capabilities::ModelingEnvironmentCapability :> providedCapabilities;
             }
 
             view projectView :> views, projectProduct.projectView {
@@ -823,6 +834,7 @@ library package SYSMODMethodology {
         action def ModelBrownfieldSystem :> MBSEMethodology::Method {
             doc
             /* Models the existing (brownfield) system and its actors as black box context (brownfieldContext) and white box context (brownfieldContextImpl), based on a given description of the existing architecture. Optional for greenfield projects. Refines the ISO 15288 Business or Mission Analysis process. */
+            ref occurrence brownfieldUnderstandingCapability : SECapability::Capabilities::BrownfieldUnderstandingCapability :> providedCapabilities;
             ref part :>> primaryPerformer : ISO15288::Roles::SystemArchitect {
                 doc /* The system architect, who is responsible for the step. */
             }
@@ -848,6 +860,7 @@ library package SYSMODMethodology {
         action def DescribeProblemStatement :> MBSEMethodology::Method {
             doc
             /* Describes the problem statement: a solution-free elevator pitch of the problem, with the brownfield system as subject and the project owner as stakeholder. Refines the ISO 15288 Business or Mission Analysis process. */
+            ref occurrence problemFramingCapability : SECapability::Capabilities::ProblemFramingCapability :> providedCapabilities;
             ref part :>> primaryPerformer : ISO15288::Roles::ProductManager {
                 doc /* The product manager, who is responsible for the step. */
             }
@@ -878,6 +891,7 @@ library package SYSMODMethodology {
         action def IdentifyStakeholders :> MBSEMethodology::Method {
             doc
             /* Identifies the stakeholders of the project based on the problem statement and assesses their risk, effort, and categories. Refines the ISO 15288 Business or Mission Analysis process (identification of the major stakeholders) and the Stakeholder Needs and Requirements Definition process. */
+            ref occurrence stakeholderEngagementCapability : SECapability::Capabilities::StakeholderEngagementCapability :> providedCapabilities;
             ref part :>> primaryPerformer : ISO15288::Roles::RequirementsEngineer {
                 doc /* The requirements engineer, who is responsible for the step. */
             }
@@ -902,6 +916,7 @@ library package SYSMODMethodology {
         action def IdentifyStakeholderNeeds :> MBSEMethodology::Method {
             doc
             /* Identifies the needs of the stakeholders at intent level, framed by the problem statement and traced to the stakeholders they come from. Refines the ISO 15288 Stakeholder Needs and Requirements Definition process. */
+            ref occurrence stakeholderEngagementCapability : SECapability::Capabilities::StakeholderEngagementCapability :> providedCapabilities;
             ref part :>> primaryPerformer : ISO15288::Roles::RequirementsEngineer {
                 doc /* The requirements engineer, who is responsible for the step. */
             }
@@ -928,6 +943,7 @@ library package SYSMODMethodology {
         action def DescribeSystemIdea :> MBSEMethodology::Method {
             doc
             /* Describes the system idea: a conceptual, elevator-pitch-style outline of the new or changed system that answers the problem statement and the stakeholder needs, as black box (systemIdeaContext) and white box (systemIdeaContextImpl) context. Refines the ISO 15288 Business or Mission Analysis process. */
+            ref occurrence systemIdeaDevelopmentCapability : SECapability::Capabilities::SystemIdeaDevelopmentCapability :> providedCapabilities;
             ref part :>> primaryPerformer : ISO15288::Roles::ProductManager {
                 doc /* The product manager, who is responsible for the step. */
             }
@@ -954,6 +970,7 @@ library package SYSMODMethodology {
         action def DefineSystemObjectives :> MBSEMethodology::Method {
             doc
             /* Defines the system objectives: the measurable goals of the system idea, agreed with the project owner. Each objective is a SystemObjective with the system idea as subject, its measures of effectiveness (MOE) and measures of performance (MOP), and their target values. The system objectives frame the stakeholder needs and direct the development: they are the basis for the system requirements, for validation, and for the criteria of trade studies. Refines the ISO 15288 Business or Mission Analysis process. */
+            ref occurrence objectiveSettingCapability : SECapability::Capabilities::ObjectiveSettingCapability :> providedCapabilities;
             ref part :>> primaryPerformer : ISO15288::Roles::ProductManager {
                 doc /* The product manager, who is responsible for the step. */
             }
@@ -983,6 +1000,8 @@ library package SYSMODMethodology {
         action def SpecifySystem :> MBSEMethodology::Method {
             doc
             /* Specifies the system based on the system idea, the system objectives, and the stakeholder needs: the specification contexts, the system use cases, the system requirements, and the verification cases that verify them against the black box specification system. Refines the ISO 15288 System Requirements Definition process and the preparation of the ISO 15288 Verification process. */
+            ref occurrence systemSpecificationCapability : SECapability::Capabilities::SystemSpecificationCapability :> providedCapabilities;
+            ref occurrence verificationPreparationCapability : SECapability::Capabilities::VerificationPreparationCapability :> providedCapabilities;
             ref part :>> primaryPerformer : ISO15288::Roles::RequirementsEngineer {
                 doc /* The requirements engineer, who is responsible for the step. */
             }
@@ -1132,6 +1151,7 @@ library package SYSMODMethodology {
         action def ModelSolutionArchitecture :> MBSEMethodology::Method {
             doc
             /* Models the solution architecture based on the specification contexts and the system requirements, in the nested steps modelFunctionalArchitecture (optional), modelLogicalArchitecture (optional), and modelProductArchitecture (optional), in this order. Each nested step creates the black box and the white box context of its architecture; the logical and product steps also create the allocations from the preceding architecture. Refines the ISO 15288 System Architecture Definition process. */
+            ref occurrence architectureDevelopmentCapability : SECapability::Capabilities::ArchitectureDevelopmentCapability :> providedCapabilities;
             ref part :>> primaryPerformer : ISO15288::Roles::SystemArchitect {
                 doc /* The system architect, who is responsible for the step. */
             }
@@ -1277,6 +1297,7 @@ library package SYSMODMethodology {
         action def ModelSubProject :> MBSEMethodology::Method {
             doc
             /* Models a sub-project for each building block of the white box product context that is developed separately, e.g., by another team or a supplier, and the sub-project contract: the sub-project usage subsets subProjects; a separate handover package carries the contract: the handover context (the building block as the system of interest, its external entities that are handed over as actors, and its connections and delegations as the actor/system interfaces), whose system of interest definition types the building block, whose other elements the parent white box specializes, and which the sub-project uses as its black box brownfield context, so that the sub-project, e.g., a supplier, needs no access to the parent project; the handover package also contains the stakeholders and the handover requirements of the sub-project, which the parent derives from its requirements that constrain the building block via its requirementFlowDowns; the sub-project derives its system requirements from the handover requirements. Optional; each sub-project then performs its own process. Refines the ISO 15288 System Architecture Definition process. */
+            ref occurrence subProjectCollaborationCapability : SECapability::Capabilities::SubProjectCollaborationCapability :> providedCapabilities;
             ref part :>> primaryPerformer : ISO15288::Roles::SystemArchitect {
                 doc /* The system architect, who is responsible for the step. */
             }
@@ -1313,6 +1334,7 @@ library package SYSMODMethodology {
         action def IntegrateSubProjects :> MBSEMethodology::Method {
             doc
             /* Integrates the products of the sub-projects into the architecture of the project: binds each building block of the white box product context that a sub-project develops to the product system of the sub-project, or keeps the black box of the handover context if the sub-project, e.g., a supplier, delivers no white box. Optional; performed when the product architectures of the sub-projects are available. Outside the verb scale: it combines the products of the sub-projects. Refines the ISO 15288 Integration process. */
+            ref occurrence subProjectIntegrationCapability : SECapability::Capabilities::SubProjectIntegrationCapability :> providedCapabilities;
             ref part :>> primaryPerformer : ISO15288::Roles::SystemArchitect {
                 doc /* The system architect, who is responsible for the step. */
             }
@@ -1336,6 +1358,8 @@ library package SYSMODMethodology {
         action def SpecifyVerificationContext :> MBSEMethodology::Method {
             doc
             /* Specifies the verification context returned by SpecifySystem: types it by a system context definition whose system of interest is the system under verification, which can be any specialization of the black box specification system, e.g., a simulation model, a prototype, or finally the integrated product system, since the verification context specializes the specification context, and adds the test systems, e.g., test benches or a wind tunnel, as actors. The verification cases of the context, specified in SpecifySystem, are bound to the system under verification and not changed. Refines the ISO 15288 Verification and Validation processes. */
+            ref occurrence verificationPreparationCapability : SECapability::Capabilities::VerificationPreparationCapability :> providedCapabilities;
+            ref occurrence systemValidationCapability : SECapability::Capabilities::SystemValidationCapability :> providedCapabilities;
             ref part :>> primaryPerformer : Roles::VerificationEngineer {
                 doc /* The verification engineer, who is responsible for the step, also with the view of validation. */
             }
@@ -1362,6 +1386,7 @@ library package SYSMODMethodology {
         action def PerformVerification :> MBSEMethodology::Method {
             doc
             /* Performs the verification: executes the verification cases of the verification context on its system of interest, e.g., a simulation model, a prototype, or finally the product system, with the test systems of the context, and documents the results in verification reports (SYSMOD::VerificationReport, content aligned with ISO/IEC/IEEE 15289): the verdict of each verification case, the verified requirements, and the evidence. The verification reports become part of the verification context (Project::verificationContext::verificationReports). The step does not change the verification cases; failed verdicts are fed back to the steps that created the requirements or the system of interest. Outside the verb scale: it executes specified content. Refines the ISO 15288 Verification process. */
+            ref occurrence systemVerificationCapability : SECapability::Capabilities::SystemVerificationCapability :> providedCapabilities;
             ref part :>> primaryPerformer : Roles::TestEngineer {
                 doc /* The test engineer, who is responsible for the step. */
             }
@@ -1382,6 +1407,7 @@ library package SYSMODMethodology {
         action def SpecifyTradeStudy :> MBSEMethodology::Method {
             doc
             /* Specifies a SYSMOD trade study for an architecture decision, e.g., between candidate system ideas or candidate product architectures: models the alternatives as variants of the respective context of the project, which becomes a variation usage (e.g., productContextImpl), assesses each alternative against the system objectives (criteria weighted by their priority), selects the alternative with the maximum evaluation, binds the variation to the selected variant, and records the decision on the variation with Rationale metadata whose explanation is the trade study. It takes the open context as decisionSituation and returns the decided variation as decidedContext and, with the trade studies, as tradeStudyReport. Mandatory system requirements, if already defined, exclude ineligible alternatives. Optional and without succession: performed whenever a step faces an architecture decision with alternatives. Refines the ISO 15288 Decision Management and System Analysis processes. */
+            ref occurrence architectureDecisionCapability : SECapability::Capabilities::ArchitectureDecisionCapability :> providedCapabilities;
             ref part :>> primaryPerformer : ISO15288::Roles::SystemArchitect {
                 doc /* The system architect, who is responsible for the step. */
             }
@@ -2615,6 +2641,7 @@ library package ISO15288 {
         action def InfrastructureManagement :> MBSEMethodology::Process {
             doc
             /* The Infrastructure Management process provides the infrastructure and services to projects to support organization and project objectives throughout the life cycle. */
+            ref occurrence modelingEnvironmentCapability : SECapability::Capabilities::ModelingEnvironmentCapability :> providedCapabilities;
             in item organizationStrategicPlan : OrganizationStrategicPlan :> inputs;
             in item organizationalPoliciesAndProcedures : OrganizationalPoliciesAndProcedures :> inputs;
             in item projectInfrastructureNeeds : ProjectInfrastructureNeeds :> inputs;
@@ -2662,6 +2689,7 @@ library package ISO15288 {
         action def ProjectPlanning :> MBSEMethodology::Process {
             doc
             /* The Project Planning process produces and coordinates effective and workable plans. */
+            ref occurrence projectSetupCapability : SECapability::Capabilities::ProjectSetupCapability :> providedCapabilities;
             in item projectDirection : ProjectDirection :> inputs;
             in item agreement : Agreement :> inputs;
             in item organizationalPoliciesAndProcedures : OrganizationalPoliciesAndProcedures :> inputs;
@@ -2689,6 +2717,7 @@ library package ISO15288 {
         action def DecisionManagement :> MBSEMethodology::Process {
             doc
             /* The Decision Management process provides a structured, analytical framework for objectively identifying, characterizing, and evaluating a set of alternatives for a decision at any point in the life cycle and selecting the most beneficial course of action. */
+            ref occurrence architectureDecisionCapability : SECapability::Capabilities::ArchitectureDecisionCapability :> providedCapabilities;
             in item decisionSituation : DecisionSituation :> inputs;
             in item projectPlan : ProjectPlan :> inputs;
             in item systemAnalysisReport : SystemAnalysisReport :> inputs;
@@ -2752,6 +2781,11 @@ library package ISO15288 {
         action def BusinessOrMissionAnalysis :> MBSEMethodology::Process {
             doc
             /* The Business or Mission Analysis process defines the business or mission problem or opportunity, characterizes the solution space, and determines potential solution class(es) that can address a problem or take advantage of an opportunity. */
+            ref occurrence brownfieldUnderstandingCapability : SECapability::Capabilities::BrownfieldUnderstandingCapability :> providedCapabilities;
+            ref occurrence problemFramingCapability : SECapability::Capabilities::ProblemFramingCapability :> providedCapabilities;
+            ref occurrence stakeholderEngagementCapability : SECapability::Capabilities::StakeholderEngagementCapability :> providedCapabilities;
+            ref occurrence systemIdeaDevelopmentCapability : SECapability::Capabilities::SystemIdeaDevelopmentCapability :> providedCapabilities;
+            ref occurrence objectiveSettingCapability : SECapability::Capabilities::ObjectiveSettingCapability :> providedCapabilities;
             in item organizationStrategicPlan : OrganizationStrategicPlan :> inputs;
             in item projectPortfolio : ProjectPortfolio :> inputs;
             in item acquisitionNeed : AcquisitionNeed :> inputs;
@@ -2765,6 +2799,7 @@ library package ISO15288 {
         action def StakeholderNeedsAndRequirementsDefinition :> MBSEMethodology::Process {
             doc
             /* The Stakeholder Needs and Requirements Definition process defines the stakeholder requirements for a system that can provide the capabilities needed by users and other stakeholders in a defined environment. */
+            ref occurrence stakeholderEngagementCapability : SECapability::Capabilities::StakeholderEngagementCapability :> providedCapabilities;
             in item problemOrOpportunityStatement : ProblemOrOpportunityStatement :> inputs;
             in item majorStakeholderIdentification : MajorStakeholderIdentification :> inputs;
             in item preliminaryLifeCycleConcepts : PreliminaryLifeCycleConcepts :> inputs;
@@ -2781,6 +2816,7 @@ library package ISO15288 {
         action def SystemRequirementsDefinition :> MBSEMethodology::Process {
             doc
             /* The System Requirements Definition process transforms the stakeholder, user-oriented view of desired capabilities into a technical view of a solution that meets the operational needs of the user. */
+            ref occurrence systemSpecificationCapability : SECapability::Capabilities::SystemSpecificationCapability :> providedCapabilities;
             in item lifeCycleConcepts : LifeCycleConcepts :> inputs;
             in item stakeholderRequirements : StakeholderRequirements :> inputs;
             in item measuresOfEffectiveness : MeasuresOfEffectiveness :> inputs;
@@ -2795,6 +2831,8 @@ library package ISO15288 {
         action def SystemArchitectureDefinition :> MBSEMethodology::Process {
             doc
             /* The System Architecture Definition process generates system architecture alternatives, selects one or more alternatives that address stakeholder concerns and system requirements, and expresses this in consistent views and models. */
+            ref occurrence architectureDevelopmentCapability : SECapability::Capabilities::ArchitectureDevelopmentCapability :> providedCapabilities;
+            ref occurrence subProjectCollaborationCapability : SECapability::Capabilities::SubProjectCollaborationCapability :> providedCapabilities;
             in item lifeCycleConcepts : LifeCycleConcepts :> inputs;
             in item stakeholderRequirements : StakeholderRequirements :> inputs;
             in item systemRequirements : SystemRequirements :> inputs;
@@ -2823,6 +2861,7 @@ library package ISO15288 {
         action def SystemAnalysis :> MBSEMethodology::Process {
             doc
             /* The System Analysis process provides a rigorous basis of data and information for technical understanding to aid decision-making across the life cycle. */
+            ref occurrence architectureDecisionCapability : SECapability::Capabilities::ArchitectureDecisionCapability :> providedCapabilities;
             in item systemAnalysisSituation : SystemAnalysisSituation :> inputs;
             in item systemRequirements : SystemRequirements :> inputs;
             in item candidateArchitectures : CandidateArchitectures :> inputs;
@@ -2843,6 +2882,7 @@ library package ISO15288 {
         action def Integration :> MBSEMethodology::Process {
             doc
             /* The Integration process synthesizes a set of system elements into a realized system that satisfies the system requirements, architecture, and design. */
+            ref occurrence subProjectIntegrationCapability : SECapability::Capabilities::SubProjectIntegrationCapability :> providedCapabilities;
             in item architectureDescription : ArchitectureDescription :> inputs;
             in item interfaceDefinition : InterfaceDefinition :> inputs;
             in item implementedSystemElements : ImplementedSystemElements :> inputs;
@@ -2853,6 +2893,8 @@ library package ISO15288 {
         action def Verification :> MBSEMethodology::Process {
             doc
             /* The Verification process provides objective evidence that a system or system element fulfills its specified requirements and characteristics. */
+            ref occurrence verificationPreparationCapability : SECapability::Capabilities::VerificationPreparationCapability :> providedCapabilities;
+            ref occurrence systemVerificationCapability : SECapability::Capabilities::SystemVerificationCapability :> providedCapabilities;
             in item systemRequirements : SystemRequirements :> inputs;
             in item systemElementRequirements : SystemElementRequirements :> inputs;
             in item verificationCriteria : VerificationCriteria :> inputs;
@@ -2876,6 +2918,7 @@ library package ISO15288 {
         action def Validation :> MBSEMethodology::Process {
             doc
             /* The Validation process provides objective evidence that the system, when in use, fulfills its business or mission objectives and stakeholder requirements, achieving its intended use in its intended operational environment. */
+            ref occurrence systemValidationCapability : SECapability::Capabilities::SystemValidationCapability :> providedCapabilities;
             in item stakeholderRequirements : StakeholderRequirements :> inputs;
             in item lifeCycleConcepts : LifeCycleConcepts :> inputs;
             in item validationCriteria : ValidationCriteria :> inputs;
@@ -3277,11 +3320,15 @@ library package ISO15288 {
         }
         part def InfrastructureManager :> MBSEMethodology::Role {
             doc /* Responsible for providing the infrastructure and services to the projects, e.g., the tools of the MBSE environment and their integration (ISO/IEC/IEEE 15288 Infrastructure Management process). */
+            ref occurrence modelingEnvironmentAdministrationCompetency : SECompetency::Competencies::ModelingEnvironmentAdministration :> requiredCompetencies;
         }
 
         // Technical management processes
         part def ProjectManager :> MBSEMethodology::Role {
             doc /* Responsible for planning, assessing, and controlling the project, e.g., schedule, cost, resources, and progress (ISO/IEC/IEEE 15288 Project Planning and Project Assessment and Control processes). */
+            ref occurrence projectScopingCompetency : SECompetency::Competencies::ProjectScoping :> requiredCompetencies;
+            ref occurrence projectSteeringCompetency : SECompetency::Competencies::ProjectSteering :> requiredCompetencies;
+            ref occurrence supplierCoordinationCompetency : SECompetency::Competencies::SupplierCoordination :> requiredCompetencies;
         }
         part def RiskManager :> MBSEMethodology::Role {
             doc /* Responsible for identifying, analyzing, treating, and monitoring risks (ISO/IEC/IEEE 15288 Risk Management process). */
@@ -3294,27 +3341,46 @@ library package ISO15288 {
         part def ProductManager :> MBSEMethodology::Role {
             doc /* Responsible for the business or mission problem or opportunity, the solution space, and the product's success on the market (ISO/IEC/IEEE 15288 Business or Mission Analysis process).
                  * In a SYSMOD project, the projectOwner typically plays this role, since the projectOwner is the stakeholder of the problemStatement. */
+            ref occurrence domainKnowledgeCompetency : SECompetency::Competencies::DomainKnowledge :> requiredCompetencies;
+            ref occurrence problemAnalysisCompetency : SECompetency::Competencies::ProblemAnalysis :> requiredCompetencies;
+            ref occurrence stakeholderDialogCompetency : SECompetency::Competencies::StakeholderDialog :> requiredCompetencies;
+            ref occurrence objectiveQuantificationCompetency : SECompetency::Competencies::ObjectiveQuantification :> requiredCompetencies;
         }
         part def RequirementsEngineer :> MBSEMethodology::Role {
             doc /* Responsible for eliciting stakeholder needs and defining stakeholder and system requirements (ISO/IEC/IEEE 15288 Stakeholder Needs and Requirements Definition and System Requirements Definition processes). */
+            ref occurrence stakeholderDialogCompetency : SECompetency::Competencies::StakeholderDialog :> requiredCompetencies;
+            ref occurrence workshopModerationCompetency : SECompetency::Competencies::WorkshopModeration :> requiredCompetencies;
+            ref occurrence useCaseAnalysisCompetency : SECompetency::Competencies::UseCaseAnalysis :> requiredCompetencies;
+            ref occurrence requirementsWritingCompetency : SECompetency::Competencies::RequirementsWriting :> requiredCompetencies;
         }
         part def SystemArchitect :> MBSEMethodology::Role {
             doc /* Responsible for the system architecture, i.e., the fundamental concepts and properties of the system and the integration of problem and solution across several levels (ISO/IEC/IEEE 15288 System Architecture Definition process). */
+            ref occurrence architectureDesignCompetency : SECompetency::Competencies::ArchitectureDesign :> requiredCompetencies;
+            ref occurrence functionalDecompositionCompetency : SECompetency::Competencies::FunctionalDecomposition :> requiredCompetencies;
+            ref occurrence interfaceDesignCompetency : SECompetency::Competencies::InterfaceDesign :> requiredCompetencies;
+            ref occurrence brownfieldAnalysisCompetency : SECompetency::Competencies::BrownfieldAnalysis :> requiredCompetencies;
         }
         part def DesignEngineer :> MBSEMethodology::Role {
             doc /* Responsible for the detailed design of system elements so that they can be implemented (ISO/IEC/IEEE 15288 Design Definition and Implementation processes). */
+            ref occurrence componentDesignCompetency : SECompetency::Competencies::ComponentDesign :> requiredCompetencies;
         }
         part def SystemAnalyst :> MBSEMethodology::Role {
             doc /* Responsible for providing a rigorous basis of data and information for technical decisions, e.g., by simulations and trade studies (ISO/IEC/IEEE 15288 System Analysis process). */
+            ref occurrence alternativeEvaluationCompetency : SECompetency::Competencies::AlternativeEvaluation :> requiredCompetencies;
         }
         part def IntegrationEngineer :> MBSEMethodology::Role {
             doc /* Responsible for assembling the system elements into a realized system (ISO/IEC/IEEE 15288 Integration process). */
+            ref occurrence buildingBlockIntegrationCompetency : SECompetency::Competencies::BuildingBlockIntegration :> requiredCompetencies;
+            ref occurrence interfaceDesignCompetency : SECompetency::Competencies::InterfaceDesign :> requiredCompetencies;
         }
         part def VerificationEngineer :> MBSEMethodology::Role {
             doc /* Responsible for providing objective evidence that the system fulfills its specified requirements (ISO/IEC/IEEE 15288 Verification process). */
+            ref occurrence verificationCaseDesignCompetency : SECompetency::Competencies::VerificationCaseDesign :> requiredCompetencies;
+            ref occurrence resultAssessmentCompetency : SECompetency::Competencies::ResultAssessment :> requiredCompetencies;
         }
         part def ValidationEngineer :> MBSEMethodology::Role {
             doc /* Responsible for providing objective evidence that the system fulfills its intended use in its intended operational environment (ISO/IEC/IEEE 15288 Validation process). */
+            ref occurrence fitnessAssessmentCompetency : SECompetency::Competencies::FitnessAssessment :> requiredCompetencies;
         }
         part def Operator :> MBSEMethodology::Role {
             doc /* Uses the system to deliver its services (ISO/IEC/IEEE 15288 Operation process). */

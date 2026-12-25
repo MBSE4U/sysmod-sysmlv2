@@ -408,7 +408,7 @@ const unitName=(name,lang)=>/\.(sysml|kerml)$/i.test(name)?name:name+"."+lang;
 const LIB_UNIT="sysmod-library/";
 
 /* SYSMOD library: package names before the library is loaded (afterwards: the top-level packages of its files) */
-const SYSMOD_PACKAGES=["MBSEMethodology","SYSMOD","SYSMODMethodology","SYSMOD4AI","SYSMODRequirementsBoilerplates","DTFA","ISO15288","ISO15288Processes"];
+const SYSMOD_PACKAGES=["MBSEMethodology","SYSMOD","SYSMODMethodology","SYSMOD4AI","SYSMODRequirementsBoilerplates","DTFA","SECapability","SECompetency","ISO15288","ISO15288Processes"];
 const reEsc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
 /* comments and strings removed, so that "package X" in a doc text does not count */
 const stripComments=src=>src.replace(/\/\*[\s\S]*?\*\//g," ").replace(/\/\/.*$/gm,"").replace(/"(?:[^"\\]|\\.)*"/g,'""');

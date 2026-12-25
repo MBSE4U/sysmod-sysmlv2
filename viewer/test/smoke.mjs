@@ -44,6 +44,10 @@ const json = JSON.stringify(files);
 const syntax = JSON.parse(kernel.checkSyntax(json)).filter((x) => x.stage === "parse");
 check("the example has no syntax errors", () => same(syntax.map((x) => `${x.unit}:${x.line} ${x.message}`), [], "syntax errors"));
 
+// the gaps of the example, and how they change with the model: examples/CapabilityGaps.expected.json, also used by the test of the editor
+const expected = JSON.parse(await readFile(resolve(repo, "examples/CapabilityGaps.expected.json"), "utf8"));
+const gapsOf = (c) => c.gaps.map((g) => [g.rule, g.subject]);
+
 for (const mode of ["passthrough", "closure"]) {
     const session = kernel.Session.fromSourcesWithPreparedLibrary(json, lib);
     const M = core.createModel(JSON.parse(session.toFullJson(false, mode)));
@@ -100,6 +104,14 @@ for (const mode of ["passthrough", "closure"]) {
         assert(!core.checksOf(v, extra).some((c) => c.id === "SYSMOD-099"), "a rule without a function does not run");
         assert(!core.checksOf(v, rules.slice(1)).some((c) => c.id === "SYSMOD-001"), "a deleted rule does not run");
     });
+    check(`${mode}: the capability and competency gaps of the example`, () => same(gapsOf(env.capabilities), expected.gaps, "gaps"));
+    check(`${mode}: capabilities belong to the organization, competencies to the people`, () => {
+        const c = env.capabilities;
+        same(c.capabilities.find((x) => x.name === "droneVerificationCapability").units, ["testAndVerification"], "the unit that has the capability");
+        same(c.capabilities.find((x) => x.name === "requirementsCapability").gap, 0, "no gap for a capability at its target");
+        same(c.competencies.filter((x) => x.role === "systemArchitect").map((x) => [x.kind, x.gap]), [["Architecture Design", 1], ["Interface Design", null]], "competencies of a role");
+        assert(!c.capabilities.some((x) => c.competencies.some((y) => y.name === x.name)), "no element is both");
+    });
     check(`${mode}: AI renderings: prompts of the AI views and the request with the model content`, () => {
         const envAI = env.views.find((x) => x.name === "mbseEnvironmentAIView"), projAI = v.views.find((x) => x.name === "projectAIView");
         same([envAI?.ai?.rendering, projAI?.ai?.rendering], ["asEnvironmentMap", "asProjectOverview"], "AI renderings");
@@ -132,6 +144,62 @@ for (const mode of ["passthrough", "closure"]) {
         same(env.views.map((x) => x.label), ["MBSE Environment", "MBSE Environment Map"], "names of the environment views");
     });
 }
+
+const PROJECT_FILE = "examples/DeliveryDroneSystemProject.sysml";
+const modelOf = (list) => {
+    const session = kernel.Session.fromSourcesWithPreparedLibrary(JSON.stringify(list), lib);
+    const M = core.createModel(JSON.parse(session.toFullJson(false, "passthrough")));
+    session.free();
+    return M;
+};
+for (const change of expected.changes) check(`gaps: ${change.name}`, () => {
+    const source = files.find((f) => f.name === PROJECT_FILE).text.replace(/\r\n/g, "\n");
+    same(source.split(change.from).length, 2, "the changed text occurs once");
+    const M = modelOf(files.map((f) => (f.name === PROJECT_FILE ? { ...f, text: source.replace(change.from, () => change.to) } : f)));
+    const found = gapsOf(core.readProject(M, core.findProjects(M).find((p) => p.name === "Delivery Drone Project").id).environment.capabilities).map(String);
+    const before = expected.gaps.map(String);
+    same(before.filter((g) => !found.includes(g)), change.closed.map(String), "closed gaps");
+    same(found.filter((g) => !before.includes(g)), change.opened.map(String), "new gaps");
+});
+
+const library = modelOf(files.filter((f) => f.name !== PROJECT_FILE && !f.name.startsWith("examples/")));
+check("levels: the viewer knows the levels of the library, in their order", () => {
+    const literals = (qn) => library.all(library.byQName(qn).ownedMember).filter((e) => e["@type"] === "EnumerationUsage").map((e) => e.declaredName);
+    same(literals("SECapability::CapabilityLevel"), core.CAPABILITY_LEVELS, "capability levels");
+    same(literals("MBSEMethodology::CompetencyLevel"), core.COMPETENCY_LEVELS, "competency levels");
+});
+// What a definition declares, e.g. the capabilities a step provides: the names of their definitions
+const declared = (qn) => { const base = library.byQName(qn); return (el) => core.featuresOf(library, el).filter((f) => f !== base && core.specializes(library, f, base)).map((f) => core.definitionsOf(library, f)[0]?.name); };
+const concrete = (pkg) => library.all(library.byQName(pkg).ownedMember).filter((e) => e["@type"] === "OccurrenceDefinition" && !e.isAbstract);
+const membersOf = (pkg, type) => library.all(library.byQName(pkg).ownedMember).filter((e) => e["@type"] === type);
+const provides = declared("MBSEMethodology::MethodologyBehavior::providedCapabilities");
+const names = (list) => [...new Set(list)].sort();
+check("library: the SYSMOD steps contribute to all capabilities, and each step to at least one", () => {
+    const methods = membersOf("SYSMODMethodology::Methods", "ActionDefinition").filter((m) => core.specializes(library, m, library.byQName("MBSEMethodology::Method")));
+    same(methods.filter((m) => !provides(m).length).map((m) => m.name), [], "steps without a capability");
+    const nested = methods.flatMap((m) => core.featuresOf(library, m, "ActionUsage"));
+    same(names([...methods, ...nested].flatMap(provides)), names(concrete("SECapability::Capabilities").map((c) => c.name)), "capabilities");
+});
+check("library: a step and the ISO/IEC/IEEE 15288 processes it refines contribute to the same capabilities", () => {
+    const refined = new Map();
+    for (const d of library.ofType("Dependency")) {
+        const c = library.all(d.client)[0], s = library.all(d.supplier)[0];
+        if (/^SYSMODMethodology::Methods::/.test(c?.qualifiedName) && /^ISO15288::Processes::/.test(s?.qualifiedName)) refined.set(c, [...(refined.get(c) || []), s]);
+    }
+    assert(refined.size >= 15, `only ${refined.size} refining steps found`);
+    const wrong = [];
+    for (const [step, processes] of refined) {
+        for (const c of provides(step)) if (!processes.some((p) => provides(p).includes(c))) wrong.push(`${step.name}: ${c} by no process`);
+        for (const p of processes) if (!provides(step).some((c) => provides(p).includes(c))) wrong.push(`${step.name}: nothing in common with ${p.name}`);
+    }
+    same(wrong, [], "differences");
+});
+check("library: every competency is required by a role and by a capability", () => {
+    const all = names(concrete("SECompetency::Competencies").map((c) => c.name));
+    const roles = [...membersOf("ISO15288::Roles", "PartDefinition"), ...membersOf("SYSMODMethodology::Roles", "PartDefinition")];
+    same(names(roles.flatMap(declared("MBSEMethodology::Role::requiredCompetencies"))), all, "by the roles");
+    same(names(concrete("SECapability::Capabilities").flatMap(declared("MBSEMethodology::Capability::requiredCompetencies"))), all, "by the capabilities");
+});
 
 console.log(`\nSYSMOD viewer: ${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

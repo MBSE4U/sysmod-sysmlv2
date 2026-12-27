@@ -241,114 +241,114 @@
       "file": "examples/DeliveryDroneSystemProject.sysml",
       "steps": {
         "setupProject": {
-          "status": "done",
-          "percentage": 1.0,
-          "source": "model"
+          "status": "open",
+          "percentage": 0.0,
+          "source": "default"
         },
         "setupMBSEInfrastructure": {
-          "status": "done",
-          "percentage": 1.0,
-          "source": "model"
+          "status": "open",
+          "percentage": 0.0,
+          "source": "default"
         },
         "modelBrownfieldSystem": {
-          "status": "done",
-          "percentage": 1.0,
-          "source": "model"
+          "status": "open",
+          "percentage": 0.0,
+          "source": "default"
         },
         "describeProblemStatement": {
-          "status": "done",
-          "percentage": 1.0,
-          "source": "model"
+          "status": "open",
+          "percentage": 0.0,
+          "source": "default"
         },
         "identifyStakeholders": {
-          "status": "done",
-          "percentage": 1.0,
-          "source": "model"
+          "status": "open",
+          "percentage": 0.0,
+          "source": "default"
         },
         "identifyStakeholderNeeds": {
-          "status": "done",
-          "percentage": 1.0,
-          "source": "model"
+          "status": "open",
+          "percentage": 0.0,
+          "source": "default"
         },
         "describeSystemIdea": {
-          "status": "done",
-          "percentage": 1.0,
-          "source": "model"
+          "status": "open",
+          "percentage": 0.0,
+          "source": "default"
         },
         "defineSystemObjectives": {
-          "status": "done",
-          "percentage": 1.0,
-          "source": "model"
+          "status": "open",
+          "percentage": 0.0,
+          "source": "default"
         },
         "specifySystem": {
-          "status": "inProgress",
-          "percentage": 0.9,
-          "source": "model"
+          "status": "open",
+          "percentage": 0.0,
+          "source": "default"
         },
         "modelSpecificationContext": {
-          "status": "done",
-          "percentage": 1.0,
-          "source": "model"
+          "status": "open",
+          "percentage": 0.0,
+          "source": "default"
         },
         "identifyUseCases": {
-          "status": "done",
-          "percentage": 1.0,
-          "source": "model"
+          "status": "open",
+          "percentage": 0.0,
+          "source": "default"
         },
         "specifySystemRequirements": {
-          "status": "done",
-          "percentage": 1.0,
-          "source": "model"
+          "status": "open",
+          "percentage": 0.0,
+          "source": "default"
         },
         "specifyVerificationCases": {
-          "status": "inProgress",
-          "percentage": 0.2,
-          "source": "model"
+          "status": "open",
+          "percentage": 0.0,
+          "source": "default"
         },
         "modelSolutionArchitecture": {
-          "status": "done",
-          "percentage": 1.0,
-          "source": "model"
+          "status": "open",
+          "percentage": 0.0,
+          "source": "default"
         },
         "modelFunctionalArchitecture": {
-          "status": "done",
-          "percentage": 1.0,
-          "source": "model"
+          "status": "open",
+          "percentage": 0.0,
+          "source": "default"
         },
         "modelLogicalArchitecture": {
-          "status": "done",
-          "percentage": 1.0,
-          "source": "model"
+          "status": "open",
+          "percentage": 0.0,
+          "source": "default"
         },
         "modelProductArchitecture": {
-          "status": "done",
-          "percentage": 1.0,
-          "source": "model"
+          "status": "open",
+          "percentage": 0.0,
+          "source": "default"
         },
         "modelSubProject": {
-          "status": "done",
-          "percentage": 1.0,
-          "source": "model"
+          "status": "open",
+          "percentage": 0.0,
+          "source": "default"
         },
         "integrateSubProjects": {
-          "status": "done",
-          "percentage": 1.0,
-          "source": "model"
+          "status": "open",
+          "percentage": 0.0,
+          "source": "default"
         },
         "specifyVerificationContext": {
-          "status": "inProgress",
-          "percentage": 0.2,
-          "source": "model"
+          "status": "open",
+          "percentage": 0.0,
+          "source": "default"
         },
         "performVerification": {
           "status": "open",
           "percentage": 0.0,
-          "source": "model"
+          "source": "default"
         },
         "specifyTradeStudy": {
-          "status": "done",
-          "percentage": 1.0,
-          "source": "model"
+          "status": "open",
+          "percentage": 0.0,
+          "source": "default"
         }
       }
     }

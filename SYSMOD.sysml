@@ -732,7 +732,10 @@ library package SYSMOD {
                 attribute :>> severity : RuleSeverity = RuleSeverity::warning;
 
                 enabled implies
-                not SequenceFunctions::isEmpty((project.problemStatement meta SysML::ConcernUsage).documentation)
+                project.problemStatement->ControlFunctions::forAll {
+                    in concern c;
+                    not SequenceFunctions::isEmpty((c meta SysML::ConcernUsage).documentation)
+                }
             }
 
             assert constraint <'SYSMOD-002'> projectOwnerDefined : AbstractSYSMODRule {

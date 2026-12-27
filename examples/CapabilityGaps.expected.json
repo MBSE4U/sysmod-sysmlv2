@@ -69,8 +69,8 @@
     },
     {
       "name": "a unit takes on the risk capability",
-      "from": "ref occurrence :>> capabilities = droneVerificationCapability;",
-      "to": "ref occurrence :>> capabilities = (droneVerificationCapability, flightRiskCapability);",
+      "from": "item :>> capabilities = droneVerificationCapability;",
+      "to": "item :>> capabilities = (droneVerificationCapability, flightRiskCapability);",
       "closed": [
         [
           "CAP-001",
@@ -82,7 +82,7 @@
     {
       "name": "a role requires the missing competency",
       "from": "        part :>> verificationEngineer {\n",
-      "to": "        part flightRiskManager : ISO15288::Roles::RiskManager :> roles { ref occurrence flightRiskAssessmentCompetency : FlightRiskAssessment :> requiredCompetencies; }\n        part :>> verificationEngineer {\n",
+      "to": "        part flightRiskManager : ISO15288::Roles::RiskManager :> roles { item flightRiskAssessmentCompetency : FlightRiskAssessment :> requiredCompetencies; }\n        part :>> verificationEngineer {\n",
       "closed": [
         [
           "COMP-001",
@@ -93,8 +93,8 @@
     },
     {
       "name": "a required level is raised above the level of the people",
-      "from": "requirementsWritingCompetency { attribute :>> requiredLevel = MBSEMethodology::CompetencyLevel::independent; }",
-      "to": "requirementsWritingCompetency { attribute :>> requiredLevel = MBSEMethodology::CompetencyLevel::guiding; }",
+      "from": "requirementsWritingCompetency { attribute :>> requiredLevel = MBSEMethodology::CompetencyLevel::independent;",
+      "to": "requirementsWritingCompetency { attribute :>> requiredLevel = MBSEMethodology::CompetencyLevel::guiding;",
       "closed": [],
       "opened": [
         [
@@ -106,7 +106,7 @@
     {
       "name": "a step requires a capability that the environment does not have",
       "from": "                action :>> describeProblemStatement { ",
-      "to": "                action :>> describeProblemStatement { ref occurrence fitnessCheck : SECapability::Capabilities::SystemValidationCapability :> requiredCapabilities; ",
+      "to": "                action :>> describeProblemStatement { item fitnessCheck : SECapability::Capabilities::SystemValidationCapability :> requiredCapabilities; ",
       "closed": [],
       "opened": [
         [

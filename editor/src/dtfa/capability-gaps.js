@@ -8,9 +8,9 @@ export const COMPETENCY_LEVELS = ['basic', 'assisted', 'independent', 'guiding']
  * The capability gaps (of the organization) and the competency gaps (of its people) of an MBSE environment. The rules are
  * described in doc/Capability-Gaps.md. The SYSMOD viewer (viewer/src/sysmod-viewer-core.js) and the MBSE Methodology Editor
  * (editor/src/dtfa/capability-gaps.js) have the same copy of this function; their tests fail if the copies differ.
- * data: { capabilities: [{ id, name, kind, units, competencies }], provided: [{ behavior, kinds, names }],
+ * data: { capabilities: [{ id, name, kind, units, competencies, maturity, indicator, levelDescription }], provided: [{ behavior, kinds, names }],
  *   required: [{ behavior, name, kinds, names }], capabilityRatings: [{ capability, current, target, priority }],
- *   roles: [{ id, name, competencies: [{ name, kind, required }] }], competencyRatings: [{ role, competency, current, priority }] }
+ *   roles: [{ id, name, competencies: [{ name, kind, required, maturity, indicator, levelDescription }] }], competencyRatings: [{ role, competency, current, priority }] }
  * kind(s) are qualified names of definitions, names are names of capabilities of the environment, levels are literal names.
  */
 export function capabilityGaps(data) {
@@ -26,7 +26,7 @@ export function capabilityGaps(data) {
   const capabilities = data.capabilities.map((c) => {
     const rating = last(data.capabilityRatings, (r) => r.capability === c.name);
     const current = level(CAPABILITY_LEVELS, rating.current), target = level(CAPABILITY_LEVELS, rating.target);
-    const row = { id: c.id, name: c.name, kind: label(c.kind), units: c.units, contributors: [...new Set(data.provided.filter((p) => covers(c, p)).map((p) => p.behavior))],
+    const row = { id: c.id, name: c.name, kind: label(c.kind), maturity: c.maturity || '', indicator: c.indicator || '', levelDescription: c.levelDescription || '', units: c.units, contributors: [...new Set(data.provided.filter((p) => covers(c, p)).map((p) => p.behavior))],
       current: current === null ? '' : rating.current, target: target === null ? '' : rating.target,
       gap: current === null || target === null ? null : Math.max(0, target - current), priority: rating.priority ?? null };
     if (!row.units.length) gap('CAP-001', 'capability', 'warning', c.name, c.id, `No organization unit has the capability ${c.name}.`);
@@ -51,7 +51,7 @@ export function capabilityGaps(data) {
       const required = level(COMPETENCY_LEVELS, c.required), current = level(COMPETENCY_LEVELS, rating.current);
       if (required === null) open.push(`${label(c.kind || c.name)} (${role.name})`);
       if (required === null && current === null) continue;
-      const row = { id: role.id, role: role.name, name: c.name, kind: label(c.kind || c.name), required: required === null ? '' : c.required, current: current === null ? '' : rating.current,
+      const row = { id: role.id, role: role.name, name: c.name, kind: label(c.kind || c.name), maturity: c.maturity || '', indicator: c.indicator || '', levelDescription: c.levelDescription || '', required: required === null ? '' : c.required, current: current === null ? '' : rating.current,
         gap: required === null || current === null ? null : Math.max(0, required - current), priority: rating.priority ?? null };
       competencies.push(row);
       const subject = `${role.name}.${c.name}`;

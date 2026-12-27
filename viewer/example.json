@@ -5,27 +5,27 @@
     {
       "name": "MBSEMethodology.sysml",
       "role": "library",
-      "sha256": "a5534b3421387ccdbf226278983440b2d0d88891f4c0b0aed969df7e15a5d937"
+      "sha256": "cd3a3a4dd1de9ffe26a9ffa95a3a6a5a0dc0247f558744521db1a2713b988afc"
     },
     {
       "name": "SECompetency.sysml",
       "role": "library",
-      "sha256": "ae7c982c697826c1f64a2f63b1bef6d623b9fe33d4cc50e8bf56828c925eeeae"
+      "sha256": "2a89229d51c14fb62181203ccd01b0156f2fe353b7f088fa96065c4740c55012"
     },
     {
       "name": "SECapability.sysml",
       "role": "library",
-      "sha256": "a7869bd4943625fd391711f158767acfd3dec3e4d275ef90a779e9c9123cd64a"
+      "sha256": "b504966e0ab06e7f86bbad770d5ff7fa4d8bf602280d9c7382f0b2dfa9d4132c"
     },
     {
       "name": "SYSMOD.sysml",
       "role": "library",
-      "sha256": "3354360c5a379b7bc4f240ce2f84d106adb0aeccfdd0b728623020025673cc7c"
+      "sha256": "5844178b1097fa1ef5521d5c6b3ff3bf6aec408c1a6e9e89f3323d20544887a7"
     },
     {
       "name": "SYSMODMethodology.sysml",
       "role": "library",
-      "sha256": "9604ad1dc5051d0dcae57155100f7d6007d68b0b72f7f49fadb9533530520e61"
+      "sha256": "8c6ea959b3b014f52de6919d7af7d0274ab0bbc585cdf892834c68f1bbd2bc7c"
     },
     {
       "name": "SYSMOD4AI.sysml",
@@ -48,9 +48,14 @@
       "sha256": "bd3993db5f0f90ec24efa7de47a5200b0298418ff761db1d63191c6428644e3e"
     },
     {
+      "name": "examples/DeliveryDroneSystemMethodology.sysml",
+      "role": "example",
+      "sha256": "a353a54becc3c0292dfbda343e7490b1e8323077bc0522081067e5fa6f86937e"
+    },
+    {
       "name": "examples/DeliveryDroneSystemProject.sysml",
       "role": "example",
-      "sha256": "728e51d68287700325c2bb0afe83048dd35ac4cedeb14f0b81ac610635343a33"
+      "sha256": "220f4fd17de0286c6804f1ac6b8a496d9d314a9e8058f7581b099184c1dec0e9"
     },
     {
       "name": "examples/DeliveryDroneSystemStakeholders.sysml",

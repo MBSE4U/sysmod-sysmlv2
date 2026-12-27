@@ -88,6 +88,7 @@ checker/                                            # SYSMOD Checker (web page; 
 SYSMODViews.md                                      # Generated, read-only documentation of the views of SYSMODMethodology.sysml
 scripts/generate_views_doc.py                       # Generates SYSMODViews.md (run after changing the library)
 examples/                                           # Delivery Drone example model
+  DeliveryDroneSystemMethodology.sysml              # The organization: capabilities, competencies of the roles, their assessments (separate from the project)
   DeliveryDroneSystemProject.sysml                  # Project definition tying all artifacts together
   DeliveryDroneSystemStakeholders.sysml             # Stakeholders and stakeholder needs
   DeliveryDroneSystemBrownfieldArchitecture.sysml   # Brownfield context (black box + white box)

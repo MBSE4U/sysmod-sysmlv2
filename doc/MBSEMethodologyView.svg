@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1640" height="1320" viewBox="0 0 1640 1320" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="1640" height="1350" viewBox="0 0 1640 1350" font-family="Segoe UI, Helvetica, Arial, sans-serif">
   <!-- Rendering of MBSEMethodology::mbseMethodologyView : StandardViewDefinitions::GeneralView.
        Exposed: MBSEMethodology::*, filtered to definitions and comments.
        Shown: the definitions and the comments about them (notes on the concepts taken from SPEM 2.0 and OMG OSM, and on INCOSE) with their compartments, the composite and reference features between them as edges,
@@ -127,30 +127,36 @@
 <text x="1178" y="1099" font-size="11" fill="#222">modelElements[*]</text>
 </g>
 <g id="Capability">
-<rect x="560" y="1010" width="230" height="89" fill="#ffffff" stroke="#333" stroke-width="1.4"/>
-<text x="675.0" y="1027" text-anchor="middle" font-size="11" fill="#555">«occurrence def»</text>
+<rect x="560" y="1010" width="230" height="134" fill="#ffffff" stroke="#333" stroke-width="1.4"/>
+<text x="675.0" y="1027" text-anchor="middle" font-size="11" fill="#555">«item def»</text>
 <text x="675.0" y="1045" text-anchor="middle" font-size="14" font-weight="600" fill="#111">Capability</text>
 <line x1="560" y1="1058" x2="790" y2="1058" stroke="#333" stroke-width="1"/>
 <text x="675.0" y="1071" text-anchor="middle" font-size="10" font-style="italic" fill="#666">attributes</text>
 <text x="568" y="1087" font-size="11" fill="#222">desiredEffect : String[0..1]</text>
+<text x="568" y="1102" font-size="11" fill="#222">levelDescription : String[0..1]</text>
+<text x="568" y="1117" font-size="11" fill="#222">indicator : String[0..1]</text>
+<text x="568" y="1132" font-size="11" fill="#222">maturity : Maturity[0..1]</text>
 </g>
 <g id="Competency">
-<rect x="940" y="1010" width="218" height="89" fill="#ffffff" stroke="#333" stroke-width="1.4"/>
-<text x="1049.0" y="1027" text-anchor="middle" font-size="11" fill="#555">«occurrence def»</text>
+<rect x="940" y="1010" width="218" height="134" fill="#ffffff" stroke="#333" stroke-width="1.4"/>
+<text x="1049.0" y="1027" text-anchor="middle" font-size="11" fill="#555">«item def»</text>
 <text x="1049.0" y="1045" text-anchor="middle" font-size="14" font-weight="600" fill="#111">Competency</text>
 <line x1="940" y1="1058" x2="1158" y2="1058" stroke="#333" stroke-width="1"/>
 <text x="1049.0" y="1071" text-anchor="middle" font-size="10" font-style="italic" fill="#666">attributes</text>
 <text x="948" y="1087" font-size="11" fill="#222">requiredLevel : CompetencyLevel[0..1]</text>
+<text x="948" y="1102" font-size="11" fill="#222">levelDescription : String[0..1]</text>
+<text x="948" y="1117" font-size="11" fill="#222">indicator : String[0..1]</text>
+<text x="948" y="1132" font-size="11" fill="#222">maturity : Maturity[0..1]</text>
 </g>
 <g id="CompetencyLevel">
-<rect x="979" y="1140" width="140" height="122" fill="#ffffff" stroke="#333" stroke-width="1.4"/>
-<text x="1049.0" y="1157" text-anchor="middle" font-size="11" fill="#555">«enum def»</text>
-<text x="1049.0" y="1175" text-anchor="middle" font-size="14" font-weight="600" fill="#111">CompetencyLevel</text>
-<line x1="979" y1="1188" x2="1119" y2="1188" stroke="#333" stroke-width="1"/>
-<text x="987" y="1205" font-size="11" fill="#222">basic</text>
-<text x="987" y="1220" font-size="11" fill="#222">assisted</text>
-<text x="987" y="1235" font-size="11" fill="#222">independent</text>
-<text x="987" y="1250" font-size="11" fill="#222">guiding</text>
+<rect x="979" y="1190" width="140" height="122" fill="#ffffff" stroke="#333" stroke-width="1.4"/>
+<text x="1049.0" y="1207" text-anchor="middle" font-size="11" fill="#555">«enum def»</text>
+<text x="1049.0" y="1225" text-anchor="middle" font-size="14" font-weight="600" fill="#111">CompetencyLevel</text>
+<line x1="979" y1="1238" x2="1119" y2="1238" stroke="#333" stroke-width="1"/>
+<text x="987" y="1255" font-size="11" fill="#222">basic</text>
+<text x="987" y="1270" font-size="11" fill="#222">assisted</text>
+<text x="987" y="1285" font-size="11" fill="#222">independent</text>
+<text x="987" y="1300" font-size="11" fill="#222">guiding</text>
 </g>
 <polyline points="560,104 250,104 250,724" fill="none" stroke="#333" stroke-width="1.3" marker-start="url(#diamond)" marker-end="url(#open)"/>
 <text x="256" y="716" text-anchor="start" font-size="10.5" fill="#333"><tspan paint-order="stroke" stroke="#fff" stroke-width="3">tools[*]</tspan></text>
@@ -189,16 +195,30 @@
 <text x="674" y="1002" text-anchor="end" font-size="10.5" fill="#333"><tspan paint-order="stroke" stroke="#fff" stroke-width="3">providedCapabilities[*]</tspan></text>
 <polyline points="770,916 770,1010" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#open)"/>
 <text x="776" y="1002" text-anchor="start" font-size="10.5" fill="#333"><tspan paint-order="stroke" stroke="#fff" stroke-width="3">requiredCapabilities[*]</tspan></text>
-<polyline points="590,1099 590,1125 524,1125 524,1075 560,1075" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#open)"/>
-<text x="530" y="1139" text-anchor="start" font-size="10.5" fill="#333"><tspan paint-order="stroke" stroke="#fff" stroke-width="3">requiredCapabilities[*]</tspan></text>
-<polyline points="760,1099 760,1125 826,1125 826,1075 790,1075" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#open)"/>
-<text x="740" y="1139" text-anchor="start" font-size="10.5" fill="#333"><tspan paint-order="stroke" stroke="#fff" stroke-width="3">subcapabilities[*]</tspan></text>
+<polyline points="590,1144 590,1155 524,1155 524,1075 560,1075" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#open)"/>
+<text x="530" y="1169" text-anchor="start" font-size="10.5" fill="#333"><tspan paint-order="stroke" stroke="#fff" stroke-width="3">requiredCapabilities[*]</tspan></text>
+<polyline points="760,1144 760,1155 826,1155 826,1075 790,1075" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#open)"/>
+<text x="740" y="1169" text-anchor="start" font-size="10.5" fill="#333"><tspan paint-order="stroke" stroke="#fff" stroke-width="3">subcapabilities[*]</tspan></text>
 <polyline points="790,1040 940,1040" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#open)"/>
 <text x="865" y="1034" text-anchor="middle" font-size="10.5" fill="#333"><tspan paint-order="stroke" stroke="#fff" stroke-width="3">requiredCompetencies[*]</tspan></text>
 <polyline points="1190,813 1190,936 1080,936 1080,1010" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#open)"/>
 <text x="1074" y="1002" text-anchor="end" font-size="10.5" fill="#333"><tspan paint-order="stroke" stroke="#fff" stroke-width="3">requiredCompetencies[*]</tspan></text>
-<polyline points="1049,1099 1049,1140" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#open)"/>
-<text x="1055" y="1122" text-anchor="start" font-size="10.5" fill="#333"><tspan paint-order="stroke" stroke="#fff" stroke-width="3">requiredLevel [0..1]</tspan></text>
+<g id="Maturity">
+<rect x="790" y="1190" width="120" height="122" fill="#ffffff" stroke="#333" stroke-width="1.4"/>
+<text x="850.0" y="1207" text-anchor="middle" font-size="11" fill="#555">«enum def»</text>
+<text x="850.0" y="1225" text-anchor="middle" font-size="14" font-weight="600" fill="#111">Maturity</text>
+<line x1="790" y1="1238" x2="910" y2="1238" stroke="#333" stroke-width="1"/>
+<text x="798" y="1255" font-size="11" fill="#222">zero</text>
+<text x="798" y="1270" font-size="11" fill="#222">low</text>
+<text x="798" y="1285" font-size="11" fill="#222">middle</text>
+<text x="798" y="1300" font-size="11" fill="#222">high</text>
+</g>
+<polyline points="700,1144 700,1250 790,1250" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#open)"/>
+<text x="706" y="1244" text-anchor="start" font-size="10.5" fill="#333"><tspan paint-order="stroke" stroke="#fff" stroke-width="3">maturity [0..1]</tspan></text>
+<polyline points="960,1144 960,1250 910,1250" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#open)"/>
+<text x="966" y="1170" text-anchor="start" font-size="10.5" fill="#333"><tspan paint-order="stroke" stroke="#fff" stroke-width="3">maturity [0..1]</tspan></text>
+<polyline points="1049,1144 1049,1190" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#open)"/>
+<text x="1055" y="1172" text-anchor="start" font-size="10.5" fill="#333"><tspan paint-order="stroke" stroke="#fff" stroke-width="3">requiredLevel [0..1]</tspan></text>
 <polyline points="290,750 560,750" fill="none" stroke="#1f5fa8" stroke-width="1.3" stroke-dasharray="7 4"/>
 <text x="304" y="742" text-anchor="start" font-size="11" fill="#1f5fa8" font-style="italic"><tspan paint-order="stroke" stroke="#fff" stroke-width="3">«connection def» FacilitatesConnection</tspan></text>
 <text x="295" y="766" text-anchor="start" font-size="10.5" fill="#333"><tspan paint-order="stroke" stroke="#fff" stroke-width="3">facilitationTool</tspan></text>
@@ -216,8 +236,8 @@
 <text x="1368" y="886" text-anchor="start" font-size="11" fill="#1f5fa8" font-style="italic"><tspan paint-order="stroke" stroke="#fff" stroke-width="3">ProductOwnershipConnection</tspan></text>
 <text x="1366" y="829" text-anchor="start" font-size="10.5" fill="#333"><tspan paint-order="stroke" stroke="#fff" stroke-width="3">owner</tspan></text>
 <text x="1366" y="977" text-anchor="start" font-size="10.5" fill="#333"><tspan paint-order="stroke" stroke="#fff" stroke-width="3">product</tspan></text>
-<polyline points="180,813 180,1296 1340,1296 1340,1111" fill="none" stroke="#1f5fa8" stroke-width="1.3" stroke-dasharray="7 4"/>
-<text x="188" y="1288" text-anchor="start" font-size="11" fill="#1f5fa8" font-style="italic"><tspan paint-order="stroke" stroke="#fff" stroke-width="3">«connection def» ToolProductConnection</tspan></text>
+<polyline points="180,813 180,1326 1340,1326 1340,1111" fill="none" stroke="#1f5fa8" stroke-width="1.3" stroke-dasharray="7 4"/>
+<text x="188" y="1318" text-anchor="start" font-size="11" fill="#1f5fa8" font-style="italic"><tspan paint-order="stroke" stroke="#fff" stroke-width="3">«connection def» ToolProductConnection</tspan></text>
 <text x="186" y="829" text-anchor="start" font-size="10.5" fill="#333"><tspan paint-order="stroke" stroke="#fff" stroke-width="3">tool</tspan></text>
 <text x="1346" y="1127" text-anchor="start" font-size="10.5" fill="#333"><tspan paint-order="stroke" stroke="#fff" stroke-width="3">product</tspan></text>
 <g id="spemTool">
@@ -309,7 +329,7 @@
 </g>
 <g id="incoseCapability">
 <polyline points="490,1045 560,1045" fill="none" stroke="#b59f3b" stroke-width="1" stroke-dasharray="3 3"/>
-<polyline points="370,1086 370,1165 915,1165 915,1080 940,1080" fill="none" stroke="#b59f3b" stroke-width="1" stroke-dasharray="3 3"/>
+<polyline points="370,1086 370,1180 915,1180 915,1080 940,1080" fill="none" stroke="#b59f3b" stroke-width="1" stroke-dasharray="3 3"/>
 <path d="M250,1010 H478 L490,1022 V1086 H250 Z" fill="#fff8dc" stroke="#b59f3b" stroke-width="1"/>
 <path d="M478,1010 V1022 H490" fill="none" stroke="#b59f3b" stroke-width="1"/>
 <text x="258" y="1026" font-size="10.5" font-weight="600" fill="#5c4d0f">incoseCapability — INCOSE</text>

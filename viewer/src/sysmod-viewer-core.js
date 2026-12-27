@@ -1067,9 +1067,9 @@ export const COMPETENCY_LEVELS = ['basic', 'assisted', 'independent', 'guiding']
  * The capability gaps (of the organization) and the competency gaps (of its people) of an MBSE environment. The rules are
  * described in doc/Capability-Gaps.md. The SYSMOD viewer (viewer/src/sysmod-viewer-core.js) and the MBSE Methodology Editor
  * (editor/src/dtfa/capability-gaps.js) have the same copy of this function; their tests fail if the copies differ.
- * data: { capabilities: [{ id, name, kind, units, competencies }], provided: [{ behavior, kinds, names }],
+ * data: { capabilities: [{ id, name, kind, units, competencies, maturity, indicator, levelDescription }], provided: [{ behavior, kinds, names }],
  *   required: [{ behavior, name, kinds, names }], capabilityRatings: [{ capability, current, target, priority }],
- *   roles: [{ id, name, competencies: [{ name, kind, required }] }], competencyRatings: [{ role, competency, current, priority }] }
+ *   roles: [{ id, name, competencies: [{ name, kind, required, maturity, indicator, levelDescription }] }], competencyRatings: [{ role, competency, current, priority }] }
  * kind(s) are qualified names of definitions, names are names of capabilities of the environment, levels are literal names.
  */
 export function capabilityGaps(data) {
@@ -1085,7 +1085,7 @@ export function capabilityGaps(data) {
   const capabilities = data.capabilities.map((c) => {
     const rating = last(data.capabilityRatings, (r) => r.capability === c.name);
     const current = level(CAPABILITY_LEVELS, rating.current), target = level(CAPABILITY_LEVELS, rating.target);
-    const row = { id: c.id, name: c.name, kind: label(c.kind), units: c.units, contributors: [...new Set(data.provided.filter((p) => covers(c, p)).map((p) => p.behavior))],
+    const row = { id: c.id, name: c.name, kind: label(c.kind), maturity: c.maturity || '', indicator: c.indicator || '', levelDescription: c.levelDescription || '', units: c.units, contributors: [...new Set(data.provided.filter((p) => covers(c, p)).map((p) => p.behavior))],
       current: current === null ? '' : rating.current, target: target === null ? '' : rating.target,
       gap: current === null || target === null ? null : Math.max(0, target - current), priority: rating.priority ?? null };
     if (!row.units.length) gap('CAP-001', 'capability', 'warning', c.name, c.id, `No organization unit has the capability ${c.name}.`);
@@ -1110,7 +1110,7 @@ export function capabilityGaps(data) {
       const required = level(COMPETENCY_LEVELS, c.required), current = level(COMPETENCY_LEVELS, rating.current);
       if (required === null) open.push(`${label(c.kind || c.name)} (${role.name})`);
       if (required === null && current === null) continue;
-      const row = { id: role.id, role: role.name, name: c.name, kind: label(c.kind || c.name), required: required === null ? '' : c.required, current: current === null ? '' : rating.current,
+      const row = { id: role.id, role: role.name, name: c.name, kind: label(c.kind || c.name), maturity: c.maturity || '', indicator: c.indicator || '', levelDescription: c.levelDescription || '', required: required === null ? '' : c.required, current: current === null ? '' : rating.current,
         gap: required === null || current === null ? null : Math.max(0, required - current), priority: rating.priority ?? null };
       competencies.push(row);
       const subject = `${role.name}.${c.name}`;
@@ -1163,6 +1163,8 @@ export function readCapabilities(M, envId) {
   const valuesNamed = (el, name) => pathsOf(M, featureNamed(M, el, name));
   const priorityOf = (el) => { const n = Number(valueNamed(M, el, 'priority')); return n > 0 ? n : null; };
   const lastName = (paths) => paths.map((p) => p[p.length - 1]);
+  // the maturity, the indicator and the description of the levels, as declared for the capability or competency
+  const describe = (el) => ({ maturity: valueNamed(M, el, 'maturity').split('::').pop(), indicator: valueNamed(M, el, 'indicator'), levelDescription: valueNamed(M, el, 'levelDescription') });
 
   const units = [];
   const addUnits = (list) => { for (const u of list) { units.push({ name: nameOf(u), capabilities: lastName(valuesNamed(u, 'capabilities')) }); addUnits(entries(u, 'MBSEMethodology::OrgUnit::subUnits')); } };
@@ -1189,12 +1191,12 @@ export function readCapabilities(M, envId) {
     return base && analyses ? featuresOf(M, env).filter((a) => specializes(M, a, base)).flatMap((a) => entries(a, `${def}::ratings`)) : [];
   };
   const data = {
-    capabilities: entriesOf(M, env, MBSE.capabilities).map((c) => ({ id: c['@id'], name: nameOf(c), kind: specific(c), units: units.filter((u) => u.capabilities.includes(nameOf(c))).map((u) => u.name),
+    capabilities: entriesOf(M, env, MBSE.capabilities).map((c) => ({ id: c['@id'], name: nameOf(c), kind: specific(c), units: units.filter((u) => u.capabilities.includes(nameOf(c))).map((u) => u.name), ...describe(c),
       competencies: entries(c, `${MBSE.capability}::requiredCompetencies`).map(specific).filter(Boolean) })),
     provided, required,
     capabilityRatings: ratings('SECapability::CapabilityAssessment').map((r) => ({ capability: lastName(valuesNamed(r, 'capability'))[0], current: valueNamed(M, r, 'currentLevel'), target: valueNamed(M, r, 'targetLevel'), priority: priorityOf(r) })),
     roles: entriesOf(M, env, MBSE.roles).map((r) => ({ id: r['@id'], name: nameOf(r),
-      competencies: entries(r, 'MBSEMethodology::Role::requiredCompetencies').map((c) => ({ name: nameOf(c), kind: specific(c), required: valueNamed(M, c, 'requiredLevel') })) })),
+      competencies: entries(r, 'MBSEMethodology::Role::requiredCompetencies').map((c) => ({ name: nameOf(c), kind: specific(c), required: valueNamed(M, c, 'requiredLevel'), ...describe(c) })) })),
     competencyRatings: ratings('SECompetency::CompetencyAssessment').map((r) => { const p = valuesNamed(r, 'competency')[0] || []; return { role: p[p.length - 2], competency: p[p.length - 1], current: valueNamed(M, r, 'currentLevel'), priority: priorityOf(r) }; }),
   };
   const unleveled = data.roles.flatMap((r) => r.competencies.filter((c) => !COMPETENCY_LEVELS.includes(c.required)).map((c) => ({ role: r.name, name: (c.kind || c.name).split('::').pop() })));

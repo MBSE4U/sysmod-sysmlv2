@@ -38,103 +38,103 @@ library package SECapability {
         doc /* The capabilities that an organization needs for a SYSMOD project. */
         private import SECompetency::Competencies::*;
 
-        abstract occurrence def SystemsEngineeringCapability :> Capability {
+        abstract item def SystemsEngineeringCapability :> Capability {
             doc /* The common base of the capabilities of this package. */
         }
 
-        abstract occurrence def PreparationCapability :> SystemsEngineeringCapability {
+        abstract item def PreparationCapability :> SystemsEngineeringCapability {
             doc /* The abilities to start a project on solid ground. */
         }
-        occurrence def ProjectSetupCapability :> PreparationCapability {
+        item def ProjectSetupCapability :> PreparationCapability {
             attribute :>> desiredEffect default "Everyone knows the owner, the purpose and the scope of the project.";
-            ref occurrence projectScopingCompetency : ProjectScoping :> requiredCompetencies;
-            ref occurrence projectSteeringCompetency : ProjectSteering :> requiredCompetencies;
+            item projectScopingCompetency : ProjectScoping :> requiredCompetencies;
+            item projectSteeringCompetency : ProjectSteering :> requiredCompetencies;
         }
-        occurrence def ModelingEnvironmentCapability :> PreparationCapability {
+        item def ModelingEnvironmentCapability :> PreparationCapability {
             attribute :>> desiredEffect default "The project team can work together in one working model.";
-            ref occurrence modelingEnvironmentAdministrationCompetency : ModelingEnvironmentAdministration :> requiredCompetencies;
+            item modelingEnvironmentAdministrationCompetency : ModelingEnvironmentAdministration :> requiredCompetencies;
         }
 
-        abstract occurrence def ProblemCapability :> SystemsEngineeringCapability {
+        abstract item def ProblemCapability :> SystemsEngineeringCapability {
             doc /* The abilities to understand what is needed before a solution is chosen. */
         }
-        occurrence def BrownfieldUnderstandingCapability :> ProblemCapability {
+        item def BrownfieldUnderstandingCapability :> ProblemCapability {
             attribute :>> desiredEffect default "The existing system and its limits are known and modeled.";
-            ref occurrence brownfieldAnalysisCompetency : BrownfieldAnalysis :> requiredCompetencies;
-            ref occurrence sysmlModelingCompetency : SysMLModeling :> requiredCompetencies;
+            item brownfieldAnalysisCompetency : BrownfieldAnalysis :> requiredCompetencies;
+            item sysmlModelingCompetency : SysMLModeling :> requiredCompetencies;
         }
-        occurrence def ProblemFramingCapability :> ProblemCapability {
+        item def ProblemFramingCapability :> ProblemCapability {
             attribute :>> desiredEffect default "The problem is described without a solution, and the project owner agrees.";
-            ref occurrence problemAnalysisCompetency : ProblemAnalysis :> requiredCompetencies;
-            ref occurrence domainKnowledgeCompetency : DomainKnowledge :> requiredCompetencies;
+            item problemAnalysisCompetency : ProblemAnalysis :> requiredCompetencies;
+            item domainKnowledgeCompetency : DomainKnowledge :> requiredCompetencies;
         }
-        occurrence def StakeholderEngagementCapability :> ProblemCapability {
+        item def StakeholderEngagementCapability :> ProblemCapability {
             attribute :>> desiredEffect default "The stakeholders and their needs are known, and the stakeholders feel heard.";
-            ref occurrence stakeholderDialogCompetency : StakeholderDialog :> requiredCompetencies;
-            ref occurrence workshopModerationCompetency : WorkshopModeration :> requiredCompetencies;
+            item stakeholderDialogCompetency : StakeholderDialog :> requiredCompetencies;
+            item workshopModerationCompetency : WorkshopModeration :> requiredCompetencies;
         }
-        occurrence def SystemIdeaDevelopmentCapability :> ProblemCapability {
+        item def SystemIdeaDevelopmentCapability :> ProblemCapability {
             attribute :>> desiredEffect default "There is a shared idea of the system that answers the problem.";
-            ref occurrence workshopModerationCompetency : WorkshopModeration :> requiredCompetencies;
-            ref occurrence domainKnowledgeCompetency : DomainKnowledge :> requiredCompetencies;
+            item workshopModerationCompetency : WorkshopModeration :> requiredCompetencies;
+            item domainKnowledgeCompetency : DomainKnowledge :> requiredCompetencies;
         }
-        occurrence def ObjectiveSettingCapability :> ProblemCapability {
+        item def ObjectiveSettingCapability :> ProblemCapability {
             attribute :>> desiredEffect default "The success of the system can be measured.";
-            ref occurrence objectiveQuantificationCompetency : ObjectiveQuantification :> requiredCompetencies;
+            item objectiveQuantificationCompetency : ObjectiveQuantification :> requiredCompetencies;
         }
 
-        abstract occurrence def SpecificationCapability :> SystemsEngineeringCapability {
+        abstract item def SpecificationCapability :> SystemsEngineeringCapability {
             doc /* The abilities to say precisely what the system must do and how that is shown. */
         }
-        occurrence def SystemSpecificationCapability :> SpecificationCapability {
+        item def SystemSpecificationCapability :> SpecificationCapability {
             attribute :>> desiredEffect default "The use cases and requirements describe the system completely, without prescribing a solution.";
-            ref occurrence requirementsWritingCompetency : RequirementsWriting :> requiredCompetencies;
-            ref occurrence useCaseAnalysisCompetency : UseCaseAnalysis :> requiredCompetencies;
-            ref occurrence sysmlModelingCompetency : SysMLModeling :> requiredCompetencies;
-            ref occurrence sysmodApplicationCompetency : SYSMODApplication :> requiredCompetencies;
+            item requirementsWritingCompetency : RequirementsWriting :> requiredCompetencies;
+            item useCaseAnalysisCompetency : UseCaseAnalysis :> requiredCompetencies;
+            item sysmlModelingCompetency : SysMLModeling :> requiredCompetencies;
+            item sysmodApplicationCompetency : SYSMODApplication :> requiredCompetencies;
         }
-        occurrence def VerificationPreparationCapability :> SpecificationCapability {
+        item def VerificationPreparationCapability :> SpecificationCapability {
             attribute :>> desiredEffect default "It is defined before the solution exists how each requirement is verified.";
-            ref occurrence verificationCaseDesignCompetency : VerificationCaseDesign :> requiredCompetencies;
+            item verificationCaseDesignCompetency : VerificationCaseDesign :> requiredCompetencies;
         }
 
-        abstract occurrence def SolutionCapability :> SystemsEngineeringCapability {
+        abstract item def SolutionCapability :> SystemsEngineeringCapability {
             doc /* The abilities to develop the solution, alone or with partners. */
         }
-        occurrence def ArchitectureDevelopmentCapability :> SolutionCapability {
+        item def ArchitectureDevelopmentCapability :> SolutionCapability {
             attribute :>> desiredEffect default "The functional, logical and product architectures satisfy the specification and can be extended and reused.";
-            ref occurrence architectureDesignCompetency : ArchitectureDesign :> requiredCompetencies;
-            ref occurrence functionalDecompositionCompetency : FunctionalDecomposition :> requiredCompetencies;
-            ref occurrence interfaceDesignCompetency : InterfaceDesign :> requiredCompetencies;
-            ref occurrence componentDesignCompetency : ComponentDesign :> requiredCompetencies;
-            ref occurrence sysmlModelingCompetency : SysMLModeling :> requiredCompetencies;
-            ref occurrence sysmodApplicationCompetency : SYSMODApplication :> requiredCompetencies;
+            item architectureDesignCompetency : ArchitectureDesign :> requiredCompetencies;
+            item functionalDecompositionCompetency : FunctionalDecomposition :> requiredCompetencies;
+            item interfaceDesignCompetency : InterfaceDesign :> requiredCompetencies;
+            item componentDesignCompetency : ComponentDesign :> requiredCompetencies;
+            item sysmlModelingCompetency : SysMLModeling :> requiredCompetencies;
+            item sysmodApplicationCompetency : SYSMODApplication :> requiredCompetencies;
         }
-        occurrence def ArchitectureDecisionCapability :> SolutionCapability {
+        item def ArchitectureDecisionCapability :> SolutionCapability {
             attribute :>> desiredEffect default "Architecture decisions are based on compared alternatives and stay understandable later.";
-            ref occurrence alternativeEvaluationCompetency : AlternativeEvaluation :> requiredCompetencies;
+            item alternativeEvaluationCompetency : AlternativeEvaluation :> requiredCompetencies;
         }
-        occurrence def SubProjectCollaborationCapability :> SolutionCapability {
+        item def SubProjectCollaborationCapability :> SolutionCapability {
             attribute :>> desiredEffect default "Other teams and suppliers can develop building blocks independently.";
-            ref occurrence interfaceDesignCompetency : InterfaceDesign :> requiredCompetencies;
-            ref occurrence supplierCoordinationCompetency : SupplierCoordination :> requiredCompetencies;
+            item interfaceDesignCompetency : InterfaceDesign :> requiredCompetencies;
+            item supplierCoordinationCompetency : SupplierCoordination :> requiredCompetencies;
         }
-        occurrence def SubProjectIntegrationCapability :> SolutionCapability {
+        item def SubProjectIntegrationCapability :> SolutionCapability {
             attribute :>> desiredEffect default "The separately developed building blocks fit together in the architecture.";
-            ref occurrence buildingBlockIntegrationCompetency : BuildingBlockIntegration :> requiredCompetencies;
+            item buildingBlockIntegrationCompetency : BuildingBlockIntegration :> requiredCompetencies;
         }
 
-        abstract occurrence def ProofCapability :> SystemsEngineeringCapability {
+        abstract item def ProofCapability :> SystemsEngineeringCapability {
             doc /* The abilities to show that the solution is right. */
         }
-        occurrence def SystemVerificationCapability :> ProofCapability {
+        item def SystemVerificationCapability :> ProofCapability {
             attribute :>> desiredEffect default "There is evidence that the system fulfills its requirements.";
-            ref occurrence testExecutionCompetency : TestExecution :> requiredCompetencies;
-            ref occurrence resultAssessmentCompetency : ResultAssessment :> requiredCompetencies;
+            item testExecutionCompetency : TestExecution :> requiredCompetencies;
+            item resultAssessmentCompetency : ResultAssessment :> requiredCompetencies;
         }
-        occurrence def SystemValidationCapability :> ProofCapability {
+        item def SystemValidationCapability :> ProofCapability {
             attribute :>> desiredEffect default "There is evidence that the system solves the problem of its stakeholders.";
-            ref occurrence fitnessAssessmentCompetency : FitnessAssessment :> requiredCompetencies;
+            item fitnessAssessmentCompetency : FitnessAssessment :> requiredCompetencies;
         }
     }
 
@@ -152,7 +152,7 @@ library package SECapability {
 
     occurrence def CapabilityRating {
         doc /* The rating of one capability in a capability assessment. */
-        ref occurrence capability : Capability {
+        item capability : Capability {
             doc /* The rated capability of the environment. */
         }
         attribute currentLevel : CapabilityLevel[0..1] {

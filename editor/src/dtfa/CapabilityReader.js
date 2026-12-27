@@ -39,6 +39,8 @@ export function readCapabilityData(model, environmentId, get, generals) {
     };
     const namesIn = (symbol, name) => pathsIn(valueText(symbol, name)).map(p => p[p.length - 1]);
     const levelOf = (symbol, name) => lastSegment(valueText(symbol, name).trim()).replace(/^.*\./, "");
+    const textOf = (symbol, name) => valueText(symbol, name).trim().replace(/^"([\s\S]*)"$/, "$1");
+    const describe = symbol => ({ maturity: levelOf(symbol, "maturity"), indicator: textOf(symbol, "indicator"), levelDescription: textOf(symbol, "levelDescription") });
     const priorityOf = symbol => { const n = Number(valueText(symbol, "priority")); return n > 0 ? n : null; };
 
     const units = model.orgUnitsOf(environmentId).map(u => ({ name: u.name, capabilities: get(u.id) ? namesIn(get(u.id), "capabilities") : [] }));
@@ -57,14 +59,14 @@ export function readCapabilityData(model, environmentId, get, generals) {
     const ratings = definition => members(environment).filter(a => (a.generalIds || []).includes(definition)).flatMap(a => having(a, `${definition}::ratings`));
     return {
         capabilities: having(environment, `${M}MBSEEnvironment::capabilities`).map(c => ({
-            id: c.id, name: c.name, kind: kindOf(c), units: units.filter(u => u.capabilities.includes(c.name)).map(u => u.name),
+            id: c.id, name: c.name, kind: kindOf(c), units: units.filter(u => u.capabilities.includes(c.name)).map(u => u.name), ...describe(c),
             competencies: having(c, `${M}Capability::requiredCompetencies`).map(kindOf).filter(Boolean),
         })),
         provided, required,
         capabilityRatings: ratings("SECapability::CapabilityAssessment").map(r => ({ capability: namesIn(r, "capability")[0], current: levelOf(r, "currentLevel"), target: levelOf(r, "targetLevel"), priority: priorityOf(r) })),
         roles: model.inScope(model.roles, environmentId).map(r => ({
             id: r.id, name: r.name,
-            competencies: having(get(r.id), `${M}Role::requiredCompetencies`).map(c => ({ name: c.name, kind: kindOf(c), required: levelOf(c, "requiredLevel") })),
+            competencies: having(get(r.id), `${M}Role::requiredCompetencies`).map(c => ({ name: c.name, kind: kindOf(c), required: levelOf(c, "requiredLevel"), ...describe(c) })),
         })),
         competencyRatings: ratings("SECompetency::CompetencyAssessment").map(r => {
             const path = pathsIn(valueText(r, "competency"))[0] || [];

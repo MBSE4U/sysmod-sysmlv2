@@ -28,7 +28,7 @@ const mb = (n) => (n / 1048576).toFixed(1) + " MB";
 // Order = dependencies: the library first, the examples in the order of the SYSMOD steps; other files alphabetically at the end.
 // (The same order as the copy of the model on mbse4u.com, scripts/sync-sysmod-model.mjs of MBSE4U/mbse4u-astro.)
 const LIB_ORDER = ["MBSEMethodology.sysml", "SECompetency.sysml", "SECapability.sysml", "SYSMOD.sysml", "SYSMODMethodology.sysml", "SYSMOD4AI.sysml", "SYSMODRequirementsBoilerPlates.sysml", "DTFA.sysml"];
-const EX_ORDER = ["DomainLibrary", "Project", "Stakeholders", "BrownfieldArchitecture", "Idea", "Specification", "FunctionalArchitecture",
+const EX_ORDER = ["DomainLibrary", "Methodology", "Project", "Stakeholders", "BrownfieldArchitecture", "Idea", "Specification", "FunctionalArchitecture",
     "LogicalArchitecture", "ProductArchitecture", "ControlStationProject", "ControlStationHandover"].map((n) => `DeliveryDroneSystem${n}.sysml`);
 const ordered = (names, order) => [...order.filter((n) => names.includes(n)), ...names.filter((n) => !order.includes(n)).sort()];
 const sysmlIn = async (dir) => (await readdir(resolve(repo, dir), { withFileTypes: true })).filter((d) => d.isFile() && d.name.endsWith(".sysml")).map((d) => d.name);

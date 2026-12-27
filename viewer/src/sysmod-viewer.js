@@ -936,6 +936,17 @@ const gapTable = (head, rows) => h('div', { class: 'overflow-x-auto' }, h('table
   h('thead', {}, h('tr', {}, head.map((x) => h('th', { scope: 'col' }, x)))),
   h('tbody', {}, rows.map(([first, ...rest]) => h('tr', {}, h('th', { scope: 'row' }, first), rest.map((x) => h('td', {}, x)))))));
 
+/** Maturity of a capability or competency: zero, low, middle, high */
+const maturityText = (m) => m || '–';
+
+/** What the levels mean and how to observe it, for the rows that declare it */
+const describedRows = (rows, name) => {
+  const list = rows.filter((r) => r.indicator || r.levelDescription);
+  return list.length ? h('details', { class: 'sv-details ui' }, h('summary', {}, `Indicators and meaning of the levels (${list.length})`),
+    h('ul', { class: 'sv-todos' }, list.map((r) => h('li', {}, h('strong', {}, name(r)),
+      r.indicator ? [' – Indicator: ' + r.indicator] : null, r.levelDescription ? [' Levels: ' + r.levelDescription] : null)))) : null;
+};
+
 const missing = (r) => (r.gap === null ? h('span', { class: 'text-muted' }, 'not rated') : r.gap ? h('strong', {}, `${r.gap} level${r.gap === 1 ? '' : 's'}`) : 'nothing');
 
 /**
@@ -976,9 +987,10 @@ function todoList(c, type) {
 function capabilityPanel(c) {
   return [
     h('p', { class: 'ui m-0' }, 'What the organization can achieve with its people, processes and tools.'),
-    gapTable(['Capability', 'Organization unit', 'Supported by step', 'Level today', 'Level needed', 'Missing'], c.capabilities.map((r) => [
+    gapTable(['Capability', 'Organization unit', 'Supported by step', 'Maturity', 'Level today', 'Level needed', 'Missing'], c.capabilities.map((r) => [
       h('span', { title: r.name + (r.kind ? ' : ' + r.kind : '') }, readable(r.name)), r.units.map(readable).join(', ') || '–', r.contributors.map(readable).join(', ') || '–',
-      levelText(CAPABILITY_SCALE, r.current), levelText(CAPABILITY_SCALE, r.target), missing(r)])),
+      maturityText(r.maturity), levelText(CAPABILITY_SCALE, r.current), levelText(CAPABILITY_SCALE, r.target), missing(r)])),
+    describedRows(c.capabilities, (r) => readable(r.name)),
     scaleNote('Capability levels: how well the organization masters a capability (0 lowest, 5 highest)', CAPABILITY_SCALE),
     todoList(c, 'capability'),
   ];
@@ -990,8 +1002,9 @@ function competencyPanel(c) {
   for (const o of open) byRole.set(o.role, [...(byRole.get(o.role) || []), readable(o.name)]);
   return [
     h('p', { class: 'ui m-0' }, 'What the people in a role must know and be able to do.'),
-    c.competencies.length ? gapTable(['Role', 'Competency', 'Level today', 'Level needed', 'Missing'], c.competencies.map((r) => [
-      readable(r.role), r.kind, levelText(COMPETENCY_SCALE, r.current), levelText(COMPETENCY_SCALE, r.required), missing(r)])) : null,
+    c.competencies.length ? gapTable(['Role', 'Competency', 'Maturity', 'Level today', 'Level needed', 'Missing'], c.competencies.map((r) => [
+      readable(r.role), r.kind, maturityText(r.maturity), levelText(COMPETENCY_SCALE, r.current), levelText(COMPETENCY_SCALE, r.required), missing(r)])) : null,
+    describedRows(c.competencies, (r) => `${readable(r.role)}: ${r.kind}`),
     scaleNote('Competency levels: how well a person masters a competency (1 lowest, 4 highest)', COMPETENCY_SCALE),
     todoList(c, 'competency'),
     open.length ? h('details', { class: 'sv-details ui' },

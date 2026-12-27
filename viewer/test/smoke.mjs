@@ -112,6 +112,15 @@ for (const mode of ["passthrough", "closure"]) {
         same(c.competencies.filter((x) => x.role === "systemArchitect").map((x) => [x.kind, x.gap]), [["Architecture Design", 1], ["Interface Design", null]], "competencies of a role");
         assert(!c.capabilities.some((x) => c.competencies.some((y) => y.name === x.name)), "no element is both");
     });
+    check(`${mode}: capabilities and competencies declare their maturity, indicator and description of the levels`, () => {
+        const c = env.capabilities;
+        const cap = (n) => c.capabilities.find((x) => x.name === n), comp = c.competencies.find((x) => x.role === "requirementsEngineer");
+        same([cap("requirementsCapability").maturity, cap("architectureCapability").maturity, cap("flightRiskCapability").maturity], ["middle", "low", "zero"], "maturity of capabilities");
+        assert(/traced to at least one requirement/.test(cap("requirementsCapability").indicator), "indicator of a capability");
+        assert(/performed: requirements exist/.test(cap("requirementsCapability").levelDescription), "description of the levels");
+        same([comp.maturity, /boilerplates/.test(comp.indicator)], ["middle", true], "maturity and indicator of a competency");
+        same(cap("droneVerificationCapability").maturity, "low", "maturity as literal name, without the qualification");
+    });
     check(`${mode}: AI renderings: prompts of the AI views and the request with the model content`, () => {
         const envAI = env.views.find((x) => x.name === "mbseEnvironmentAIView"), projAI = v.views.find((x) => x.name === "projectAIView");
         same([envAI?.ai?.rendering, projAI?.ai?.rendering], ["asEnvironmentMap", "asProjectOverview"], "AI renderings");
@@ -146,6 +155,8 @@ for (const mode of ["passthrough", "closure"]) {
 }
 
 const PROJECT_FILE = "examples/DeliveryDroneSystemProject.sysml";
+// the organization with its capabilities and competencies is a separate topic: its own file, which the environment of the project specializes
+const METHODOLOGY_FILE = "examples/DeliveryDroneSystemMethodology.sysml";
 const modelOf = (list) => {
     const session = kernel.Session.fromSourcesWithPreparedLibrary(JSON.stringify(list), lib);
     const M = core.createModel(JSON.parse(session.toFullJson(false, "passthrough")));
@@ -153,9 +164,10 @@ const modelOf = (list) => {
     return M;
 };
 for (const change of expected.changes) check(`gaps: ${change.name}`, () => {
-    const source = files.find((f) => f.name === PROJECT_FILE).text.replace(/\r\n/g, "\n");
-    same(source.split(change.from).length, 2, "the changed text occurs once");
-    const M = modelOf(files.map((f) => (f.name === PROJECT_FILE ? { ...f, text: source.replace(change.from, () => change.to) } : f)));
+    // the change is in the file that contains the text: the organization or the project
+    const target = files.filter((f) => [METHODOLOGY_FILE, PROJECT_FILE].includes(f.name) && f.text.replace(/\r\n/g, "\n").includes(change.from));
+    same(target.length === 1 && target[0].text.replace(/\r\n/g, "\n").split(change.from).length, 2, "the changed text occurs once");
+    const M = modelOf(files.map((f) => (f === target[0] ? { ...f, text: f.text.replace(/\r\n/g, "\n").replace(change.from, () => change.to) } : f)));
     const found = gapsOf(core.readProject(M, core.findProjects(M).find((p) => p.name === "Delivery Drone Project").id).environment.capabilities).map(String);
     const before = expected.gaps.map(String);
     same(before.filter((g) => !found.includes(g)), change.closed.map(String), "closed gaps");
@@ -170,7 +182,7 @@ check("levels: the viewer knows the levels of the library, in their order", () =
 });
 // What a definition declares, e.g. the capabilities a step provides: the names of their definitions
 const declared = (qn) => { const base = library.byQName(qn); return (el) => core.featuresOf(library, el).filter((f) => f !== base && core.specializes(library, f, base)).map((f) => core.definitionsOf(library, f)[0]?.name); };
-const concrete = (pkg) => library.all(library.byQName(pkg).ownedMember).filter((e) => e["@type"] === "OccurrenceDefinition" && !e.isAbstract);
+const concrete = (pkg) => library.all(library.byQName(pkg).ownedMember).filter((e) => e["@type"] === "ItemDefinition" && !e.isAbstract);
 const membersOf = (pkg, type) => library.all(library.byQName(pkg).ownedMember).filter((e) => e["@type"] === type);
 const provides = declared("MBSEMethodology::MethodologyBehavior::providedCapabilities");
 const names = (list) => [...new Set(list)].sort();

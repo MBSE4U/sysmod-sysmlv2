@@ -63,7 +63,7 @@ ok(api.check([own]).diagnostics.length > 0, "the same model without the library:
 const core = await import(pathToFileURL(resolve(root, "../viewer/src/sysmod-viewer-core.js")).href);
 const libraryPackages = new Set(library.flatMap((f) => topPackages(f.text)));
 const checksFor = (units) => { const M = core.createModel(api.elements(units)); return core.findProjects(M).filter((p) => !libraryPackages.has(p.qualifiedName.split("::")[0])).map((p) => ({ name: p.name, checks: core.readProject(M, p.id).checks })); };
-const example = await Promise.all(["DeliveryDroneSystemDomainLibrary", "DeliveryDroneSystemProject", "DeliveryDroneSystemStakeholders", "DeliveryDroneSystemBrownfieldArchitecture", "DeliveryDroneSystemIdea",
+const example = await Promise.all(["DeliveryDroneSystemDomainLibrary", "DeliveryDroneSystemMethodology", "DeliveryDroneSystemProject", "DeliveryDroneSystemStakeholders", "DeliveryDroneSystemBrownfieldArchitecture", "DeliveryDroneSystemIdea",
     "DeliveryDroneSystemSpecification", "DeliveryDroneSystemFunctionalArchitecture", "DeliveryDroneSystemLogicalArchitecture", "DeliveryDroneSystemProductArchitecture", "DeliveryDroneSystemControlStationProject", "DeliveryDroneSystemControlStationHandover"]
     .map(async (n) => ({ name: `examples/${n}.sysml`, text: await readFile(resolve(root, "../examples", `${n}.sysml`), "utf8") })));
 const drone = checksFor([...library, ...example]);

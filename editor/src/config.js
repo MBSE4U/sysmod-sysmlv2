@@ -45,6 +45,7 @@ export const config = {
         {
             label: "SYSMOD: Delivery Drone project and MBSE environment",
             files: [
+                "../examples/DeliveryDroneSystemMethodology.sysml",
                 "../examples/DeliveryDroneSystemProject.sysml",
                 "../examples/DeliveryDroneSystemControlStationProject.sysml",
                 "../examples/DeliveryDroneSystemControlStationHandover.sysml",

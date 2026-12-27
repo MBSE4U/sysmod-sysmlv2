@@ -2,8 +2,10 @@
 
 ## Unreleased
 
+- Delivery Drone example: the organization (organization units, capabilities, competencies of the roles and their assessments) is a separate topic in `examples/DeliveryDroneSystemMethodology.sysml` (`DD_METHODOLOGY::DDOrganization`). The MBSE environment of the project specializes it and keeps the tools and the products of the project.
 - Capabilities and competencies are two separate concepts (`MBSEMethodology`, `doc/Capability-Gaps.md`): a `Capability` belongs to an organization (new `OrgUnit::capabilities`, `MBSEEnvironment::capabilities`, `Capability::desiredEffect`, `subcapabilities`, `requiredCompetencies`), a `Competency` to the people who take on a role (new `Competency`, `CompetencyLevel`, `Role::requiredCompetencies`). **Breaking:** `Role::providedCapabilities` is removed (use `requiredCompetencies`), and `Tool::providedCapabilities` is renamed to `enabledCapabilities`.
-- `doc/MBSEMethodologyView.svg` shows the new concepts: `Capability`, `Competency` and `CompetencyLevel` with their relationships.
+- `Capability` and `Competency` are `item def`s and have the attributes `levelDescription` (what the levels mean), `indicator` (how to observe or measure it) and `maturity` (new `enum def Maturity`: zero, low, middle, high). The SYSMOD viewer and the MBSE Methodology Editor show the maturity in the capability and competency tables and the indicators and level descriptions below them; the Delivery Drone methodology example sets them.
+- `doc/MBSEMethodologyView.svg` shows the new concepts: `Capability`, `Competency`, `CompetencyLevel` and `Maturity` with their relationships and the attributes `levelDescription`, `indicator` and `maturity`.
 - New library `SECapability`: the 15 capabilities that an organization needs for a SYSMOD project, and `CapabilityAssessment` with current and target levels (names of ISO/IEC 33020).
 - New library `SECompetency`: the 24 competencies that the SYSMOD roles need, and `CompetencyAssessment`.
 - The SYSMOD steps and the ISO/IEC/IEEE 15288 processes that they refine declare the capabilities to which they contribute (`providedCapabilities`); the roles declare the competencies they require, without levels.

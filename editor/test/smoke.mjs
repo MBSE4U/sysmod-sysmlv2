@@ -424,7 +424,7 @@ check("insert snippets parse", () => {
     }
 });
 check("SYSMOD Delivery Drone example: its MBSE environment and the SYSMOD steps of its methodology", () => {
-    const names = ["Project", "ControlStationProject", "ControlStationHandover", "DomainLibrary", "Stakeholders", "Idea", "Specification",
+    const names = ["Project", "Methodology", "ControlStationProject", "ControlStationHandover", "DomainLibrary", "Stakeholders", "Idea", "Specification",
         "BrownfieldArchitecture", "FunctionalArchitecture", "LogicalArchitecture", "ProductArchitecture"];
     const drone = load(names.map(n => ({ name: `DeliveryDroneSystem${n}.sysml`, content: read(`examples/DeliveryDroneSystem${n}.sysml`) })));
     assert.deepEqual(drone.diagnostics.filter(d => d.code === "parse"), []);
@@ -490,7 +490,7 @@ check("SYSMOD Delivery Drone example: its MBSE environment and the SYSMOD steps 
     assert.equal(drone.model.analyses.length, 0);
 });
 check("SYSMOD Delivery Drone example: no roles or products from the forks and performers of the inherited library process", () => {
-    const names = ["Project", "ControlStationProject", "ControlStationHandover", "DomainLibrary", "Stakeholders", "Idea", "Specification",
+    const names = ["Project", "Methodology", "ControlStationProject", "ControlStationHandover", "DomainLibrary", "Stakeholders", "Idea", "Specification",
         "BrownfieldArchitecture", "FunctionalArchitecture", "LogicalArchitecture", "ProductArchitecture"];
     const drone = load(names.map(n => ({ name: `DeliveryDroneSystem${n}.sysml`, content: read(`examples/DeliveryDroneSystem${n}.sysml`) })));
     // SYSMODDefaultProcess distributes the output products with forks (e.g. forkSpecifySystem::in_systemSpecificationProduct):
@@ -506,7 +506,7 @@ check("overview for management: stages, sub-projects, on demand, who does what, 
     assert.equal(humanize("SystemArchitect"), "System architect");
     assert.equal(plainSummary("Models the brownfield system (brownfieldContext and brownfieldContextImpl) as black box. More text."),
         "Models the brownfield system as black box.");
-    const names = ["Project", "ControlStationProject", "ControlStationHandover", "DomainLibrary", "Stakeholders", "Idea", "Specification",
+    const names = ["Project", "Methodology", "ControlStationProject", "ControlStationHandover", "DomainLibrary", "Stakeholders", "Idea", "Specification",
         "BrownfieldArchitecture", "FunctionalArchitecture", "LogicalArchitecture", "ProductArchitecture"];
     const drone = load(names.map(n => ({ name: `DeliveryDroneSystem${n}.sysml`, content: read(`examples/DeliveryDroneSystem${n}.sysml`) })));
     const process = overviewCandidates(drone.model).find(p => p.name === "defaultProcess");
@@ -566,7 +566,7 @@ check("editing the libraries: a model edit of a library element changes the libr
 });
 
 check("a list of performers with qualified names is read (the engine gives no values for the list)", () => {
-    const names = ["Project", "ControlStationProject", "ControlStationHandover", "DomainLibrary", "Stakeholders", "Idea", "Specification",
+    const names = ["Project", "Methodology", "ControlStationProject", "ControlStationHandover", "DomainLibrary", "Stakeholders", "Idea", "Specification",
         "BrownfieldArchitecture", "FunctionalArchitecture", "LogicalArchitecture", "ProductArchitecture"];
     const docs = names.map(n => ({ name: `DeliveryDroneSystem${n}.sysml`, content: read(`examples/DeliveryDroneSystem${n}.sysml`) }));
     const env = "DeliveryDrone::'Delivery Drone MBSE Environment'";
@@ -579,7 +579,7 @@ check("a list of performers with qualified names is read (the engine gives no va
 });
 
 check("organization units (simplified OSM): hierarchy, kind, assigned roles, reports-to", () => {
-    const names = ["Project", "ControlStationProject", "ControlStationHandover", "DomainLibrary", "Stakeholders", "Idea", "Specification",
+    const names = ["Project", "Methodology", "ControlStationProject", "ControlStationHandover", "DomainLibrary", "Stakeholders", "Idea", "Specification",
         "BrownfieldArchitecture", "FunctionalArchitecture", "LogicalArchitecture", "ProductArchitecture"];
     const drone = load(names.map(n => ({ name: `DeliveryDroneSystem${n}.sysml`, content: read(`examples/DeliveryDroneSystem${n}.sysml`) })));
     const env = "DeliveryDrone::'Delivery Drone MBSE Environment'";
@@ -599,7 +599,7 @@ check("organization units (simplified OSM): hierarchy, kind, assigned roles, rep
 });
 
 check("tools: the authoritative tool of a methodology product (ToolProductConnection) in the Delivery Drone environment", () => {
-    const names = ["Project", "ControlStationProject", "ControlStationHandover", "DomainLibrary", "Stakeholders", "Idea", "Specification",
+    const names = ["Project", "Methodology", "ControlStationProject", "ControlStationHandover", "DomainLibrary", "Stakeholders", "Idea", "Specification",
         "BrownfieldArchitecture", "FunctionalArchitecture", "LogicalArchitecture", "ProductArchitecture"];
     const drone = load(names.map(n => ({ name: `DeliveryDroneSystem${n}.sysml`, content: read(`examples/DeliveryDroneSystem${n}.sysml`) })));
     assert.deepEqual(errorsOf(drone).filter(e => /requirementsTool|ownedProducts|toolProductConnections/.test(e)), []);
@@ -647,16 +647,19 @@ check("specializations: a role inherits the doc and the responsibilities of its 
 // purpose, and how they change with the model. The viewer test uses the same expected gaps.
 const expectedGaps = JSON.parse(read("examples/CapabilityGaps.expected.json"));
 const viewerCore = await import(pathToFileURL(resolve(repo, "viewer/src/sysmod-viewer-core.js")).href);
-const PROJECT = "DeliveryDroneSystemProject.sysml";
-const droneText = read(`examples/${PROJECT}`).replace(/\r\n/g, "\n");
+// the organization (capabilities, competencies) is a separate file; the environment of the project specializes it
+const DRONE_FILES = ["DeliveryDroneSystemMethodology.sysml", "DeliveryDroneSystemProject.sysml"];
+const droneTexts = DRONE_FILES.map(name => ({ name, content: read(`examples/${name}`).replace(/\r\n/g, "\n") }));
 const environmentOf = (result, name) => result.model.environments.find(e => e.name === name);
-const droneEnvironment = text => environmentOf(load([{ name: PROJECT, content: text }]), "Delivery Drone MBSE Environment");
+// the organization and the environment of the project have the same name: the project (package DeliveryDrone) specializes the organization
+const droneEnvironment = files => load(files).model.environments.find(e => e.name === "Delivery Drone MBSE Environment" && e.id.startsWith("DeliveryDrone::"));
 const gapsOf = environment => analyzeCapabilities(environment).gaps.map(g => [g.rule, g.subject]);
-const drone = droneEnvironment(droneText);
+const drone = droneEnvironment(droneTexts);
 check("capabilities: the capability and competency gaps of the Delivery Drone example", () => assert.deepEqual(gapsOf(drone), expectedGaps.gaps));
 for (const change of expectedGaps.changes) check(`capabilities: ${change.name}`, () => {
-    assert.equal(droneText.split(change.from).length, 2, "the changed text occurs once");
-    const found = gapsOf(droneEnvironment(droneText.replace(change.from, () => change.to))).map(String), before = expectedGaps.gaps.map(String);
+    const target = droneTexts.filter(f => f.content.includes(change.from));
+    assert.equal(target.length === 1 && target[0].content.split(change.from).length, 2, "the changed text occurs once");
+    const found = gapsOf(droneEnvironment(droneTexts.map(f => f === target[0] ? { ...f, content: f.content.replace(change.from, () => change.to) } : f))).map(String), before = expectedGaps.gaps.map(String);
     assert.deepEqual(before.filter(g => !found.includes(g)), change.closed.map(String), "closed gaps");
     assert.deepEqual(found.filter(g => !before.includes(g)), change.opened.map(String), "new gaps");
 });
@@ -674,19 +677,23 @@ check("capabilities: the view shows capabilities and competencies separately, ea
     const rules = part => [...new Set([...part.matchAll(/data-rule="([A-Z]+)-\d+"/g)].map(m => m[1]))];
     assert.deepEqual([rules(capabilities), rules(competencies)], [["CAP"], ["COMP"]]);
     assert.ok(capabilities.includes("flightRiskCapability") && !competencies.includes("data-reveal"));
+    const result = analyzeCapabilities(drone), cap = n => result.capabilities.find(c => c.name === n);
+    assert.deepEqual([cap("requirementsCapability").maturity, cap("architectureCapability").maturity, cap("flightRiskCapability").maturity], ["middle", "low", "zero"]);
+    assert.ok(/traced to at least one requirement/.test(cap("requirementsCapability").indicator) && /performed: requirements exist/.test(cap("requirementsCapability").levelDescription));
+    assert.ok(competencies.includes("Indicators and meaning of the levels") && capabilities.includes("Indicators and meaning of the levels") && capabilities.includes("Maturity"));
 });
 check("capabilities: a team environment inherits the capabilities, roles and levels of the company environment", () => {
     const m = load([{ name: "Team.sysml", content: `package T {
         private import MBSEMethodology::*;
         occurrence def Company :> MBSEEnvironment {
-            occurrence designing : SECapability::Capabilities::ArchitectureDecisionCapability :> capabilities;
-            part designer : ISO15288::Roles::SystemAnalyst :> roles { ref occurrence :>> alternativeEvaluationCompetency { attribute :>> requiredLevel = CompetencyLevel::independent; } }
-            part company : OrgUnit :> orgUnits { ref occurrence :>> capabilities = designing; }
+            item designing : SECapability::Capabilities::ArchitectureDecisionCapability :> capabilities;
+            part designer : ISO15288::Roles::SystemAnalyst :> roles { item :>> alternativeEvaluationCompetency { attribute :>> requiredLevel = CompetencyLevel::independent; } }
+            part company : OrgUnit :> orgUnits { item :>> capabilities = designing; }
             part companyMethodology :>> methodology { action design : ISO15288::Processes::DecisionManagement :> processes; }
         }
         occurrence def Team :> Company {
             analysis people : SECompetency::CompetencyAssessment :> analyses {
-                occurrence r :> ratings { ref occurrence :>> competency = designer.alternativeEvaluationCompetency; attribute :>> currentLevel = CompetencyLevel::basic; }
+                occurrence r :> ratings { item :>> competency = designer.alternativeEvaluationCompetency; attribute :>> currentLevel = CompetencyLevel::basic; }
             }
         }
     }` }]);

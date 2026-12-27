@@ -45,9 +45,9 @@ library package MBSEMethodology {
             doc /* The methodology applied in the environment. Its tools and roles are those of the environment. */
             part :>> tools :> MBSEEnvironment::tools;
             part :>> roles :> MBSEEnvironment::roles;
-            ref occurrence :>> capabilities :> MBSEEnvironment::capabilities;
+            item :>> capabilities :> MBSEEnvironment::capabilities;
         }
-        occurrence capabilities[*] : Capability {
+        item capabilities[*] : Capability {
             doc /* The capabilities that the organization needs in the environment. A needed capability that no
                  * organization unit has (OrgUnit::capabilities) is a capability gap. The objectives of the methodology are
                  * among them.
@@ -126,7 +126,7 @@ library package MBSEMethodology {
                  * OrgPositions of the unit and the OrgAssignments of persons to them).
                  */
         }
-        ref occurrence capabilities[*] : Capability {
+        item capabilities[*] : Capability {
             doc /* The capabilities the unit has. The competencies of its people are not capabilities of the unit; its
                  * roles require them (Role::requiredCompetencies).
                  */
@@ -165,7 +165,20 @@ library package MBSEMethodology {
     //   relationship   requires competencies                        contributes to capabilities
     // A capability can be missing although the people are competent, e.g., without a process or a tool.
 
-    occurrence def Capability {
+    enum def Maturity {
+        doc /* How mature a capability or a competency is:
+             * - zero: not present
+             * - low: present in parts or only by individuals
+             * - middle: present in most cases and mostly reliable
+             * - high: present in all cases, reliable and continuously improved
+             */
+        zero;
+        low;
+        middle;
+        high;
+    }
+
+    item def Capability {
         doc /* The ability of an organization or a team to achieve a desired effect under specified conditions,
              * independent of how it is achieved. It results from the integration of people with their competencies,
              * processes and methods, and tools; none of them alone is a capability. Methodology behaviors contribute to
@@ -177,13 +190,22 @@ library package MBSEMethodology {
         attribute desiredEffect : ScalarValues::String[0..1] {
             doc /* The outcome that the capability achieves, not the way to achieve it. */
         }
-        ref occurrence subcapabilities[*] : Capability {
+        attribute levelDescription : ScalarValues::String[0..1] {
+            doc /* What the levels mean for this capability, e.g., what distinguishes "assisted" from "independent". */
+        }
+        attribute indicator : ScalarValues::String[0..1] {
+            doc /* How to observe or measure that the capability is present, e.g., a product, a result or an observable behavior. */
+        }
+        attribute maturity : Maturity[0..1] {
+            doc /* How mature the capability is in the organization: zero, low, middle or high. */
+        }
+        item subcapabilities[*] : Capability {
             doc /* The capabilities of which the capability consists. */
         }
-        ref occurrence requiredCapabilities[*] : Capability {
+        item requiredCapabilities[*] : Capability {
             doc /* The capabilities this capability depends on. */
         }
-        ref occurrence requiredCompetencies[*] : Competency {
+        item requiredCompetencies[*] : Competency {
             doc /* The competencies that people must bring in so that the organization can have the capability. */
         }
     }
@@ -200,11 +222,20 @@ library package MBSEMethodology {
         independent = 3;
         guiding = 4;
     }
-    occurrence def Competency {
+    item def Competency {
         doc /* The knowledge, skills and behavior that a role requires of the people who take it on, e.g., requirements
              * definition or system architecting. A competency is a property of a person, not of an organization: that is a
              * Capability. The library package SECompetency contains the competencies that the SYSMOD roles need.
              */
+        attribute levelDescription : ScalarValues::String[0..1] {
+            doc /* What the levels mean for this competency, e.g., what distinguishes "assisted" from "independent". */
+        }
+        attribute indicator : ScalarValues::String[0..1] {
+            doc /* How to observe or measure that the competency is present, e.g., a product, a result or an observable behavior. */
+        }
+        attribute maturity : Maturity[0..1] {
+            doc /* How mature the competency is in the organization: zero, low, middle or high. */
+        }
         attribute requiredLevel : CompetencyLevel[0..1] {
             doc /* The level at which the role requires the competency. The level of the people is the result of an
                  * assessment (SECompetency::CompetencyAssessment).
@@ -216,7 +247,7 @@ library package MBSEMethodology {
              * Source: J. Estefan, T. Weilkiens: MBSE Methodologies. Handbook of Model-Based Systems Engineering. Springer.
              */
 
-        ref occurrence enabledCapabilities[*] : Capability {
+        item enabledCapabilities[*] : Capability {
             doc /* The capabilities the tool enables. The tool alone does not provide them: it needs people who master it
                  * and methods in which it is applied.
                  */
@@ -234,7 +265,7 @@ library package MBSEMethodology {
         doc /* A set of responsibilities and competencies that a person or a group takes on in the methodology,
              * e.g., system architect or requirements engineer. A role performs methodology behaviors and owns products.
              */
-        ref occurrence requiredCompetencies[*] : Competency {
+        item requiredCompetencies[*] : Competency {
             doc /* The competencies the role requires of the people who take it on. A role has no capabilities. */
         }
         ref item responsibleForProducts[*] : Product {
@@ -264,7 +295,7 @@ library package MBSEMethodology {
         action processes[*] : Process {
             doc /* The processes of the methodology. */
         }
-        ref occurrence capabilities[*] : Capability {
+        item capabilities[*] : Capability {
             doc /* The capabilities to which the methodology shall contribute: its objectives. */
         }
 
@@ -320,16 +351,16 @@ library package MBSEMethodology {
         ref item outputs : Product[1..*] {
             doc /* The products the behavior produces. A methodology behavior produces at least one product. */
         }
-        ref occurrence providedCapabilities[*] : Capability {
+        item providedCapabilities[*] : Capability {
             doc /* "provides": performing the behavior contributes to the capability of the organization. */
         }
-        ref occurrence requiredCapabilities[*] : Capability {
+        item requiredCapabilities[*] : Capability {
             doc /* "requires": the behavior can only be performed with the capability. */
         }
-        derived ref occurrence allProvidedCapabilities[*] : Capability = SequenceFunctions::union(providedCapabilities, subbehavior.allProvidedCapabilities) {
+        derived item allProvidedCapabilities[*] : Capability = SequenceFunctions::union(providedCapabilities, subbehavior.allProvidedCapabilities) {
             doc /* The capabilities provided by the behavior and by its subbehaviors. */
         }
-        derived ref occurrence allRequiredCapabilities[*] : Capability = SequenceFunctions::union(requiredCapabilities, subbehavior.allRequiredCapabilities) {
+        derived item allRequiredCapabilities[*] : Capability = SequenceFunctions::union(requiredCapabilities, subbehavior.allRequiredCapabilities) {
             doc /* The capabilities required by the behavior and by its subbehaviors. */
         }
         ref part primaryPerformer : Role {

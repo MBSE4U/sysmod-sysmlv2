@@ -43,7 +43,15 @@ export function readCapabilityData(model, environmentId, get, generals) {
     const describe = symbol => ({ maturity: levelOf(symbol, "maturity"), indicator: textOf(symbol, "indicator"), levelDescription: textOf(symbol, "levelDescription") });
     const priorityOf = symbol => { const n = Number(valueText(symbol, "priority")); return n > 0 ? n : null; };
 
-    const units = model.orgUnitsOf(environmentId).map(u => ({ name: u.name, capabilities: get(u.id) ? namesIn(get(u.id), "capabilities") : [] }));
+    // a unit binds capabilities of the environment or declares its own; the latter are capabilities of the environment, too
+    const subsets = (symbol, base, depth = 0) => depth < 8 && (symbol.generalIds || []).some(id => id === base || (get(id) && subsets(get(id), base, depth + 1)));
+    const owned = [];
+    const units = model.orgUnitsOf(environmentId).map(u => {
+        const unit = get(u.id);
+        const own = members(unit).filter(c => c.name !== "capabilities" && subsets(c, `${M}OrgUnit::capabilities`));
+        owned.push(...own);
+        return { name: u.name, capabilities: unit ? [...namesIn(unit, "capabilities"), ...own.map(c => c.name)] : [] };
+    });
     const provided = [], required = [];
     for (const { element } of model.methodologyTree(environmentId)) {
         const behavior = get(element.id);
@@ -58,7 +66,7 @@ export function readCapabilityData(model, environmentId, get, generals) {
     }
     const ratings = definition => members(environment).filter(a => (a.generalIds || []).includes(definition)).flatMap(a => having(a, `${definition}::ratings`));
     return {
-        capabilities: having(environment, `${M}MBSEEnvironment::capabilities`).map(c => ({
+        capabilities: [...new Set([...having(environment, `${M}MBSEEnvironment::capabilities`), ...owned])].map(c => ({
             id: c.id, name: c.name, kind: kindOf(c), units: units.filter(u => u.capabilities.includes(c.name)).map(u => u.name), ...describe(c),
             competencies: having(c, `${M}Capability::requiredCompetencies`).map(kindOf).filter(Boolean),
         })),

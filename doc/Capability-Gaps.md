@@ -13,6 +13,8 @@ A capability and a competency are different things, and the library keeps them a
 | Level | `SECapability::CapabilityLevel`, 0 to 5 (names: ISO/IEC 33020) | `MBSEMethodology::CompetencyLevel`, 1 to 4 |
 | Assessment | `SECapability::CapabilityAssessment` | `SECompetency::CompetencyAssessment` |
 
+An organization unit declares a capability of its own (`item planning : Capability :> capabilities;`) or binds one that the environment declares. Either way it is a capability of the environment: `MBSEEnvironment::capabilities` includes the capabilities of all units, and a unit includes those of its sub-units.
+
 A capability requires competencies (`Capability::requiredCompetencies`), but competent people alone do not give the capability: a process or a tool can still be missing. The two levels cannot be compared with each other.
 
 ## The capabilities of the library

@@ -48,9 +48,9 @@ library package MBSEMethodology {
             item :>> capabilities :> MBSEEnvironment::capabilities;
         }
         item capabilities[*] : Capability {
-            doc /* The capabilities that the organization needs in the environment. A needed capability that no
-                 * organization unit has (OrgUnit::capabilities) is a capability gap. The objectives of the methodology are
-                 * among them.
+            doc /* The capabilities that the organization needs in the environment. They include all capabilities that
+                 * the organization units have (OrgUnit::capabilities) and the objectives of the methodology. A needed
+                 * capability that no organization unit has is a capability gap.
                  */
         }
         occurrence rootProduct : Product {
@@ -62,6 +62,7 @@ library package MBSEMethodology {
                  */
         }
         part orgUnits[*] : OrgUnit {
+            item :>> capabilities :> MBSEEnvironment::capabilities;
             doc /* The organization of the environment: its top-level organization units, e.g., the company and the
                  * external partners such as suppliers. The roles of the environment are assigned to them.
                  */
@@ -120,6 +121,7 @@ library package MBSEMethodology {
         }
         part subUnits[*] : OrgUnit {
             doc /* The units of which the unit consists, e.g., the departments of a company (the OSM hierarchy of OrgUnits). */
+            item :>> capabilities :> OrgUnit::capabilities;
         }
         ref part assignedRoles[*] : Role {
             doc /* The roles assigned to the unit: the people of the unit take them on in the methodology (in OSM, the
@@ -127,7 +129,7 @@ library package MBSEMethodology {
                  */
         }
         item capabilities[*] : Capability {
-            doc /* The capabilities the unit has. The competencies of its people are not capabilities of the unit; its
+            doc /* The capabilities the unit has, including those of its sub-units. The competencies of its people are not capabilities of the unit; its
                  * roles require them (Role::requiredCompetencies).
                  */
         }

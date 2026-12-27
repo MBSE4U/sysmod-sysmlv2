@@ -114,6 +114,13 @@
           "fitnessCheck"
         ]
       ]
+    },
+    {
+     "name": "a unit declares a capability of its own: it is a capability of the environment that the unit has",
+     "from": "ref part :>> assignedRoles = projectManager;",
+     "to": "ref part :>> assignedRoles = projectManager; item planningCapability : MBSEMethodology::Capability :> capabilities;",
+     "closed": [],
+     "opened": [["CAP-002", "planningCapability"], ["CAP-003", "planningCapability"]]
     }
   ]
 }

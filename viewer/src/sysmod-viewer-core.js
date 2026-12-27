@@ -1166,8 +1166,16 @@ export function readCapabilities(M, envId) {
   // the maturity, the indicator and the description of the levels, as declared for the capability or competency
   const describe = (el) => ({ maturity: valueNamed(M, el, 'maturity').split('::').pop(), indicator: valueNamed(M, el, 'indicator'), levelDescription: valueNamed(M, el, 'levelDescription') });
 
-  const units = [];
-  const addUnits = (list) => { for (const u of list) { units.push({ name: nameOf(u), capabilities: lastName(valuesNamed(u, 'capabilities')) }); addUnits(entries(u, 'MBSEMethodology::OrgUnit::subUnits')); } };
+  // a unit binds capabilities of the environment or declares its own; the latter are capabilities of the environment, too
+  const units = [], owned = [];
+  const addUnits = (list) => {
+    for (const u of list) {
+      const own = entries(u, 'MBSEMethodology::OrgUnit::capabilities').filter((c) => nameOf(c) !== 'capabilities');
+      owned.push(...own);
+      units.push({ name: nameOf(u), capabilities: [...lastName(valuesNamed(u, 'capabilities')), ...own.map(nameOf)] });
+      addUnits(entries(u, 'MBSEMethodology::OrgUnit::subUnits'));
+    }
+  };
   addUnits(entriesOf(M, env, MBSE.orgUnits));
 
   const provided = [], required = [];
@@ -1191,7 +1199,7 @@ export function readCapabilities(M, envId) {
     return base && analyses ? featuresOf(M, env).filter((a) => specializes(M, a, base)).flatMap((a) => entries(a, `${def}::ratings`)) : [];
   };
   const data = {
-    capabilities: entriesOf(M, env, MBSE.capabilities).map((c) => ({ id: c['@id'], name: nameOf(c), kind: specific(c), units: units.filter((u) => u.capabilities.includes(nameOf(c))).map((u) => u.name), ...describe(c),
+    capabilities: [...new Set([...entriesOf(M, env, MBSE.capabilities), ...owned])].map((c) => ({ id: c['@id'], name: nameOf(c), kind: specific(c), units: units.filter((u) => u.capabilities.includes(nameOf(c))).map((u) => u.name), ...describe(c),
       competencies: entries(c, `${MBSE.capability}::requiredCompetencies`).map(specific).filter(Boolean) })),
     provided, required,
     capabilityRatings: ratings('SECapability::CapabilityAssessment').map((r) => ({ capability: lastName(valuesNamed(r, 'capability'))[0], current: valueNamed(M, r, 'currentLevel'), target: valueNamed(M, r, 'targetLevel'), priority: priorityOf(r) })),

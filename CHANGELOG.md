@@ -2,6 +2,7 @@
 
 ## v5.1.10
 
+- Viewer: readable in dark mode (documentation bar, AI texts and the presentation had a white background).
 - SYSMOD viewer: a table or presentation opened in a new tab has the button *Back to the viewer*, which closes the tab.
 - SYSMOD viewer, presentation of views: the headline of a page is the name of the view; the contents on the title page are links, each page links back to them; a view without an AI view or content says so instead of showing an empty page.
 - Delivery Drone example: AI renderings of the brownfield, functional, logical and product architecture views (`examples/views/*ArchitectureAIView.svg`), so that all AI views of the Delivery Drone project are there without an AI provider. They are not shown for the other projects and MicroStory models.

@@ -2333,7 +2333,7 @@ library package SYSMODMethodology {
             attribute :>> name default "Stakeholder Needs";
             satisfy requirement rvp : RequirementsViewpoint;
             filter @SysML::ConcernUsage or @ExtendedConcernMetadata or @StakeholderMetadata;
-            render Views::asTreeDiagram;
+            render Views::asElementTable;
         }
         view def SystemIdeaView :> SystemContextView {
             doc /* Product "The System Idea": the systemIdeaContext and systemIdeaContextImpl of the Project

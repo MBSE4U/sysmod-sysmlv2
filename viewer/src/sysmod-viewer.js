@@ -181,6 +181,16 @@ const table = (cols, rows, title = '', noun = 'entries') => {
   return [h('div', { class: 'overflow-x-auto' }, tableEl(cols, rows.slice(0, PREVIEW_ROWS))), more];
 };
 
+/** "Back to the viewer" for a page in a new tab: it has no history to go back to, so the button closes the tab, which shows
+    the viewer again where it was left */
+function backButton(w) {
+  const d = w.document;
+  const button = d.importNode(h('button', { type: 'button', class: 'btn btn-ghost sv-back ui', title: 'Closes this tab' },
+    h('span', { 'aria-hidden': 'true' }, '← '), 'Back to the viewer'), true);
+  button.addEventListener('click', () => { w.opener?.focus(); w.close(); });
+  return button;
+}
+
 /** The whole table in a new tab: an empty page of this site with its styles and the copied rows. The model is not sent
     anywhere; if the browser blocks the tab, the table is shown in full here instead. */
 function openTable(title, cols, rows, more) {
@@ -201,6 +211,7 @@ function openTable(title, cols, rows, more) {
   d.body.className = 'sv-tab';
   const main = d.createElement('main');
   main.append(
+    backButton(w),
     d.importNode(h('h1', { class: 'display sv-h' }, title), true),
     d.importNode(h('p', { class: 'ui text-muted' }, `${rows.length} rows${name ? ' from ' + name : ''}, from the SYSMOD viewer on ${location.host}.`), true),
     d.importNode(h('div', { class: 'overflow-x-auto' }, tableEl(cols, rows.map((r) => r.cloneNode(true)))), true));
@@ -1128,7 +1139,7 @@ async function presentViews(cards, v, audience, root) {
       view.doc ? h('p', { class: 'sv-slide-doc' }, view.doc) : null,
       h('div', { class: 'sv-slide-body' }, await contentOf(c))));
   }
-  d.body.replaceChildren(...slides.map((n) => d.importNode(n, true)));
+  d.body.replaceChildren(backButton(w), ...slides.map((n) => d.importNode(n, true)));
   // move between the pages with the keyboard
   const pages = () => [...d.querySelectorAll('.sv-slide')];
   const current = () => { const y = w.scrollY + 10; let k = 0; pages().forEach((p, i) => { if (p.offsetTop <= y) k = i; }); return k; };

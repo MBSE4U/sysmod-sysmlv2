@@ -1,5 +1,9 @@
 # Change Log
 
+## v5.1.10
+
+- SYSMOD viewer: a table or presentation opened in a new tab has the button *Back to the viewer*, which closes the tab.
+
 ## v5.1.9
 
 Highlights: capabilities and competencies as two separate concepts with the new libraries `SECapability` and `SECompetency` and their gaps; the SYSMOD viewer and the SYSMOD checker as web pages and single files; the ISO/IEC/IEEE 15288 library restructured as `ISO15288`; SYSMOD completeness rules in the library; and a SysML v2 modeling tool in the SYSMOD environment.

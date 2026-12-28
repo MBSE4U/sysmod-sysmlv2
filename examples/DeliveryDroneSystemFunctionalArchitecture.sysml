@@ -5,7 +5,7 @@ package <DD_FUNCTIONAL_ARCHITECTURE> DeliveryDroneSystemFunctionalArchitecture {
      *
      * Definition of the Delivery Drone Functional Architecture
      *
-     * based on SYSMOD v5.1.8
+     * based on SYSMOD v5.1.9
      *
      * Licensed under the Apache License, Version 2.0 (the "License");
      * you may not use this file except in compliance with the License.

@@ -7,7 +7,7 @@ each time the library changes. Do not edit it by hand.
 Sources:
   SYSMODMethodology.sysml SYSMOD process steps refining the ISO 15288 processes, viewpoints, views (package
                       SYSMODMethodology), and the ISO 15288 processes with their stakeholders and concerns
-                      (package ISO15288Processes)
+                      (package ISO15288)
   SYSMOD.sysml        the SYSMOD Project with its features (artifacts)
   examples/*.sysml    view usages of the #project occurrence defs, linking the SYSMOD steps to the views
   examples/views/     example SVG renderings; the first 'SYSMODMethodology::ViewDefinitions::<ViewDef>' in a file names its view
@@ -214,6 +214,30 @@ def short(name):
     return name.split("::")[-1] if name else name
 
 
+def generals_of(element):
+    """All general types after ':>' in the header, e.g., [GeneralView, SYSMODView] for 'view def X :> A::GeneralView, SYSMODView'."""
+    words = element.words
+    if ":>" not in words:
+        return []
+    result = []
+    for w in words[words.index(":>") + 1:]:
+        if w == ",":
+            continue
+        if not re.fullmatch(r"[A-Za-z_][\w:]*", w):
+            break
+        result.append(short(w))
+    return result
+
+
+def display_name(element):
+    """The human-readable name of a view definition: the value of its redefinition of SYSMODView::name."""
+    for child in element.children:
+        w = child.words
+        if w[:3] == ["attribute", ":>>", "name"] and len(w) >= 5 and w[3] in ("=", "default") and w[4].startswith('"'):
+            return w[4][1:-1]
+    return ""
+
+
 # ---------------------------------------------------------------------------
 # Model extraction
 # ---------------------------------------------------------------------------
@@ -268,6 +292,8 @@ class View:
     renderings: list
     source: str
     specializations: list = field(default_factory=list)
+    generals: list = field(default_factory=list)  # all general types, e.g., the standard view definition and SYSMODView
+    label: str = ""  # human-readable name (SYSMODView::name)
     examples: list = field(default_factory=list)
     steps: list = field(default_factory=list)  # (SYSMOD step, qualified view usage in a project)
     own_artifacts: list = field(default_factory=list)  # Project features from #viewedArtifact dependencies
@@ -352,7 +378,7 @@ def read_stakeholders(package, processes):
                 warn(f"stakeholder {name}: unresolved ISO 15288 process reference '{ref}'")
         if not refs:
             warn(f"stakeholder {name}: no ISO 15288 process reference in its doc")
-        # keep the order of the ISO15288Processes package
+        # keep the order of the ISO15288::Processes package
         order = list(processes)
         stakeholder.processes.sort(key=order.index)
         for pname in stakeholder.processes:
@@ -444,10 +470,13 @@ def read_views(elements, source, viewpoints):
             filters=filters,
             renderings=renderings,
             source=source_text(source, element),
+            generals=generals_of(element),
+            label=display_name(element),
         )
     for view in views.values():
-        if view.general in views:
-            views[view.general].specializations.append(view.name)
+        for general in view.generals or [view.general]:
+            if general in views:
+                views[general].specializations.append(view.name)
     for view in views.values():
         for vname in all_viewpoints(view, views):
             viewpoints[vname].views.append(view.name)
@@ -836,6 +865,13 @@ def read_artifacts(sysmod_elements):
             a = artifact("this")
             a.step = step
             add_inputs(a, ins)
+            # the assigned Project features, e.g., 'assign project.purpose := ...' creates the artifact 'purpose'
+            for c in definition.children:
+                if c.words[:3] == ["assign", "project", "."] and len(c.words) > 3:
+                    f = artifact(c.words[3])
+                    if not f.step:
+                        f.step = step
+                        add_inputs(f, ins)
 
     # relationships between the Project features
     project = next(element for name, element in project_defs(sysmod_elements) if name == "Project")
@@ -997,7 +1033,7 @@ def render(version, processes, stakeholders, concerns, viewpoints, views, render
     # 1. Processes
     w("## 1. ISO 15288 Processes")
     w("")
-    w("The life cycle processes of ISO/IEC/IEEE 15288 as defined in the package `ISO15288Processes`, "
+    w("The life cycle processes of ISO/IEC/IEEE 15288 as defined in the package `ISO15288::Processes`, "
       "the stakeholders responsible for them, and the SYSMOD process steps that refine them.")
     w("")
     group = None
@@ -1022,7 +1058,7 @@ def render(version, processes, stakeholders, concerns, viewpoints, views, render
     # 2. Stakeholders
     w("## 2. Stakeholders")
     w("")
-    w("Stakeholders of the package `ISO15288Processes::Stakeholders`. Each one specializes `ExtendedStakeholder`.")
+    w("Stakeholders of the concerns: the roles of the package `ISO15288::Roles`. Each one specializes `MBSEMethodology::Role`.")
     w("")
     for s in stakeholders.values():
         w(f'<a id="{anchor("stakeholder", s.name)}"></a>')
@@ -1039,7 +1075,7 @@ def render(version, processes, stakeholders, concerns, viewpoints, views, render
     # 3. Concerns
     w("## 3. Concerns")
     w("")
-    w("Concerns of the package `ISO15288Processes::Concerns`. The subject of every concern is the SYSMOD `Project`.")
+    w("Concerns of the package `ISO15288::Concerns`. The subject of every concern is the SYSMOD `Project`, except `MBSEEnvironmentSetup`, whose subject is the MBSE environment (`MBSEMethodology::MBSEEnvironment`).")
     w("")
     w("| Concern | Stakeholders | Viewpoints |")
     w("|---|---|---|")
@@ -1108,8 +1144,10 @@ def render(version, processes, stakeholders, concerns, viewpoints, views, render
         w("")
         w(v.doc or "_No documentation._")
         w("")
-        general = link("view", v.general) if v.general in views else f"`{v.general}`" if v.general else "—"
-        w(f"- **Specializes:** {general}")
+        if v.label:
+            w(f"- **Name:** {v.label}")
+        generals = [link("view", g) if g in views else f"`{g}`" for g in (v.generals or ([v.general] if v.general else []))]
+        w(f"- **Specializes:** {', '.join(generals) or '—'}")
         if v.specializations:
             w(f"- **Specialized by:** {names('view', v.specializations)}")
         w("")
@@ -1285,10 +1323,10 @@ def generate():
     _, project_elements = parse(SYSMOD_FILE)
     sysmod_elements = views_elements + project_elements  # steps (SYSMODMethodology) and Project features (SYSMOD)
     library = find_package(views_elements, "SYSMODMethodology")
-    iso = find_package(views_elements, "ISO15288Processes")  # second library package of SYSMODMethodology.sysml
+    iso = find_package(views_elements, "ISO15288")  # second library package of SYSMODMethodology.sysml
 
-    processes = read_processes(iso, sysmod_elements)
-    stakeholders = read_stakeholders(find_package(iso.children, "Stakeholders"), processes)
+    processes = read_processes(find_package(iso.children, "Processes"), sysmod_elements)
+    stakeholders = read_stakeholders(find_package(iso.children, "Roles"), processes)
     concerns = read_concerns(find_package(iso.children, "Concerns"), stakeholders)
     viewpoints = read_viewpoints(find_package(library.children, "Viewpoints"), concerns)
     # view and rendering definitions may sit in nested packages, e.g., SYSMODMethodology::ViewDefinitions

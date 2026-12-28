@@ -24,7 +24,7 @@ export class ModelElement {
         this.doc = doc;
         /** Declared in a library document (read-only). */
         this.library = false;
-        /** Its general types outside the languages, transitively, e.g. ISO15288Processes::Stakeholders::SystemArchitect. */
+        /** Its general types outside the languages, transitively, e.g. ISO15288::Roles::SystemArchitect. */
         this.typeIds = [];
         /** The doc of its first general type with a doc, if it has none: { text, fromId, fromName } or null. */
         this.inheritedDoc = null;
@@ -61,6 +61,8 @@ export class MBSEEnvironment extends ModelElement {
         this.analyses = [];
         /** The tool policy rules declared in it. @type {ToolPolicyRule[]} */
         this.rules = [];
+        /** Its capabilities, required competencies and assessments: the data of capabilityGaps (capability-gaps.js), or null. */
+        this.capabilityData = null;
     }
 }
 
@@ -478,7 +480,9 @@ export class DtfaModel {
      * The roles (tools) of an environment that fill a slot: its values; otherwise the slot itself (e.g. "connect editor
      * to write"), or the roles (tools) whose type is the type of the slot, e.g. verificationEngineer : VerificationEngineer
      * for a slot typed VerificationEngineer, and only if there is none, those whose types specialize it (e.g. a
-     * TestEngineer, which specializes VerificationEngineer).
+     * TestEngineer, which specializes VerificationEngineer). If several roles (tools) specialize it, those with the name of
+     * the slot are preferred, e.g. the verificationEngineer of SYSMODEnvironment for the slot verificationEngineer of a SYSMOD
+     * step, not its testEngineer, since SYSMOD binds the roles of a step by their names.
      */
     resolveSlot(slot, candidates) {
         const byValue = [];
@@ -490,7 +494,11 @@ export class DtfaModel {
         const type = slot.typeIds[0];
         if (!type) return [];
         const exact = candidates.filter(c => c.typeIds[0] === type);
-        return (exact.length ? exact : candidates.filter(c => c.typeIds.includes(type))).map(c => c.id);
+        if (exact.length) return exact.map(c => c.id);
+        const specializing = candidates.filter(c => c.typeIds.includes(type));
+        const slotName = slot.slotId.split("::").pop();
+        const named = specializing.filter(c => c.name === slotName);
+        return (named.length ? named : specializing).map(c => c.id);
     }
 
     /** The roles of an environment that own a product (ProductOwnershipConnection) in its methodology. */
@@ -645,7 +653,9 @@ export class DtfaModel {
         const successions = [];
         for (const s of behavior.successions || []) {
             const sourceId = stepFor(s.sourceId), targetId = stepFor(s.targetId);
-            if (sourceId && targetId && !successions.some(x => x.sourceId === sourceId && x.targetId === targetId)) successions.push({ sourceId, targetId });
+            const existing = successions.find(x => x.sourceId === sourceId && x.targetId === targetId);
+            if (existing) existing.local = existing.local || !!s.local;
+            else if (sourceId && targetId) successions.push({ sourceId, targetId, local: !!s.local });
         }
         return { steps, successions };
     }

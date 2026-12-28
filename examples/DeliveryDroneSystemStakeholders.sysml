@@ -5,7 +5,7 @@ package <DD_STAKEHOLDERS> DeliveryDroneSystemStakeholders {
      *
      * Definition of the Stakeholders
      *
-     * based on SYSMOD v5.1.8
+     * based on SYSMOD v5.1.9
      *
      * Licensed under the Apache License, Version 2.0 (the "License");
      * you may not use this file except in compliance with the License.
@@ -68,7 +68,7 @@ package <DD_STAKEHOLDERNEEDS> DeliveryDroneSystemStakeholderNeeds {
      *
      * Definition of the Stakeholder Needs
      *
-     * based on SYSMOD v5.1.8
+     * based on SYSMOD v5.1.9
      *
      * Licensed under the Apache License, Version 2.0 (the "License");
      * you may not use this file except in compliance with the License.

@@ -20,13 +20,14 @@
 import {
     DtfaModel, MBSEEnvironment, FlowAnalysis, Role, Process, Tool, Method, Artifact, Step, Handover, ToolTransition, Measure, ToolPolicyRule, OrgUnit,
 } from "./model.js";
+import { readCapabilityData } from "./CapabilityReader.js";
 
 /** The DTFA and MBSEMethodology definitions whose conformance the engine reports for each symbol. */
 export const LANGUAGE_TYPES = [
     "DTFA::DigitalThreadFlowAnalysis", "DTFA::ToolTransition", "DTFA::Measure", "DTFA::ToolPolicyRule", "DTFA::StepDefinition",
     "MBSEMethodology::MBSEEnvironment", "MBSEMethodology::Role", "MBSEMethodology::Tool", "MBSEMethodology::Process",
     "MBSEMethodology::Method", "MBSEMethodology::Product", "MBSEMethodology::Methodology", "MBSEMethodology::MethodologyBehavior",
-    "MBSEMethodology::OrgUnit",
+    "MBSEMethodology::OrgUnit", "MBSEMethodology::Capability",
 ];
 
 /** The packages of the languages: their features are the metamodel, not elements of the user's methodology. */
@@ -39,7 +40,8 @@ const inLanguage = id => LANGUAGE_PACKAGES.some(p => id === p || id.startsWith(p
  */
 export const ANALYSIS_OPTIONS = {
     languageTypes: LANGUAGE_TYPES,
-    inheritingTypes: ["MBSEMethodology::MBSEEnvironment", "MBSEMethodology::Methodology", "MBSEMethodology::MethodologyBehavior"],
+    inheritingTypes: ["MBSEMethodology::MBSEEnvironment", "MBSEMethodology::Methodology", "MBSEMethodology::MethodologyBehavior",
+        "MBSEMethodology::Role", "MBSEMethodology::Capability"],
     languagePackages: LANGUAGE_PACKAGES,
 };
 
@@ -68,7 +70,7 @@ const KINDS = [
     { type: "DTFA::ToolTransition", Class: ToolTransition, kinds: ["connectionUsage"] },
     { type: RULE, Class: ToolPolicyRule, kinds: ["connectionUsage"] },
     { type: "DTFA::Measure", Class: Measure, kinds: ["occurrenceUsage"] },
-    // Usages in an environment, and definitions, e.g. the processes of ISO15288Processes ("action def X :> Process").
+    // Usages in an environment, and definitions, e.g. the processes of ISO15288 ("action def X :> Process").
     { type: "MBSEMethodology::Role", Class: Role, kinds: ["partUsage", "partDefinition"], environment: true },
     { type: "MBSEMethodology::Tool", Class: Tool, kinds: ["partUsage", "partDefinition"], environment: true },
     { type: "MBSEMethodology::Process", Class: Process, kinds: ["actionUsage", "actionDefinition"] },
@@ -81,14 +83,16 @@ const isRedefinition = symbol => (symbol.specializations || []).some(s => s.kind
 const redefinesModelFeature = symbol => (symbol.specializations || []).some(s => s.kind === "redefines" && s.targetId && !inLanguage(s.targetId));
 
 /** @param {{referenced?: boolean}} options referenced: the element is the value of a reference, so redefinitions count */
-export function elementClassOf(symbol, { referenced = false } = {}) {
+export function elementClassOf(symbol, { referenced = false, inEnvironment = false } = {}) {
     if (!symbol.types || !symbol.types.length) return null;
     const kind = KINDS.find(k => symbol.types.includes(k.type) && k.kinds.includes(symbol.kind));
     if (!kind) return null;
     // A redefinition of a language feature (e.g. "part :>> tools") is no element. A product that redefines a product of a
     // library methodology is one, e.g. "item :>> systemRequirementsDescription { ... }" in an environment whose methodology
     // is a SYSMODMethodologyDef: the environment's product, which can have an authoritative tool and model elements.
-    if (kind.environment && isRedefinition(symbol) && !referenced && !(kind.Class === Artifact && redefinesModelFeature(symbol))) return null;
+    if (kind.environment && isRedefinition(symbol) && !referenced && !(kind.Class === Artifact && redefinesModelFeature(symbol))
+        // A role that an environment redefines, e.g. "part :>> systemArchitect { ... }" to set the levels of its competencies.
+        && !(kind.Class === Role && inEnvironment && redefinesModelFeature(symbol))) return null;
     return kind.Class;
 }
 
@@ -146,7 +150,7 @@ export function buildDtfaModel(symbols, { documentOf = () => "", truncated = fal
         return false;
     };
     const ownedByFramingElement = id => { for (let o = ownerOf(id); o; o = ownerOf(o)) if (symbols[o] && FRAMING_KINDS.test(symbols[o].kind)) return true; return false; };
-    /** The general types of an element that are not part of the languages, e.g. ISO15288Processes::Stakeholders::SystemArchitect. */
+    /** The general types of an element that are not part of the languages, e.g. ISO15288::Roles::SystemArchitect. */
     const typesOf = symbol => (symbol.generalIds || []).filter(g => !inLanguage(g));
     /** The doc of an element, or the doc that it inherits from its first general type with a doc. */
     const inheritedDoc = symbol => {
@@ -164,10 +168,11 @@ export function buildDtfaModel(symbols, { documentOf = () => "", truncated = fal
     //    a library process inherited by the process of an environment.
     for (const symbol of Object.values(symbols)) {
         if (inLanguage(symbol.id)) continue;
-        const Class = elementClassOf(symbol);
+        const owner = get(ownerOf(symbol.id));
+        const Class = elementClassOf(symbol, { inEnvironment: !!owner && elementClassOf(owner) === MBSEEnvironment });
         if (!Class) continue;
         if ((Class === Role || Class === Tool || Class === Artifact) && ownedByBehavior(symbol.id)) continue;
-        // Stakeholders of concerns and requirements (e.g. "stakeholder acquirer : Acquirer" in ISO15288Processes::Concerns)
+        // Stakeholders of concerns and requirements (e.g. "stakeholder acquirer : Acquirer" in ISO15288::Concerns)
         // and subjects of viewpoints are not roles, tools or products of a methodology.
         if ((Class === Role || Class === Tool || Class === Artifact) && ownedByFramingElement(symbol.id)) continue;
         const document = documentOf(symbol.id);
@@ -255,11 +260,25 @@ export function buildDtfaModel(symbols, { documentOf = () => "", truncated = fal
             // A feature chain, e.g. "droneCompany.projectOffice": its first feature, then the nested features.
             const [name, ...chain] = reference.split(/\.(?=(?:[^']*'[^']*')*[^']*$)/);
             const rest = chain.length ? "::" + chain.join("::") : "";
-            if (name.includes("::")) { if (get(name + rest)) resolved.push(name + rest); continue; }
+            if (name.includes("::")) {
+                if (get(name + rest)) { resolved.push(name + rest); continue; }
+                // An inherited member, e.g. Pkg::'Env'::projectManager for the projectManager of SYSMODEnvironment.
+                const owner = name.slice(0, name.lastIndexOf("::")), member = lastSegment(name);
+                const inherited = ((get(owner) || {}).inheritedIds || []).find(id => lastSegment(id) === member);
+                if (inherited && get(inherited + rest)) resolved.push(inherited + rest);
+                continue;
+            }
             for (let scope = ownerOf(symbol.id); scope; scope = ownerOf(scope)) {
                 const candidate = `${scope}::${name}`;
                 if (candidate !== symbol.id && get(candidate) && !candidate.startsWith(symbol.id + "::")) {
                     if (get(candidate + rest)) resolved.push(candidate + rest);
+                    break;
+                }
+                // An inherited member of the scope, e.g. the role systemArchitect of SYSMODEnvironment in an environment
+                // that specializes it.
+                const inherited = ((get(scope) || {}).inheritedIds || []).find(id => lastSegment(id) === name);
+                if (inherited) {
+                    if (get(inherited + rest)) resolved.push(inherited + rest);
                     break;
                 }
             }
@@ -309,7 +328,7 @@ export function buildDtfaModel(symbols, { documentOf = () => "", truncated = fal
         tool.ownedProductIds = refs(tool.id, "ownedProducts").map(id => (elementFor(id, Artifact) || { id }).id);
     }
     // ... or the ToolProductConnections, whose product end crosses Tool::ownedProducts,
-    // e.g. "connection :> toolProductConnections connect requirementsTool to sysmodMethodology.systemRequirementsDescription;".
+    // e.g. "connection :> toolProductConnections connect requirementsTool to sysmod.systemRequirementsDescription;".
     for (const symbol of Object.values(symbols)) {
         if (symbol.kind !== "connectionUsage" || !(symbol.generalIds || []).includes(TOOL_PRODUCT)) continue;
         const tool = elementFor(endOf(symbol.id, 0), Tool);
@@ -437,9 +456,10 @@ export function buildDtfaModel(symbols, { documentOf = () => "", truncated = fal
     for (const element of model.elements.values()) {
         if (!(element instanceof Method || element instanceof Process)) continue;
         const symbol = get(element.id);
+        const own = new Set(symbol.childIds || []);
         element.successions = [...(symbol.childIds || []), ...(symbol.inheritedIds || [])].map(get)
             .filter(s => s && s.kind === "successionAsUsage")
-            .map(s => ({ sourceId: succEnd(endOf(s.id, 0)), targetId: succEnd(endOf(s.id, 1)) }))
+            .map(s => ({ sourceId: succEnd(endOf(s.id, 0)), targetId: succEnd(endOf(s.id, 1)), local: own.has(s.id) }))
             .filter(s => s.sourceId && s.targetId);
     }
 
@@ -454,6 +474,15 @@ export function buildDtfaModel(symbols, { documentOf = () => "", truncated = fal
         const firstWith = feature => ids.find(id => valueOf(id, feature) && refs(id, feature).length) || element.id;
         element.inputIds = artifactIds(refs(firstWith("inputs"), "inputs"));
         element.outputIds = artifactIds(refs(firstWith("outputs"), "outputs"));
+        // A redefinition of the parameter itself (":>> outputs = architectureModel;") is shown with the names of the
+        // products it is bound to, not as "outputs": one entry per bound product.
+        for (const [list, name, bound] of [["inputFeatures", "inputs", element.inputIds], ["outputFeatures", "outputs", element.outputIds]]) {
+            const plain = (element[list] || []).find(f => f.name === name);
+            if (!plain) continue;
+            const entries = bound.map(id => model.get(id)).filter(Boolean)
+                .map(product => ({ ...plain, name: product.name, typeIds: [product.id], bound: true }));
+            element[list] = (element[list] || []).flatMap(f => (f === plain ? entries : [f]));
+        }
         // The step definition: a metadata usage of DTFA::StepDefinition owned by the method or by a method it redefines.
         const definition = ids.map(id => (get(id) && get(id).childIds || []).map(get).find(c => c && c.kind === "metadataUsage"
             && ((c.types || []).includes("DTFA::StepDefinition") || (c.specializations || []).some(sp => sp.targetId === "DTFA::StepDefinition")))).find(Boolean);
@@ -505,6 +534,9 @@ export function buildDtfaModel(symbols, { documentOf = () => "", truncated = fal
 
     // 5. Derived: the process steps and hand-overs of each analysis.
     for (const analysis of model.analyses) deriveFlow(model, analysis);
+
+    // 6. Capabilities of the organization and competencies of its people, with their assessments (see analyzeCapabilities).
+    for (const environment of model.environments) environment.capabilityData = readCapabilityData(model, environment.id, get, generals);
     return model;
 }
 

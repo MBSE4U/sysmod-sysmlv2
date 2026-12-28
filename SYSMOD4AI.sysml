@@ -3,7 +3,7 @@ package SYSMOD4AI {
     /*
      * SYSMOD4AI: AI-assisted extension for SYSMOD v5
      *
-     * Version v5.1.8
+     * Version v5.1.9
      *
      * Adds machine-readable AI instructions on top of the core SYSMOD library, so an AI assistant can
      * create, validate, and explain SYSMOD artifacts directly from this model — with no dependency on
@@ -176,7 +176,7 @@ package SYSMOD4AI {
                 9. A productContext part usage is present and specializes specificationContext; a productContextImpl part usage is present and specializes productContext and specificationContextImpl. A present functionalContextImpl part usage specializes functionalContext only; a present logicalContextImpl part usage specializes logicalContext and specificationContextImpl.
                 10. The cross-artifact traceability chain is intact: problemStatement <- stakeholderNeeds <- systemRequirementSpecification, the system idea satisfies the problemStatement, the product architecture (productSystemImpl) satisfies the systemRequirementSpecification, and the elements of the functional and logical architectures, if present, refine the system requirements with #refinement dependencies (no satisfy at these levels).
                 11. If both functionalContext and logicalContext are present, the functional2logical allocation is defined; if logicalContext is present, the logical2product allocation is defined. The same holds for the white box contexts and the functionalImpl2logicalImpl and logicalImpl2productImpl allocations.
-                12. Verification cases are specified before the solution architecture: the verification case definitions of the specification have the black-box specification system as subject; a present verificationContext specializes specificationContext and its system of interest is the system under verification, e.g., the product system, a prototype, or a simulation model, which specializes the specification system, and its verification case usages subset verificationCases and are typed by the verification case definitions of the specification.
+                12. Verification cases are specified before the solution architecture: the verification case definitions of the specification have the black-box specification system as subject; a present verificationContext specializes specificationContext and its system of interest is the system under verification, e.g., a simulation model, a prototype, or finally the product system, which specializes the specification system, and its verification case usages subset verificationCases and are typed by the verification case definitions of the specification.
                 13. If tradeStudies are present, each is typed by SYSMODTradeStudy and compares the variants of a project context that is a variation usage, and the variation is bound to the selected variant and carries Rationale metadata referring to the trade study.
                 14. If subProjects are present, each develops a building block of the productContextImpl that is typed by the system of interest of a handover context, the project's requirementFlowDowns derive the handoverRequirements of each sub-project from the project's requirements, and after integration the productContextImpl binds each building block to the white box product system of its sub-project or documents that it stays a black box.
                 Report each finding with the element name, the violated SYSMOD rule, and a concrete suggestion for correction.";
@@ -215,11 +215,11 @@ package SYSMOD4AI {
              */
             name = "sysmod-default-process";
             create_prompt =
-                "1. Read the SYSMODDefaultProcess action definition in SYSMODMethodology and its steps in succession order: setupProject, modelBrownfieldSystem, describeProblemStatement, identifyStakeholders, identifyStakeholderNeeds, describeSystemIdea, defineSystemObjectives, specifySystem, modelSolutionArchitecture (nested steps modelFunctionalArchitecture, modelLogicalArchitecture, modelProductArchitecture), modelSubProject, integrateSubProjects, specifyVerificationContext, performVerification. The step specifyTradeStudy has no succession: offer it whenever a step faces an architecture decision with alternatives.
+                "1. Read the SYSMODDefaultProcess action definition in SYSMODMethodology and its steps in succession order: setupProject (nested step setupMBSEInfrastructure), modelBrownfieldSystem, describeProblemStatement, identifyStakeholders, identifyStakeholderNeeds, describeSystemIdea, defineSystemObjectives, specifySystem, modelSolutionArchitecture (nested steps modelFunctionalArchitecture, modelLogicalArchitecture, modelProductArchitecture), modelSubProject, integrateSubProjects, specifyVerificationContext, performVerification. The step specifyTradeStudy has no succession: offer it whenever a step faces an architecture decision with alternatives.
                 2. Find the project. If no project exists, start with setupProject.
                 3. Determine the current position in the process: for each step, check whether its outputs (the project features it flows into) already exist in the project and are valid. The first step whose outputs are missing or invalid is the next step.
                 4. Execute the next step by delegating to the AI metadata of the project features it produces, using their create_questions, create_prompt, and validation_prompt:
-                   - setupProject: projectAI and projectOwnerAI; set the project's purpose and the projectOwner's name from the process inputs projectPurpose and projectOwnerName.
+                   - setupProject: projectAI and projectOwnerAI; set the project's purpose and the projectOwner's name from the process inputs projectPurpose and projectOwnerName. Nested step setupMBSEInfrastructure: set up the MBSE environment of the project (an MBSEMethodology::MBSEEnvironment, e.g., a specialization of SYSMODMethodology::SYSMODEnvironment, whose rootProduct is the project) with its tools, repositories, and initial configurations; it is part of the environment, not of the project.
                    - modelBrownfieldSystem: brownfieldContextAI, using the process input brownfieldArchitectureDescription (a description of the existing system).
                    - describeProblemStatement: problemStatementAI, using the process input problemStatementDescription and the projectOwner.
                    - identifyStakeholders: projectStakeholdersAI; optionally stakeholderPriorityMapAI.
@@ -234,12 +234,12 @@ package SYSMOD4AI {
                    - modelSubProject (optional): subProjectsAI in the parent project, then handoverAI in each sub-project. Each sub-project then performs its own SYSMOD process.
                    - integrateSubProjects (optional): the integration part of subProjectsAI, once the product architectures of the sub-projects are available.
                    - specifyTradeStudy (optional, at any architecture decision with alternatives): tradeStudiesAI.
-                   - specifyVerificationContext: verificationContextAI; type the project's verificationContext by a system context definition with the system under verification as system of interest (e.g., the white box product system, a prototype, or a simulation model; the verificationContext specializes specificationContext, so the system under verification specializes the specification system, and the context may specialize an architecture context such as productContextImpl), add the test systems needed for the verification as actors (e.g., a test bench or a wind tunnel), and bind the subjects of the verification cases of the verificationContext to the system under verification. Do not create the verification cases anew; if a requirement has no verification case yet, go back to verificationCasesAI.
+                   - specifyVerificationContext: verificationContextAI; type the project's verificationContext by a system context definition with the system under verification as system of interest (e.g., a simulation model, a prototype, or finally the white box product system; the verificationContext specializes specificationContext, so the system under verification specializes the specification system, and the context may specialize an architecture context such as productContextImpl), add the test systems needed for the verification as actors (e.g., a test bench or a wind tunnel), and bind the subjects of the verification cases of the verificationContext to the system under verification. Do not create the verification cases anew; if a requirement has no verification case yet, go back to verificationCasesAI.
                    - performVerification: verificationContextAI; execute the verification cases of the verificationContext on the system under verification and add a verification report (item usage typed by VerificationReport, subsetting verificationReports of the verificationContext) per verification run with the verdict of each verification case, the verified requirements, and the evidence; its content is aligned with ISO/IEC/IEEE 15289. Do not change the verification cases; if one cannot be performed, report it and go back to specifyVerificationContext.
                 5. Respect the inputs of each step as defined by the bindings and flows of SYSMODDefaultProcess and of the steps with nested steps: a step must only start when the project features it reads exist (e.g. identifyStakeholderNeeds needs the problemStatement and the projectStakeholders).
                 6. Steps after setupProject are optional ([0..1] successions). Skip a step only when it does not apply (e.g. modelBrownfieldSystem for a pure greenfield project, the nested steps modelFunctionalArchitecture, modelLogicalArchitecture, and modelProductArchitecture of modelSolutionArchitecture, modelSubProject and integrateSubProjects for a project without sub-projects, or specifyTradeStudy when a decision has no alternatives), and tell the user which step was skipped and why.
                 7. After each step, show the user the result and the step's validation findings, and ask whether to continue with the next step, revise the current one, or stop.
-                8. If the user asks how a step relates to ISO/IEC/IEEE 15288, answer from the #refinement dependencies in SYSMODMethodology (e.g. SpecifySystem refines ISO15288Processes::SystemRequirementsDefinition).
+                8. If the user asks how a step relates to ISO/IEC/IEEE 15288, answer from the #refinement dependencies in SYSMODMethodology (e.g. SpecifySystem refines ISO15288::Processes::SystemRequirementsDefinition).
                 9. Do not redefine the project's defaultProcess action usage unless the user explicitly asks to tailor the process; if so, redefine defaultProcess in the project with a specialization of SYSMODDefaultProcess and document every deviation in a doc comment.
                 10. Record the progress of the steps with @StepStatus (status and percentage) in the MBSE environment of the project, not in the project: in the methodology of the environment whose rootProduct is the project, the redefinition of defaultProcess (if the methodology is typed by SYSMODMethodologyDef) or else a usage of SYSMODDefaultProcess (subsetting processes) redefines the steps and the nested steps and sets their @StepStatus, e.g., 'action :>> setupProject { @StepStatus { status = StepStatusKind::done; percentage = 1.0 as Percentage; } }'. Setting the status is no tailoring of the defaultProcess. If the project has no MBSE environment yet, create one that specializes SYSMODEnvironment with the project as rootProduct.";
             create_questions = (
@@ -251,9 +251,9 @@ package SYSMOD4AI {
             validation_prompt =
                 "Validate the project's progress against the SYSMOD default process and report findings grouped as errors, warnings, and suggestions.
                 Check:
-                1. For each step of SYSMODDefaultProcess and each nested step with StepStatus (modelSpecificationContext, identifyUseCases, specifySystemRequirements, specifyVerificationCases, modelFunctionalArchitecture, modelLogicalArchitecture, modelProductArchitecture), report its status: done (outputs exist and pass the validation_prompt of the corresponding AI metadata), in progress (outputs exist but have validation errors), skipped, or open.
+                1. For each step of SYSMODDefaultProcess and each nested step with StepStatus (setupMBSEInfrastructure, modelSpecificationContext, identifyUseCases, specifySystemRequirements, specifyVerificationCases, modelFunctionalArchitecture, modelLogicalArchitecture, modelProductArchitecture), report its status: done (outputs exist and pass the validation_prompt of the corresponding AI metadata), in progress (outputs exist but have validation errors), skipped, or open.
                 2. No step is done while one of its inputs is missing or invalid (e.g. stakeholderNeeds without a problemStatement, systemRequirementSpecification without stakeholderNeeds, productContextImpl without a specificationContextImpl).
-                3. setupProject: the project has a purpose and the projectOwner has a name.
+                3. setupProject: the project has a purpose and the projectOwner has a name; setupMBSEInfrastructure: an MBSE environment with the project as rootProduct exists and names its tools.
                 4. Only optional steps are skipped (modelBrownfieldSystem for greenfield projects, the nested steps modelFunctionalArchitecture, modelLogicalArchitecture, and modelProductArchitecture, modelSubProject, integrateSubProjects, specifyTradeStudy); mandatory artifacts (problemStatement, projectStakeholders, stakeholderNeeds, systemIdeaContext, systemObjectives, specificationContext, systemRequirementSpecification) are not skipped.
                 5. specifySystem: every requirement of the systemRequirementSpecification is verified by at least one verification case definition with the black-box specification system as subject, and each of them has a verification case usage in the verificationContext subsetting verificationCases; specifyVerificationContext: the verificationContext has the system under verification as system of interest, contains the test systems, and the subjects of its verification cases are bound to the system under verification. Flag verification case definitions created in specifyVerificationContext that do not exist in the specification. performVerification: each verification report subsets verificationReports of the verificationContext and states the verdicts of the verification cases it covers.
                 6. modelSubProject and integrateSubProjects: every sub-project has a handover package and receives requirementFlowDowns from the project; specifyVerificationContext uses the integrated product system or documents which building blocks are still black boxes.
@@ -723,7 +723,7 @@ package SYSMOD4AI {
             /* Specifies the verification cases of the system requirements against the black box
              * specification system while the system is specified — before any solution
              * architecture exists — so that verification engineers and systems engineers
-             * discuss the verification in SysML rather than in a separate test language
+             * specify the verification in SysML rather than in a separate test language
              * (nested step specifyVerificationCases of specifySystem). The verification case
              * usages are owned by the verification context of the project.
              *
@@ -747,7 +747,7 @@ package SYSMOD4AI {
                 3. Declare the verified requirements as requirement usages typed by the requirement definitions, and state the objective with 'objective { verify <requirement>; }'. Leave the subjects of the verified requirements unbound when they refer to internal elements of the system that the black box does not contain; the verification context binds them.
                 4. Return the verdict, e.g., 'return verdict = VerificationCases::PassIf(<requirement>.result);', and outline the test procedure as actions at the system boundary where helpful.
                 5. In the project's verificationContext, create one verification case usage per verification case definition, typed by it and subsetting verificationCases. Redefine the verificationContext in the project if it is not yet present; the test systems and the binding to the system under verification follow in specifyVerificationContext (verificationContextAI).
-                6. Name the VerificationEngineer (ISO15288Processes::Stakeholders) as stakeholder who specifies the verification cases together with the RequirementsEngineer (concern VerificationCoverage); add a project stakeholder playing this role if the user names one.
+                6. Name the VerificationEngineer (ISO15288::Roles) as stakeholder who specifies the verification cases together with the RequirementsEngineer (concern VerificationCoverage); add a project stakeholder playing this role if the user names one.
                 7. Create the SysML v2 textual notation for the verification case definitions and usages.";
             create_questions = (
                 "Which requirements should be verified first, and by which method (test, analysis, inspection, demonstration)?",
@@ -908,8 +908,8 @@ package SYSMOD4AI {
 
         metadata verificationContextAI : AI about verificationContext {
             doc
-            /* Specifies the verification context — the system under verification, e.g., the product
-             * system, a prototype, or a simulation model, plus the test systems — and binds the
+            /* Specifies the verification context — the system under verification, e.g., a simulation
+             * model, a prototype, or finally the product system, plus the test systems — and binds the
              * verification cases it holds, which were specified with the system requirements, to
              * the system under verification (step specifyVerificationContext).
              *
@@ -928,7 +928,7 @@ package SYSMOD4AI {
              */
             name = "sysmod-verification-context";
             create_prompt =
-                "1. Type the project's verificationContext, which already holds the verification cases specified in specifySystem, by a system context definition whose system of interest is the system under verification. The verificationContext specializes the specificationContext of the project, so the system under verification specializes the black-box specification system, the subject of the verification case definitions. The context can, e.g., specialize the productContextImpl definition and subset the productContextImpl of the project, or have a prototype or a simulation model that specializes the specification system as system of interest.
+                "1. Type the project's verificationContext, which already holds the verification cases specified in specifySystem, by a system context definition whose system of interest is the system under verification. The verificationContext specializes the specificationContext of the project, so the system under verification specializes the black-box specification system, the subject of the verification case definitions. Early in the life cycle the context can, e.g., have a simulation model or a prototype that specializes the specification system as system of interest; finally it can specialize the productContextImpl definition and subset the productContextImpl of the project.
                 2. Add the test systems needed for the verification as actors, e.g., '#externalSystem part windTunnel :> actors'.
                 3. Do not create new verification case definitions or usages; if a requirement has no verification case yet, use verificationCasesAI first.
                 4. Type the subject of each verification case usage by the definition of the system under verification: 'subject :>> <subject of the definition> : <system under verification definition>;'.
@@ -937,7 +937,7 @@ package SYSMOD4AI {
                 7. Create the SysML v2 textual notation for the verificationContext.";
             create_questions = (
                 "Which test systems (test benches, simulators, test sites) are needed?",
-                "What is the system under verification (product system, prototype, simulation model), and which of its elements does each verification case test?"
+                "What is the system under verification (simulation model, prototype, product system), and which of its elements does each verification case test?"
             );
             validation_prompt =
                 "Validate the verificationContext against the SYSMOD verification concept and report findings grouped as errors, warnings, and suggestions.

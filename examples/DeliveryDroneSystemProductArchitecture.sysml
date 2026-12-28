@@ -5,7 +5,7 @@ package <DD_PRODUCT> DeliveryDroneSystemProductArchitecture {
      *
      * Definition of the Delivery Drone Product Architecture,
      *
-     * based on SYSMOD v5.1.8
+     * based on SYSMOD v5.1.9
      *
      * Licensed under the Apache License, Version 2.0 (the "License");
      * you may not use this file except in compliance with the License.
@@ -50,7 +50,7 @@ package <DD_PRODUCT> DeliveryDroneSystemProductArchitecture {
         doc
         /* The white box context of the product architecture: adds the
          * concrete, physical building blocks of the product system. */
-        #system part :>> deliveryDroneSystemImpl : DeliveryDroneProductSystemImpl;
+        #system part :>> DD_SPECIFICATION::DeliveryDroneSystemContextImpl::deliveryDroneSystemImpl, DeliveryDroneProductContext::deliveryDroneSystem : DeliveryDroneProductSystemImpl;
     }
     part def DeliveryDroneProductSystem :> DD_SPECIFICATION::DeliveryDroneSystem {
         doc
@@ -102,7 +102,7 @@ package <DD_PRODUCT> DeliveryDroneSystemProductArchitecture {
         doc
         /* Alternative product architecture (not selected): a separate fleet of dedicated charger drones
          * recharges the delivery drones in flight. */
-        #system part :>> deliveryDroneSystemImpl : DedicatedChargerProductSystemImpl;
+        #system part :>> DD_SPECIFICATION::DeliveryDroneSystemContextImpl::deliveryDroneSystemImpl, DeliveryDroneProductContext::deliveryDroneSystem : DedicatedChargerProductSystemImpl;
     }
     part def DedicatedChargerProductSystemImpl :> DeliveryDroneProductSystem, DD_SPECIFICATION::DeliveryDroneSystemImpl {
         doc

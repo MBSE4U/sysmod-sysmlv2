@@ -75,6 +75,7 @@ package MicroStory_SupplierHandover {
             }
         }
 
-        view specificationTreeView : SYSMODMethodology::ViewDefinitions::SpecificationTreeView { expose this; }
+        // The specification tree view (SpecificationTreeView) comes from the SYSMOD layer:
+        // the product RequirementFlowDown of SYSMODMethodology declares it.
     }
 }

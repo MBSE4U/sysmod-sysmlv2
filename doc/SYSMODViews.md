@@ -6,7 +6,7 @@
 
 # SYSMOD Views
 
-> This document is generated from the views of the SYSMODMethodology library (v5.1.8). It is read-only; changes are made in [SYSMODMethodology.sysml](SYSMODMethodology.sysml) and the document is regenerated with `python scripts/generate_views_doc.py`.
+> This document is generated from the views of the SYSMODMethodology library (v5.1.9). It is read-only; changes are made in [SYSMODMethodology.sysml](SYSMODMethodology.sysml) and the document is regenerated with `python scripts/generate_views_doc.py`.
 
 The SYSMOD views follow ISO/IEC/IEEE 42010: stakeholders derived from the ISO/IEC/IEEE 15288 life cycle processes have concerns, viewpoints frame these concerns, and views conform to the viewpoints. The SYSMOD process steps refine the ISO/IEC/IEEE 15288 processes and produce the project elements that the views of a SYSMOD project expose, e.g., in the Delivery Drone example.
 
@@ -29,7 +29,7 @@ flowchart LR
 
 ## 1. ISO 15288 Processes
 
-The life cycle processes of ISO/IEC/IEEE 15288 as defined in the package `ISO15288Processes`, the stakeholders responsible for them, and the SYSMOD process steps that refine them.
+The life cycle processes of ISO/IEC/IEEE 15288 as defined in the package `ISO15288::Processes`, the stakeholders responsible for them, and the SYSMOD process steps that refine them.
 
 ### Agreement Processes
 
@@ -42,8 +42,8 @@ The life cycle processes of ISO/IEC/IEEE 15288 as defined in the package `ISO152
 
 | Process | Stakeholders | SYSMOD steps | Description |
 |---|---|---|---|
-| <a id="process-lifecyclemodelmanagement"></a>**Life Cycle Model Management** | — | — | The Life Cycle Model Management process defines, maintains, and assures availability of policies, life cycle processes, life cycle models, and procedures for use by the organization. |
-| <a id="process-infrastructuremanagement"></a>**Infrastructure Management** | — | — | The Infrastructure Management process provides the infrastructure and services to projects to support organization and project objectives throughout the life cycle. |
+| <a id="process-lifecyclemodelmanagement"></a>**Life Cycle Model Management** | [ProcessEngineer](#stakeholder-processengineer) | — | The Life Cycle Model Management process defines, maintains, and assures availability of policies, life cycle processes, life cycle models, and procedures for use by the organization. |
+| <a id="process-infrastructuremanagement"></a>**Infrastructure Management** | [InfrastructureManager](#stakeholder-infrastructuremanager) | `Methods::SetupProject::setupMBSEInfrastructure` | The Infrastructure Management process provides the infrastructure and services to projects to support organization and project objectives throughout the life cycle. |
 | <a id="process-portfoliomanagement"></a>**Portfolio Management** | [PortfolioManager](#stakeholder-portfoliomanager) | — | The Portfolio Management process initiates and sustains necessary, sufficient, and suitable projects in order to meet the strategic objectives of the organization. |
 | <a id="process-humanresourcemanagement"></a>**Human Resource Management** | — | — | The Human Resource Management process provides the organization with necessary human resources and maintains their competencies consistent with business needs. |
 | <a id="process-qualitymanagement"></a>**Quality Management** | [QualityManager](#stakeholder-qualitymanager) | — | The Quality Management process assures that products, services, and implementations of the life cycle processes meet the organization's quality objectives and achieve customer satisfaction. |
@@ -83,7 +83,7 @@ The life cycle processes of ISO/IEC/IEEE 15288 as defined in the package `ISO152
 
 ## 2. Stakeholders
 
-Stakeholders of the package `ISO15288Processes::Stakeholders`. Each one specializes `ExtendedStakeholder`.
+Stakeholders of the concerns: the roles of the package `ISO15288::Roles`. Each one specializes `MBSEMethodology::Role`.
 
 <a id="stakeholder-acquirer"></a>
 
@@ -121,6 +121,24 @@ Responsible for ensuring that products, services, and processes meet the organiz
 - **ISO 15288 processes:** [Quality Management](#process-qualitymanagement)
 - **Concerns:** [QualityCompliance](#concern-qualitycompliance)
 
+<a id="stakeholder-processengineer"></a>
+
+### ProcessEngineer
+
+Responsible for defining, maintaining, and improving the life cycle models, processes, and methods that the organization applies, e.g., its MBSE methodology (ISO/IEC/IEEE 15288 Life Cycle Model Management process).
+
+- **ISO 15288 processes:** [Life Cycle Model Management](#process-lifecyclemodelmanagement)
+- **Concerns:** [MBSEEnvironmentSetup](#concern-mbseenvironmentsetup)
+
+<a id="stakeholder-infrastructuremanager"></a>
+
+### InfrastructureManager
+
+Responsible for providing the infrastructure and services to the projects, e.g., the tools of the MBSE environment and their integration (ISO/IEC/IEEE 15288 Infrastructure Management process).
+
+- **ISO 15288 processes:** [Infrastructure Management](#process-infrastructuremanagement)
+- **Concerns:** [MBSEEnvironmentSetup](#concern-mbseenvironmentsetup)
+
 <a id="stakeholder-projectmanager"></a>
 
 ### ProjectManager
@@ -128,7 +146,7 @@ Responsible for ensuring that products, services, and processes meet the organiz
 Responsible for planning, assessing, and controlling the project, e.g., schedule, cost, resources, and progress (ISO/IEC/IEEE 15288 Project Planning and Project Assessment and Control processes).
 
 - **ISO 15288 processes:** [Project Planning](#process-projectplanning), [Project Assessment and Control](#process-projectassessmentandcontrol)
-- **Concerns:** [ProjectStatus](#concern-projectstatus), [RiskExposure](#concern-riskexposure)
+- **Concerns:** [MBSEEnvironmentSetup](#concern-mbseenvironmentsetup), [ProjectStatus](#concern-projectstatus), [RiskExposure](#concern-riskexposure)
 
 <a id="stakeholder-riskmanager"></a>
 
@@ -240,14 +258,15 @@ Sustains the capability of the system to provide its services (ISO/IEC/IEEE 1528
 
 ## 3. Concerns
 
-Concerns of the package `ISO15288Processes::Concerns`. The subject of every concern is the SYSMOD `Project`.
+Concerns of the package `ISO15288::Concerns`. The subject of every concern is the SYSMOD `Project`, except `MBSEEnvironmentSetup`, whose subject is the MBSE environment (`MBSEMethodology::MBSEEnvironment`).
 
 | Concern | Stakeholders | Viewpoints |
 |---|---|---|
 | [ContractualAgreement](#concern-contractualagreement) | [Acquirer](#stakeholder-acquirer), [Supplier](#stakeholder-supplier) | [AgreementViewpoint](#viewpoint-agreementviewpoint), [SpecificationTreeViewpoint](#viewpoint-specificationtreeviewpoint) |
 | [PortfolioAlignment](#concern-portfolioalignment) | [PortfolioManager](#stakeholder-portfoliomanager) | [PortfolioViewpoint](#viewpoint-portfolioviewpoint) |
 | [QualityCompliance](#concern-qualitycompliance) | [QualityManager](#stakeholder-qualitymanager) | [QualityViewpoint](#viewpoint-qualityviewpoint) |
-| [ProjectStatus](#concern-projectstatus) | [ProjectManager](#stakeholder-projectmanager), [PortfolioManager](#stakeholder-portfoliomanager) | [PortfolioViewpoint](#viewpoint-portfolioviewpoint), [ProjectViewpoint](#viewpoint-projectviewpoint), [ProcessViewpoint](#viewpoint-processviewpoint) |
+| [MBSEEnvironmentSetup](#concern-mbseenvironmentsetup) | [ProcessEngineer](#stakeholder-processengineer), [InfrastructureManager](#stakeholder-infrastructuremanager), [ProjectManager](#stakeholder-projectmanager) | [MBSEEnvironmentViewpoint](#viewpoint-mbseenvironmentviewpoint) |
+| [ProjectStatus](#concern-projectstatus) | [ProjectManager](#stakeholder-projectmanager), [PortfolioManager](#stakeholder-portfoliomanager) | [PortfolioViewpoint](#viewpoint-portfolioviewpoint), [ProjectViewpoint](#viewpoint-projectviewpoint) |
 | [RiskExposure](#concern-riskexposure) | [RiskManager](#stakeholder-riskmanager), [ProjectManager](#stakeholder-projectmanager) | [RiskViewpoint](#viewpoint-riskviewpoint) |
 | [ConfigurationBaseline](#concern-configurationbaseline) | [ConfigurationManager](#stakeholder-configurationmanager) | [ConfigurationViewpoint](#viewpoint-configurationviewpoint) |
 | [ProblemSolutionPitch](#concern-problemsolutionpitch) | [ProductManager](#stakeholder-productmanager), [Acquirer](#stakeholder-acquirer) | [ProblemSolutionViewpoint](#viewpoint-problemsolutionviewpoint) |
@@ -289,6 +308,15 @@ Do the system, the work products, and the applied processes meet the quality obj
 - **Stakeholders:** [QualityManager](#stakeholder-qualitymanager)
 - **Framed by viewpoints:** [QualityViewpoint](#viewpoint-qualityviewpoint)
 
+<a id="concern-mbseenvironmentsetup"></a>
+
+### MBSEEnvironmentSetup
+
+Which methodology with its processes and methods is applied, which roles perform them in which organization units, and which tools facilitate them and hold the authoritative data of the products? Is the environment fit for the projects performed in it? (ISO/IEC/IEEE 15288 Life Cycle Model Management, Infrastructure Management, and Project Planning processes) Unlike the other concerns, its subject is the MBSE environment in which the project is performed.
+
+- **Stakeholders:** [ProcessEngineer](#stakeholder-processengineer), [InfrastructureManager](#stakeholder-infrastructuremanager), [ProjectManager](#stakeholder-projectmanager)
+- **Framed by viewpoints:** [MBSEEnvironmentViewpoint](#viewpoint-mbseenvironmentviewpoint)
+
 <a id="concern-projectstatus"></a>
 
 ### ProjectStatus
@@ -296,7 +324,7 @@ Do the system, the work products, and the applied processes meet the quality obj
 What is the current status and progress of the project, e.g., the state of the work products and process steps, compared to the plan? (ISO/IEC/IEEE 15288 Project Planning and Project Assessment and Control processes)
 
 - **Stakeholders:** [ProjectManager](#stakeholder-projectmanager), [PortfolioManager](#stakeholder-portfoliomanager)
-- **Framed by viewpoints:** [PortfolioViewpoint](#viewpoint-portfolioviewpoint), [ProjectViewpoint](#viewpoint-projectviewpoint), [ProcessViewpoint](#viewpoint-processviewpoint)
+- **Framed by viewpoints:** [PortfolioViewpoint](#viewpoint-portfolioviewpoint), [ProjectViewpoint](#viewpoint-projectviewpoint)
 
 <a id="concern-riskexposure"></a>
 
@@ -422,15 +450,15 @@ Viewpoints of the package `SYSMODMethodology::Viewpoints`. The stakeholders are 
 | Viewpoint | Concerns | Stakeholders | Views |
 |---|---|---|---|
 | [AgreementViewpoint](#viewpoint-agreementviewpoint) | [ContractualAgreement](#concern-contractualagreement) | [Acquirer](#stakeholder-acquirer), [Supplier](#stakeholder-supplier) | — |
+| [MBSEEnvironmentViewpoint](#viewpoint-mbseenvironmentviewpoint) | [MBSEEnvironmentSetup](#concern-mbseenvironmentsetup) | [ProcessEngineer](#stakeholder-processengineer), [InfrastructureManager](#stakeholder-infrastructuremanager), [ProjectManager](#stakeholder-projectmanager) | [MBSEEnvironmentView](#view-mbseenvironmentview), [MBSEEnvironmentAIView](#view-mbseenvironmentaiview) |
 | [PortfolioViewpoint](#viewpoint-portfolioviewpoint) | [PortfolioAlignment](#concern-portfolioalignment), [ProjectStatus](#concern-projectstatus) | [PortfolioManager](#stakeholder-portfoliomanager), [ProjectManager](#stakeholder-projectmanager) | — |
 | [QualityViewpoint](#viewpoint-qualityviewpoint) | [QualityCompliance](#concern-qualitycompliance) | [QualityManager](#stakeholder-qualitymanager) | — |
 | [ProjectViewpoint](#viewpoint-projectviewpoint) | [ProjectStatus](#concern-projectstatus), [ProblemSolutionIntegration](#concern-problemsolutionintegration) | [ProjectManager](#stakeholder-projectmanager), [PortfolioManager](#stakeholder-portfoliomanager), [SystemArchitect](#stakeholder-systemarchitect) | [ProjectView](#view-projectview), [ProjectAIView](#view-projectaiview), [SYSMODMapView](#view-sysmodmapview) |
-| [ProcessViewpoint](#viewpoint-processviewpoint) | [ProjectStatus](#concern-projectstatus) | [ProjectManager](#stakeholder-projectmanager), [PortfolioManager](#stakeholder-portfoliomanager) | — |
 | [RiskViewpoint](#viewpoint-riskviewpoint) | [RiskExposure](#concern-riskexposure) | [RiskManager](#stakeholder-riskmanager), [ProjectManager](#stakeholder-projectmanager) | — |
 | [ConfigurationViewpoint](#viewpoint-configurationviewpoint) | [ConfigurationBaseline](#concern-configurationbaseline) | [ConfigurationManager](#stakeholder-configurationmanager) | — |
-| [ProblemSolutionViewpoint](#viewpoint-problemsolutionviewpoint) | [ProblemSolutionPitch](#concern-problemsolutionpitch), [MissionGoalsAndMeasures](#concern-missiongoalsandmeasures) | [ProductManager](#stakeholder-productmanager), [Acquirer](#stakeholder-acquirer) | [ProblemStatementView](#view-problemstatementview), [ProblemStatementAIView](#view-problemstatementaiview), [SystemIdeaView](#view-systemideaview), [SystemObjectivesView](#view-systemobjectivesview) |
+| [ProblemSolutionViewpoint](#viewpoint-problemsolutionviewpoint) | [ProblemSolutionPitch](#concern-problemsolutionpitch), [MissionGoalsAndMeasures](#concern-missiongoalsandmeasures) | [ProductManager](#stakeholder-productmanager), [Acquirer](#stakeholder-acquirer) | [ProblemStatementView](#view-problemstatementview), [ProblemStatementAIView](#view-problemstatementaiview), [BrownfieldArchitectureView](#view-brownfieldarchitectureview), [SystemIdeaView](#view-systemideaview), [SystemObjectivesView](#view-systemobjectivesview) |
 | [RequirementsViewpoint](#viewpoint-requirementsviewpoint) | [StakeholderNeedsCoverage](#concern-stakeholderneedscoverage) | [RequirementsEngineer](#stakeholder-requirementsengineer), [ProductManager](#stakeholder-productmanager) | [StakeholdersView](#view-stakeholdersview), [StakeholderNeedsView](#view-stakeholderneedsview), [SystemRequirementsView](#view-systemrequirementsview) |
-| [ArchitectureViewpoint](#viewpoint-architectureviewpoint) | [ProblemSolutionIntegration](#concern-problemsolutionintegration), [DesignConsistency](#concern-designconsistency) | [SystemArchitect](#stakeholder-systemarchitect), [DesignEngineer](#stakeholder-designengineer) | [SolutionArchitectureView](#view-solutionarchitectureview), [FunctionalArchitectureView](#view-functionalarchitectureview), [LogicalArchitectureView](#view-logicalarchitectureview), [ProductArchitectureView](#view-productarchitectureview), [ArchitectureAllocationView](#view-architectureallocationview) |
+| [ArchitectureViewpoint](#viewpoint-architectureviewpoint) | [ProblemSolutionIntegration](#concern-problemsolutionintegration), [DesignConsistency](#concern-designconsistency) | [SystemArchitect](#stakeholder-systemarchitect), [DesignEngineer](#stakeholder-designengineer) | [ArchitectureView](#view-architectureview), [ArchitectureAIView](#view-architectureaiview), [ArchitectureAllocationView](#view-architectureallocationview) |
 | [SpecificationTreeViewpoint](#viewpoint-specificationtreeviewpoint) | [ProblemSolutionIntegration](#concern-problemsolutionintegration), [ContractualAgreement](#concern-contractualagreement) | [SystemArchitect](#stakeholder-systemarchitect), [Acquirer](#stakeholder-acquirer), [Supplier](#stakeholder-supplier) | [SpecificationTreeView](#view-specificationtreeview) |
 | [TradeOffViewpoint](#viewpoint-tradeoffviewpoint) | [TradeOffDecision](#concern-tradeoffdecision) | [SystemAnalyst](#stakeholder-systemanalyst), [SystemArchitect](#stakeholder-systemarchitect) | [TradeStudyView](#view-tradestudyview) |
 | [InterfaceViewpoint](#viewpoint-interfaceviewpoint) | [InterfaceIntegration](#concern-interfaceintegration) | [IntegrationEngineer](#stakeholder-integrationengineer), [DesignEngineer](#stakeholder-designengineer) | [SpecificationSystemView](#view-specificationsystemview) |
@@ -449,6 +477,17 @@ Shows the SYSMOD artifacts that define the agreed scope and the acceptance crite
 - **Stakeholders:** [Acquirer](#stakeholder-acquirer), [Supplier](#stakeholder-supplier)
 - **Allowed exposed elements:** `ExtendedConcern`, `VerificationCase`
 - **Views:** —
+
+<a id="viewpoint-mbseenvironmentviewpoint"></a>
+
+### MBSEEnvironmentViewpoint
+
+Shows the MBSE environment (MBSEMethodology::MBSEEnvironment) in which a project performs MBSE: its tools, its roles, its organization units, and its methodology, e.g., SYSMOD, with the connections of the tools and roles to the methodology, as a basis to set up, assess, and improve the environment.
+
+- **Frames concerns:** [MBSEEnvironmentSetup](#concern-mbseenvironmentsetup)
+- **Stakeholders:** [ProcessEngineer](#stakeholder-processengineer), [InfrastructureManager](#stakeholder-infrastructuremanager), [ProjectManager](#stakeholder-projectmanager)
+- **Allowed exposed elements:** `Tool`, `Role`, `Methodology`, `OrgUnit`, `ConnectionUsage`
+- **Views:** [MBSEEnvironmentView](#view-mbseenvironmentview), [MBSEEnvironmentAIView](#view-mbseenvironmentaiview)
 
 <a id="viewpoint-portfolioviewpoint"></a>
 
@@ -476,23 +515,12 @@ Shows the systemRequirementSpecification and the verificationCases of the verifi
 
 ### ProjectViewpoint
 
-Provides an overview of the SYSMOD Project and the integration of its problem artifacts (problemStatement, stakeholderNeeds, systemObjectives, systemRequirementSpecification) and solution artifacts (the system contexts from the brownfieldContext to the productContext).
+Provides an overview of the SYSMOD Project and the integration of its problem artifacts (problemStatement, stakeholderNeeds, systemObjectives, systemRequirementSpecification) and solution artifacts (the system contexts from the brownfieldContext to the productContext), and shows the steps of the SYSMOD process (Project::defaultProcess) together with their StepStatus.
 
 - **Frames concerns:** [ProjectStatus](#concern-projectstatus), [ProblemSolutionIntegration](#concern-problemsolutionintegration)
 - **Stakeholders:** [ProjectManager](#stakeholder-projectmanager), [PortfolioManager](#stakeholder-portfoliomanager), [SystemArchitect](#stakeholder-systemarchitect)
-- **Allowed exposed elements:** `Project`
+- **Allowed exposed elements:** `Project`, `purpose`, `scope`, `projectOwner`, `SYSMODDefaultProcess`, `SetupProject`, `ModelBrownfieldSystem`, `DescribeProblemStatement`, `IdentifyStakeholders`, `IdentifyStakeholderNeeds`, `DescribeSystemIdea`, `DefineSystemObjectives`, `SpecifySystem`, `ModelSolutionArchitecture`, `ModelSubProject`, `IntegrateSubProjects`, `SpecifyVerificationContext`, `PerformVerification`, `SpecifyTradeStudy`
 - **Views:** [ProjectView](#view-projectview), [ProjectAIView](#view-projectaiview), [SYSMODMapView](#view-sysmodmapview)
-
-<a id="viewpoint-processviewpoint"></a>
-
-### ProcessViewpoint
-
-Shows the steps of the SYSMOD process (Project::defaultProcess) together with their StepStatus.
-
-- **Frames concerns:** [ProjectStatus](#concern-projectstatus)
-- **Stakeholders:** [ProjectManager](#stakeholder-projectmanager), [PortfolioManager](#stakeholder-portfoliomanager)
-- **Allowed exposed elements:** `SYSMODDefaultProcess`, `SetupProject`, `ModelBrownfieldSystem`, `DescribeProblemStatement`, `IdentifyStakeholders`, `IdentifyStakeholderNeeds`, `DescribeSystemIdea`, `DefineSystemObjectives`, `SpecifySystem`, `ModelSolutionArchitecture`, `ModelSubProject`, `IntegrateSubProjects`, `SpecifyVerificationContext`, `PerformVerification`, `SpecifyTradeStudy`
-- **Views:** —
 
 <a id="viewpoint-riskviewpoint"></a>
 
@@ -525,7 +553,7 @@ Shows the problemStatement with its projectOwner and the brownfieldContext, the 
 - **Frames concerns:** [ProblemSolutionPitch](#concern-problemsolutionpitch), [MissionGoalsAndMeasures](#concern-missiongoalsandmeasures)
 - **Stakeholders:** [ProductManager](#stakeholder-productmanager), [Acquirer](#stakeholder-acquirer)
 - **Allowed exposed elements:** `ExtendedConcern`, `ExtendedStakeholder`, `SystemContext`
-- **Views:** [ProblemStatementView](#view-problemstatementview), [ProblemStatementAIView](#view-problemstatementaiview), [SystemIdeaView](#view-systemideaview), [SystemObjectivesView](#view-systemobjectivesview)
+- **Views:** [ProblemStatementView](#view-problemstatementview), [ProblemStatementAIView](#view-problemstatementaiview), [BrownfieldArchitectureView](#view-brownfieldarchitectureview), [SystemIdeaView](#view-systemideaview), [SystemObjectivesView](#view-systemobjectivesview)
 
 <a id="viewpoint-requirementsviewpoint"></a>
 
@@ -547,7 +575,7 @@ Shows the solution architectures, i.e., the functionalContext, logicalContext, a
 - **Frames concerns:** [ProblemSolutionIntegration](#concern-problemsolutionintegration), [DesignConsistency](#concern-designconsistency)
 - **Stakeholders:** [SystemArchitect](#stakeholder-systemarchitect), [DesignEngineer](#stakeholder-designengineer)
 - **Allowed exposed elements:** `SystemContext`, `ExtendedRequirement`, `Allocation`, `Dependency`
-- **Views:** [SolutionArchitectureView](#view-solutionarchitectureview), [FunctionalArchitectureView](#view-functionalarchitectureview), [LogicalArchitectureView](#view-logicalarchitectureview), [ProductArchitectureView](#view-productarchitectureview), [ArchitectureAllocationView](#view-architectureallocationview)
+- **Views:** [ArchitectureView](#view-architectureview), [ArchitectureAIView](#view-architectureaiview), [ArchitectureAllocationView](#view-architectureallocationview)
 
 <a id="viewpoint-specificationtreeviewpoint"></a>
 
@@ -586,7 +614,7 @@ Shows the system contexts with the actors, the systemOfInterest, their actorPort
 
 ### VerificationViewpoint
 
-Shows the systemRequirementSpecification and the verification cases that verify it: the verificationCases of the verificationContext, specified against the black-box specification system before the solution architecture, and bound to the system under verification once the verification context is complete.
+Shows the systemRequirementSpecification and the verification cases that verify it: the verificationCases of the verificationContext, specified against the black box specification system before the solution architecture, and bound to the system under verification once the verification context is complete.
 
 - **Frames concerns:** [VerificationCoverage](#concern-verificationcoverage)
 - **Stakeholders:** [VerificationEngineer](#stakeholder-verificationengineer), [RequirementsEngineer](#stakeholder-requirementsengineer)
@@ -632,46 +660,83 @@ View definitions of the SYSMODMethodology library with their backward traceabili
 
 | View | SYSMOD steps | Viewpoints | Concerns | Stakeholders |
 |---|---|---|---|---|
-| [ProjectView](#view-projectview) | `SetupProject` | [ProjectViewpoint](#viewpoint-projectviewpoint) | [ProjectStatus](#concern-projectstatus), [ProblemSolutionIntegration](#concern-problemsolutionintegration) | [ProjectManager](#stakeholder-projectmanager), [PortfolioManager](#stakeholder-portfoliomanager), [SystemArchitect](#stakeholder-systemarchitect) |
-| [ProjectAIView](#view-projectaiview) | `SetupProject` | [ProjectViewpoint](#viewpoint-projectviewpoint) | [ProjectStatus](#concern-projectstatus), [ProblemSolutionIntegration](#concern-problemsolutionintegration) | [ProjectManager](#stakeholder-projectmanager), [PortfolioManager](#stakeholder-portfoliomanager), [SystemArchitect](#stakeholder-systemarchitect) |
-| [SYSMODMapView](#view-sysmodmapview) | `SetupProject` | [ProjectViewpoint](#viewpoint-projectviewpoint) | [ProjectStatus](#concern-projectstatus), [ProblemSolutionIntegration](#concern-problemsolutionintegration) | [ProjectManager](#stakeholder-projectmanager), [PortfolioManager](#stakeholder-portfoliomanager), [SystemArchitect](#stakeholder-systemarchitect) |
+| [SYSMODView](#view-sysmodview) | — | — | — | — |
+| [ProjectView](#view-projectview) | — | [ProjectViewpoint](#viewpoint-projectviewpoint) | [ProjectStatus](#concern-projectstatus), [ProblemSolutionIntegration](#concern-problemsolutionintegration) | [ProjectManager](#stakeholder-projectmanager), [PortfolioManager](#stakeholder-portfoliomanager), [SystemArchitect](#stakeholder-systemarchitect) |
+| [ProjectAIView](#view-projectaiview) | — | [ProjectViewpoint](#viewpoint-projectviewpoint) | [ProjectStatus](#concern-projectstatus), [ProblemSolutionIntegration](#concern-problemsolutionintegration) | [ProjectManager](#stakeholder-projectmanager), [PortfolioManager](#stakeholder-portfoliomanager), [SystemArchitect](#stakeholder-systemarchitect) |
+| [SYSMODMapView](#view-sysmodmapview) | — | [ProjectViewpoint](#viewpoint-projectviewpoint) | [ProjectStatus](#concern-projectstatus), [ProblemSolutionIntegration](#concern-problemsolutionintegration) | [ProjectManager](#stakeholder-projectmanager), [PortfolioManager](#stakeholder-portfoliomanager), [SystemArchitect](#stakeholder-systemarchitect) |
+| [ProblemStatementView](#view-problemstatementview) | — | [ProblemSolutionViewpoint](#viewpoint-problemsolutionviewpoint) | [ProblemSolutionPitch](#concern-problemsolutionpitch), [MissionGoalsAndMeasures](#concern-missiongoalsandmeasures) | [ProductManager](#stakeholder-productmanager), [Acquirer](#stakeholder-acquirer) |
+| [ProblemStatementAIView](#view-problemstatementaiview) | — | [ProblemSolutionViewpoint](#viewpoint-problemsolutionviewpoint) | [ProblemSolutionPitch](#concern-problemsolutionpitch), [MissionGoalsAndMeasures](#concern-missiongoalsandmeasures) | [ProductManager](#stakeholder-productmanager), [Acquirer](#stakeholder-acquirer) |
+| [BrownfieldArchitectureView](#view-brownfieldarchitectureview) | — | [ProblemSolutionViewpoint](#viewpoint-problemsolutionviewpoint) | [ProblemSolutionPitch](#concern-problemsolutionpitch), [MissionGoalsAndMeasures](#concern-missiongoalsandmeasures) | [ProductManager](#stakeholder-productmanager), [Acquirer](#stakeholder-acquirer) |
+| [MBSEEnvironmentView](#view-mbseenvironmentview) | — | [MBSEEnvironmentViewpoint](#viewpoint-mbseenvironmentviewpoint) | [MBSEEnvironmentSetup](#concern-mbseenvironmentsetup) | [ProcessEngineer](#stakeholder-processengineer), [InfrastructureManager](#stakeholder-infrastructuremanager), [ProjectManager](#stakeholder-projectmanager) |
+| [MBSEEnvironmentAIView](#view-mbseenvironmentaiview) | — | [MBSEEnvironmentViewpoint](#viewpoint-mbseenvironmentviewpoint) | [MBSEEnvironmentSetup](#concern-mbseenvironmentsetup) | [ProcessEngineer](#stakeholder-processengineer), [InfrastructureManager](#stakeholder-infrastructuremanager), [ProjectManager](#stakeholder-projectmanager) |
+| [SystemContextView](#view-systemcontextview) | — | — | — | — |
 | [SingleStakeholderView](#view-singlestakeholderview) | — | — | — | — |
 | [StakeholderView](#view-stakeholderview) | — | — | — | — |
-| [SystemContextView](#view-systemcontextview) | — | — | — | — |
-| [ProblemStatementView](#view-problemstatementview) | `DescribeProblemStatement` | [ProblemSolutionViewpoint](#viewpoint-problemsolutionviewpoint) | [ProblemSolutionPitch](#concern-problemsolutionpitch), [MissionGoalsAndMeasures](#concern-missiongoalsandmeasures) | [ProductManager](#stakeholder-productmanager), [Acquirer](#stakeholder-acquirer) |
-| [ProblemStatementAIView](#view-problemstatementaiview) | `DescribeProblemStatement` | [ProblemSolutionViewpoint](#viewpoint-problemsolutionviewpoint) | [ProblemSolutionPitch](#concern-problemsolutionpitch), [MissionGoalsAndMeasures](#concern-missiongoalsandmeasures) | [ProductManager](#stakeholder-productmanager), [Acquirer](#stakeholder-acquirer) |
 | [StakeholdersView](#view-stakeholdersview) | — | [RequirementsViewpoint](#viewpoint-requirementsviewpoint) | [StakeholderNeedsCoverage](#concern-stakeholderneedscoverage) | [RequirementsEngineer](#stakeholder-requirementsengineer), [ProductManager](#stakeholder-productmanager) |
 | [StakeholderNeedsView](#view-stakeholderneedsview) | — | [RequirementsViewpoint](#viewpoint-requirementsviewpoint) | [StakeholderNeedsCoverage](#concern-stakeholderneedscoverage) | [RequirementsEngineer](#stakeholder-requirementsengineer), [ProductManager](#stakeholder-productmanager) |
 | [SystemIdeaView](#view-systemideaview) | — | [ProblemSolutionViewpoint](#viewpoint-problemsolutionviewpoint) | [ProblemSolutionPitch](#concern-problemsolutionpitch), [MissionGoalsAndMeasures](#concern-missiongoalsandmeasures) | [ProductManager](#stakeholder-productmanager), [Acquirer](#stakeholder-acquirer) |
-| [SystemObjectivesView](#view-systemobjectivesview) | `DefineSystemObjectives` | [ProblemSolutionViewpoint](#viewpoint-problemsolutionviewpoint) | [ProblemSolutionPitch](#concern-problemsolutionpitch), [MissionGoalsAndMeasures](#concern-missiongoalsandmeasures) | [ProductManager](#stakeholder-productmanager), [Acquirer](#stakeholder-acquirer) |
+| [SystemObjectivesView](#view-systemobjectivesview) | — | [ProblemSolutionViewpoint](#viewpoint-problemsolutionviewpoint) | [ProblemSolutionPitch](#concern-problemsolutionpitch), [MissionGoalsAndMeasures](#concern-missiongoalsandmeasures) | [ProductManager](#stakeholder-productmanager), [Acquirer](#stakeholder-acquirer) |
 | [SpecificationSystemView](#view-specificationsystemview) | — | [InterfaceViewpoint](#viewpoint-interfaceviewpoint) | [InterfaceIntegration](#concern-interfaceintegration) | [IntegrationEngineer](#stakeholder-integrationengineer), [DesignEngineer](#stakeholder-designengineer) |
 | [UseCasesView](#view-usecasesview) | — | [UseCaseViewpoint](#viewpoint-usecaseviewpoint) | [SystemOperation](#concern-systemoperation) | [Operator](#stakeholder-operator) |
 | [UseCaseFlowView](#view-usecaseflowview) | — | [UseCaseViewpoint](#viewpoint-usecaseviewpoint) | [SystemOperation](#concern-systemoperation) | [Operator](#stakeholder-operator) |
 | [SystemRequirementsView](#view-systemrequirementsview) | — | [RequirementsViewpoint](#viewpoint-requirementsviewpoint) | [StakeholderNeedsCoverage](#concern-stakeholderneedscoverage) | [RequirementsEngineer](#stakeholder-requirementsengineer), [ProductManager](#stakeholder-productmanager) |
-| [SolutionArchitectureView](#view-solutionarchitectureview) | — | [ArchitectureViewpoint](#viewpoint-architectureviewpoint) | [ProblemSolutionIntegration](#concern-problemsolutionintegration), [DesignConsistency](#concern-designconsistency) | [SystemArchitect](#stakeholder-systemarchitect), [DesignEngineer](#stakeholder-designengineer) |
-| [FunctionalArchitectureView](#view-functionalarchitectureview) | — | [ArchitectureViewpoint](#viewpoint-architectureviewpoint) | [ProblemSolutionIntegration](#concern-problemsolutionintegration), [DesignConsistency](#concern-designconsistency) | [SystemArchitect](#stakeholder-systemarchitect), [DesignEngineer](#stakeholder-designengineer) |
-| [LogicalArchitectureView](#view-logicalarchitectureview) | — | [ArchitectureViewpoint](#viewpoint-architectureviewpoint) | [ProblemSolutionIntegration](#concern-problemsolutionintegration), [DesignConsistency](#concern-designconsistency) | [SystemArchitect](#stakeholder-systemarchitect), [DesignEngineer](#stakeholder-designengineer) |
-| [ProductArchitectureView](#view-productarchitectureview) | — | [ArchitectureViewpoint](#viewpoint-architectureviewpoint) | [ProblemSolutionIntegration](#concern-problemsolutionintegration), [DesignConsistency](#concern-designconsistency) | [SystemArchitect](#stakeholder-systemarchitect), [DesignEngineer](#stakeholder-designengineer) |
+| [ArchitectureView](#view-architectureview) | — | [ArchitectureViewpoint](#viewpoint-architectureviewpoint) | [ProblemSolutionIntegration](#concern-problemsolutionintegration), [DesignConsistency](#concern-designconsistency) | [SystemArchitect](#stakeholder-systemarchitect), [DesignEngineer](#stakeholder-designengineer) |
+| [ArchitectureAIView](#view-architectureaiview) | — | [ArchitectureViewpoint](#viewpoint-architectureviewpoint) | [ProblemSolutionIntegration](#concern-problemsolutionintegration), [DesignConsistency](#concern-designconsistency) | [SystemArchitect](#stakeholder-systemarchitect), [DesignEngineer](#stakeholder-designengineer) |
 | [ArchitectureAllocationView](#view-architectureallocationview) | — | [ArchitectureViewpoint](#viewpoint-architectureviewpoint) | [ProblemSolutionIntegration](#concern-problemsolutionintegration), [DesignConsistency](#concern-designconsistency) | [SystemArchitect](#stakeholder-systemarchitect), [DesignEngineer](#stakeholder-designengineer) |
-| [SpecificationTreeView](#view-specificationtreeview) | `SetupProject`, `ModelSubProject` | [SpecificationTreeViewpoint](#viewpoint-specificationtreeviewpoint) | [ProblemSolutionIntegration](#concern-problemsolutionintegration), [ContractualAgreement](#concern-contractualagreement) | [SystemArchitect](#stakeholder-systemarchitect), [Acquirer](#stakeholder-acquirer), [Supplier](#stakeholder-supplier) |
+| [SpecificationTreeView](#view-specificationtreeview) | — | [SpecificationTreeViewpoint](#viewpoint-specificationtreeviewpoint) | [ProblemSolutionIntegration](#concern-problemsolutionintegration), [ContractualAgreement](#concern-contractualagreement) | [SystemArchitect](#stakeholder-systemarchitect), [Acquirer](#stakeholder-acquirer), [Supplier](#stakeholder-supplier) |
 | [VerificationAndValidationView](#view-verificationandvalidationview) | — | [VerificationViewpoint](#viewpoint-verificationviewpoint), [ValidationViewpoint](#viewpoint-validationviewpoint) | [VerificationCoverage](#concern-verificationcoverage), [OperationalSuitability](#concern-operationalsuitability) | [VerificationEngineer](#stakeholder-verificationengineer), [RequirementsEngineer](#stakeholder-requirementsengineer), [ValidationEngineer](#stakeholder-validationengineer), [Operator](#stakeholder-operator), [Acquirer](#stakeholder-acquirer) |
 | [VerificationMatrixView](#view-verificationmatrixview) | — | [VerificationViewpoint](#viewpoint-verificationviewpoint) | [VerificationCoverage](#concern-verificationcoverage) | [VerificationEngineer](#stakeholder-verificationengineer), [RequirementsEngineer](#stakeholder-requirementsengineer) |
-| [TradeStudyView](#view-tradestudyview) | `SpecifyTradeStudy` | [TradeOffViewpoint](#viewpoint-tradeoffviewpoint) | [TradeOffDecision](#concern-tradeoffdecision) | [SystemAnalyst](#stakeholder-systemanalyst), [SystemArchitect](#stakeholder-systemarchitect) |
+| [TradeStudyView](#view-tradestudyview) | — | [TradeOffViewpoint](#viewpoint-tradeoffviewpoint) | [TradeOffDecision](#concern-tradeoffdecision) | [SystemAnalyst](#stakeholder-systemanalyst), [SystemArchitect](#stakeholder-systemarchitect) |
 | [AIUseCaseView](#view-aiusecaseview) | — | — | — | — |
 | [AIUseCase4ManagersView](#view-aiusecase4managersview) | — | — | — | — |
+
+<a id="view-sysmodview"></a>
+
+### SYSMODView (abstract)
+
+Abstract view for all SYSMOD views. It defines the common structure and elements that all SYSMOD views should have.
+
+- **Specializes:** —
+- **Specialized by:** [ProjectView](#view-projectview), [ProblemStatementView](#view-problemstatementview), [BrownfieldArchitectureView](#view-brownfieldarchitectureview), [MBSEEnvironmentView](#view-mbseenvironmentview), [SystemContextView](#view-systemcontextview), [SingleStakeholderView](#view-singlestakeholderview), [StakeholderView](#view-stakeholderview), [StakeholdersView](#view-stakeholdersview), [StakeholderNeedsView](#view-stakeholderneedsview), [SystemObjectivesView](#view-systemobjectivesview), [UseCasesView](#view-usecasesview), [UseCaseFlowView](#view-usecaseflowview), [SystemRequirementsView](#view-systemrequirementsview), [ArchitectureView](#view-architectureview), [ArchitectureAllocationView](#view-architectureallocationview), [SpecificationTreeView](#view-specificationtreeview), [VerificationAndValidationView](#view-verificationandvalidationview), [VerificationMatrixView](#view-verificationmatrixview), [TradeStudyView](#view-tradestudyview), [AIUseCaseView](#view-aiusecaseview), [AIUseCase4ManagersView](#view-aiusecase4managersview)
+
+**Backward traceability**
+
+- **SYSMOD steps:** —
+- **Viewpoints:** —
+- **Concerns:** —
+- **Stakeholders:** —
+- **ISO 15288 processes:** —
+
+**Dependencies**
+
+_Not tied to Project artifacts; the view shows whatever a project exposes, see its specializations._
+
+**Definition**
+
+```sysml
+abstract view def SYSMODView {
+    doc /* Abstract view for all SYSMOD views. It defines the common structure and elements that all SYSMOD views should have. */
+    attribute name : ScalarValues::String default := (this as SysML::Element).name;
+}
+```
+
+**Example**
+
+Abstract view definition; see the examples of [ProjectView](#view-projectview), [ProblemStatementView](#view-problemstatementview), [BrownfieldArchitectureView](#view-brownfieldarchitectureview), [MBSEEnvironmentView](#view-mbseenvironmentview), [SystemContextView](#view-systemcontextview), [SingleStakeholderView](#view-singlestakeholderview), [StakeholderView](#view-stakeholderview), [StakeholdersView](#view-stakeholdersview), [StakeholderNeedsView](#view-stakeholderneedsview), [SystemObjectivesView](#view-systemobjectivesview), [UseCasesView](#view-usecasesview), [UseCaseFlowView](#view-usecaseflowview), [SystemRequirementsView](#view-systemrequirementsview), [ArchitectureView](#view-architectureview), [ArchitectureAllocationView](#view-architectureallocationview), [SpecificationTreeView](#view-specificationtreeview), [VerificationAndValidationView](#view-verificationandvalidationview), [VerificationMatrixView](#view-verificationmatrixview), [TradeStudyView](#view-tradestudyview), [AIUseCaseView](#view-aiusecaseview), [AIUseCase4ManagersView](#view-aiusecase4managersview).
 
 <a id="view-projectview"></a>
 
 ### ProjectView
 
-Product "The Project": the SYSMOD Project with its purpose, projectOwner, and subProjects.
+Product "The Project": the project cover as tree diagram with the exposed SYSMOD Project as root and its purpose, scope, projectOwner, and subProjects as children. The view usage exposes them (viewedArtifact dependency below); the filter keeps only them, e.g., of the stakeholders only the one that redefines projectOwner.
 
-- **Specializes:** `GeneralView`
+- **Name:** Project Cover
+- **Specializes:** `GeneralView`, [SYSMODView](#view-sysmodview)
 - **Specialized by:** [ProjectAIView](#view-projectaiview), [SYSMODMapView](#view-sysmodmapview)
 
 **Backward traceability**
 
-- **SYSMOD steps:** `SetupProject` (`'Delivery Drone Project'::projectCoverView`)
+- **SYSMOD steps:** —
 - **Viewpoints:** [ProjectViewpoint](#viewpoint-projectviewpoint)
 - **Concerns:** [ProjectStatus](#concern-projectstatus), [ProblemSolutionIntegration](#concern-problemsolutionintegration)
 - **Stakeholders:** [ProjectManager](#stakeholder-projectmanager), [PortfolioManager](#stakeholder-portfoliomanager), [SystemArchitect](#stakeholder-systemarchitect)
@@ -679,20 +744,25 @@ Product "The Project": the SYSMOD Project with its purpose, projectOwner, and su
 
 **Dependencies**
 
-- **Shows artifacts:** `Project`
-- **Created by:** `SetupProject`
-- **Builds on:** —
-- **Information provided:** `projectDescription`
-- **Traces to:** —
-- **Input for:** [ProblemStatementView](#view-problemstatementview)
+- **Shows artifacts:** `Project`, `purpose`, `scope`, `projectOwner`, `subProjects`
+- **Created by:** `SetupProject`, `ModelSubProject`
+- **Builds on:** [ProblemStatementView](#view-problemstatementview) (`problemStatement`), [SpecificationSystemView](#view-specificationsystemview) (`specificationContext`), [ArchitectureView](#view-architectureview) (`productContext`)
+- **Information provided:** `projectDescription`, `verificationSpecification`
+- **Traces to:** [StakeholdersView](#view-stakeholdersview) (projectOwner specializes projectStakeholders)
+- **Input for:** [ProblemStatementView](#view-problemstatementview), [ArchitectureView](#view-architectureview)
 
 **Definition**
 
 ```sysml
-view def ProjectView :> StandardViewDefinitions::GeneralView {
-    doc /* Product "The Project": the SYSMOD Project with its purpose, projectOwner, and subProjects. */
+view def ProjectView :> StandardViewDefinitions::GeneralView, SYSMODView {
+    doc /* Product "The Project": the project cover as tree diagram with the exposed SYSMOD Project as root and its
+            * purpose, scope, projectOwner, and subProjects as children. The view usage exposes them (viewedArtifact
+            * dependency below); the filter keeps only them, e.g., of the stakeholders only the one that redefines projectOwner.
+            */
+    attribute :>> name default "Project Cover";
     satisfy requirement pvp : ProjectViewpoint;
-    filter @ProjectMetadata;
+    filter @ProjectMetadata or (istype SYSMOD::Project) or (istype SYSMOD::Project::purpose)
+        or (istype SYSMOD::Project::scope) or (istype SYSMOD::Project::projectOwner);
     render Views::asTreeDiagram;
 }
 ```
@@ -707,13 +777,14 @@ _Illustrative example based on the Delivery Drone example model ([projectView.sv
 
 ### ProjectAIView
 
-Product "The Project" as an AI-generated management summary: a short markdown text with the project name, project owner, documentation, and purpose. It specializes ProjectView and replaces the tree diagram by the AI rendering asProjectFacts.
+Product "The Project" as an AI-generated one-page overview for readers who do not read SysML, e.g., the project owner, managers, or new team members. It specializes ProjectView, i.e., it shows the same content (the project with its purpose, scope, projectOwner, and subProjects) and adds nothing, but replaces the tree diagram by the AI rendering asProjectOverview, a designed presentation without SysML notation.
 
+- **Name:** Project Overview
 - **Specializes:** [ProjectView](#view-projectview)
 
 **Backward traceability**
 
-- **SYSMOD steps:** `SetupProject` (`'Delivery Drone Project'::projectCoverAIView`)
+- **SYSMOD steps:** —
 - **Viewpoints:** [ProjectViewpoint](#viewpoint-projectviewpoint) (inherited)
 - **Concerns:** [ProjectStatus](#concern-projectstatus), [ProblemSolutionIntegration](#concern-problemsolutionintegration)
 - **Stakeholders:** [ProjectManager](#stakeholder-projectmanager), [PortfolioManager](#stakeholder-portfoliomanager), [SystemArchitect](#stakeholder-systemarchitect)
@@ -721,33 +792,37 @@ Product "The Project" as an AI-generated management summary: a short markdown te
 
 **Dependencies**
 
-- **Shows artifacts:** `Project` (inherited)
-- **Created by:** `SetupProject`
-- **Builds on:** —
-- **Information provided:** `projectDescription`
-- **Traces to:** —
+- **Shows artifacts:** `Project`, `purpose`, `scope`, `projectOwner`, `subProjects` (inherited)
+- **Created by:** `SetupProject`, `ModelSubProject`
+- **Builds on:** [ProblemStatementView](#view-problemstatementview) (`problemStatement`), [SpecificationSystemView](#view-specificationsystemview) (`specificationContext`), [ArchitectureView](#view-architectureview) (`productContext`)
+- **Information provided:** `projectDescription`, `verificationSpecification`
+- **Traces to:** [StakeholdersView](#view-stakeholdersview) (projectOwner specializes projectStakeholders)
 - **Input for:** —
 
 **Definition**
 
 ```sysml
 view def ProjectAIView :> ProjectView {
-    doc /* Product "The Project" as an AI-generated management summary: a short markdown text with the project name,
-            * project owner, documentation, and purpose. It specializes ProjectView and replaces the tree diagram
-            * by the AI rendering asProjectFacts.
+    doc /* Product "The Project" as an AI-generated one-page overview for readers who do not read SysML, e.g., the project
+            * owner, managers, or new team members. It specializes ProjectView, i.e., it shows the same content (the project
+            * with its purpose, scope, projectOwner, and subProjects) and adds nothing, but replaces the tree diagram by the
+            * AI rendering asProjectOverview, a designed presentation without SysML notation.
             */
-    render asProjectFacts;
+    attribute :>> name default "Project Overview";
+    render asProjectOverview;
 }
 ```
 
-Rendering `asProjectFacts`: AI rendering that turns the exposed Project into markdown text. The create_prompt defines the structure: headline with the project name, the project owner, the documentation, and the purpose.
+Rendering `asProjectOverview`: AI rendering that turns the exposed project cover into a one-page overview in everyday language. The create_prompt defines the layout: a title banner with the project name and its purpose as tagline, a "Why" card for the purpose, a "What is in / What is out" card from the scope, a card with the project owner, and tiles for the sub-projects, if any.
 
 ```sysml
-rendering asProjectFacts : AIRendering :> Views::renderings {
-    doc /* AI rendering that turns the exposed Project into markdown text. The create_prompt defines the structure:
-            * headline with the project name, the project owner, the documentation, and the purpose.
+rendering asProjectOverview : AIRendering :> Views::renderings {
+    doc /* AI rendering that turns the exposed project cover into a one-page overview in everyday language. The create_prompt
+            * defines the layout: a title banner with the project name and its purpose as tagline, a "Why" card for the
+            * purpose, a "What is in / What is out" card from the scope, a card with the project owner, and tiles for the
+            * sub-projects, if any.
             */
-    :>> create_prompt = "Create pure text in markdown with a headline #Project <project name> and below 'Project owner: <project owner name>', and below ##Documentation, new line: <project doc>, and finally ##Purpose, new line <project purpose>.";
+    :>> create_prompt = "Create an attractive one-page overview of the exposed project for readers who do not know SysML, like the first page of a project brochure. Use only the information of the exposed elements and their documentation; add nothing, invent no figures, dates, or names. Layout: (1) A title banner across the top with the project name in large letters and the purpose, shortened to one sentence, as tagline. (2) A card 'Why' with the purpose in plain words. (3) A card 'What is in / What is out' that splits the scope into two short bullet lists with check marks for what the project covers and crosses for what it does not cover; if the scope names no exclusions, show only the first list. (4) A card 'Project owner' with a person icon, the name of the project owner, the role in everyday words (e.g., 'Product Owner' instead of 'ProductOwner'), and one sentence from the owner's documentation. (5) If there are sub-projects, a row of tiles 'Sub-projects', one per sub-project with its name in everyday words (e.g., 'Control Station' instead of 'controlStationProject') and one sentence from its documentation. Use a calm color scheme, rounded cards, simple icons, and generous white space. Use no SysML notation, no keywords, no stereotypes, and no technical identifiers.";
 }
 ```
 
@@ -763,11 +838,12 @@ _Illustrative example based on the Delivery Drone example model ([projectAIView.
 
 Product "The Project" as SYSMOD Map: the features of the exposed Project on one sheet with grid references, row A the concerns, row B the black box contexts, row C the white box contexts, and the columns 1 brownfield, 2 system idea, 3 specification, 4 functional, 5 logical, 6 product, and 7 verification and validation. It specializes ProjectView and replaces the tree diagram by the rendering asSYSMODMap. The status of a cell is the StepStatus of the step of the Project's defaultProcess that creates the cell's features; if several steps create them, e.g., specifyVerificationContext and performVerification in B7 to C7, the cell shows the status of each step. For a step with nested steps, e.g., modelSolutionArchitecture, the cells show the StepStatus of the nested step that creates their features, e.g., modelFunctionalArchitecture in column 4.
 
+- **Name:** SYSMOD Map
 - **Specializes:** [ProjectView](#view-projectview)
 
 **Backward traceability**
 
-- **SYSMOD steps:** `SetupProject` (`'Delivery Drone Project'::sysmodMapView`)
+- **SYSMOD steps:** —
 - **Viewpoints:** [ProjectViewpoint](#viewpoint-projectviewpoint) (inherited)
 - **Concerns:** [ProjectStatus](#concern-projectstatus), [ProblemSolutionIntegration](#concern-problemsolutionintegration)
 - **Stakeholders:** [ProjectManager](#stakeholder-projectmanager), [PortfolioManager](#stakeholder-portfoliomanager), [SystemArchitect](#stakeholder-systemarchitect)
@@ -775,11 +851,11 @@ Product "The Project" as SYSMOD Map: the features of the exposed Project on one 
 
 **Dependencies**
 
-- **Shows artifacts:** `Project` (inherited)
-- **Created by:** `SetupProject`
-- **Builds on:** —
-- **Information provided:** `projectDescription`
-- **Traces to:** —
+- **Shows artifacts:** `Project`, `purpose`, `scope`, `projectOwner`, `subProjects` (inherited)
+- **Created by:** `SetupProject`, `ModelSubProject`
+- **Builds on:** [ProblemStatementView](#view-problemstatementview) (`problemStatement`), [SpecificationSystemView](#view-specificationsystemview) (`specificationContext`), [ArchitectureView](#view-architectureview) (`productContext`)
+- **Information provided:** `projectDescription`, `verificationSpecification`
+- **Traces to:** [StakeholdersView](#view-stakeholdersview) (projectOwner specializes projectStakeholders)
 - **Input for:** —
 
 **Definition**
@@ -793,6 +869,7 @@ view def SYSMODMapView :> ProjectView {
             * is the StepStatus of the step of the Project's defaultProcess that creates the cell's features; if several steps
             * create them, e.g., specifyVerificationContext and performVerification in B7 to C7, the cell shows the status of each step. For a step with nested steps, e.g., modelSolutionArchitecture, the cells show the StepStatus of the nested step that creates their features, e.g., modelFunctionalArchitecture in column 4.
             */
+    attribute :>> name default "SYSMOD Map";
     render asSYSMODMap;
 }
 ```
@@ -800,7 +877,7 @@ view def SYSMODMapView :> ProjectView {
 Rendering `asSYSMODMap`: Rendering of the exposed Project as SYSMOD Map. The cells, their Project features, and the steps that create them: Title block: purpose, projectOwner, defaultProcess (setupProject), subProjects (modelSubProject). A1: problemStatement, projectStakeholders, stakeholderNeeds (describeProblemStatement, identifyStakeholders, identifyStakeholderNeeds). A2: systemObjectives (defineSystemObjectives). A3: systemRequirementSpecification, verificationContext.verificationCases (specifySystem). A4: #refinement dependencies from the functional elements to the system requirements (modelSolutionArchitecture, nested step modelFunctionalArchitecture). A5: #refinement dependencies from the logical elements to the system requirements (modelSolutionArchitecture, nested step modelLogicalArchitecture). A6: productSystemImpl satisfies systemRequirementSpecification (modelSolutionArchitecture, nested step modelProductArchitecture). A7: verificationContext.verificationCases, i.e., the verification cases of A3 bound to the system under verification (specifyVerificationContext). B1: brownfieldContext; C1: brownfieldContextImpl (modelBrownfieldSystem). B2: systemIdeaContext; C2: systemIdeaContextImpl (describeSystemIdea). B3: specificationContext with the system use cases; C3: specificationContextImpl (specifySystem). B4: functionalContext; C4: functionalContextImpl (modelSolutionArchitecture, nested step modelFunctionalArchitecture). B5: logicalContext, functional2logical; C5: logicalContextImpl, functionalImpl2logicalImpl (modelSolutionArchitecture, nested step modelLogicalArchitecture). B6: productContext, logical2product; C6: productContextImpl, logicalImpl2productImpl (modelSolutionArchitecture, nested step modelProductArchitecture). B7 to C7: verificationContext (specifyVerificationContext), verificationContext.verificationReports (performVerification). The steps without a cell of their own: integrateSubProjects updates C6, and specifyTradeStudy creates the tradeStudies and makes the context of their cell a variation whose variants are the alternatives. Optional features the Project does not define, e.g., the functional context, are shown as empty cells.
 
 ```sysml
-rendering asSYSMODMap :> Views::renderings {
+rendering asSYSMODMap : AIRendering :> Views::renderings {
     doc /* Rendering of the exposed Project as SYSMOD Map. The cells, their Project features, and the steps that create them:
             * Title block: purpose, projectOwner, defaultProcess (setupProject), subProjects (modelSubProject).
             * A1: problemStatement, projectStakeholders, stakeholderNeeds (describeProblemStatement, identifyStakeholders, identifyStakeholderNeeds).
@@ -821,6 +898,7 @@ rendering asSYSMODMap :> Views::renderings {
             * tradeStudies and makes the context of their cell a variation whose variants are the alternatives.
             * Optional features the Project does not define, e.g., the functional context, are shown as empty cells.
             */
+    :>> create_prompt = "Create the SYSMOD Map of the exposed project: one landscape sheet with a grid like a city map. At the top, a title block with the project name, the purpose in one sentence, the name of the project owner, the sub-projects (if any), and the status of the step setupProject. Below it, a grid with the column headers 1 Brownfield, 2 System idea, 3 Specification, 4 Functional, 5 Logical, 6 Product, 7 Verification and validation, and the row headers A Concerns, B Black box, C White box. Fill the cells with these features of the project: A1 problemStatement, projectStakeholders, and stakeholderNeeds; A2 systemObjectives; A3 systemRequirementSpecification and the verification cases of verificationContext; A4 the #refinement dependencies from the functional elements to the system requirements; A5 the #refinement dependencies from the logical elements to the system requirements; A6 productSystemImpl satisfies systemRequirementSpecification; A7 the verification cases bound to the system under verification; B1 brownfieldContext; C1 brownfieldContextImpl; B2 systemIdeaContext; C2 systemIdeaContextImpl; B3 specificationContext with the system use cases; C3 specificationContextImpl; B4 functionalContext; C4 functionalContextImpl; B5 logicalContext and functional2logical; C5 logicalContextImpl and functionalImpl2logicalImpl; B6 productContext and logical2product; C6 productContextImpl and logicalImpl2productImpl; one cell spanning B7 and C7 with verificationContext and its verificationReports. In each cell, write its grid reference, a short title in plain words (e.g., 'Problem and needs', 'System idea'), and the names of the features it contains; if the project does not define a feature, e.g., no functional architecture, leave the cell empty and gray. Show the status of each cell from the StepStatus of the step of the project's defaultProcess that creates its features, including nested steps, e.g., modelFunctionalArchitecture for column 4: a status line with the status and the percentage (e.g., 'done · 100 %', 'in progress · 20 %'), and a cell color: green for done, amber for in progress, light gray for open, and hatched gray for skipped. If several steps create the features of a cell, e.g., specifyVerificationContext and performVerification in B7 to C7, show one status line per step. Add a small legend for the status colors. Use only the information of the exposed project; add nothing.";
 }
 ```
 
@@ -830,13 +908,297 @@ rendering asSYSMODMap :> Views::renderings {
 
 _Illustrative example based on the Delivery Drone example model ([sysmodMapView.svg](examples/views/sysmodMapView.svg))._
 
+<a id="view-problemstatementview"></a>
+
+### ProblemStatementView
+
+Product "Problem Statement": the problemStatement of the Project with its projectOwner as stakeholder and the brownfield system as subject.
+
+- **Name:** Problem Statement
+- **Specializes:** `GeneralView`, [SYSMODView](#view-sysmodview)
+- **Specialized by:** [ProblemStatementAIView](#view-problemstatementaiview)
+
+**Backward traceability**
+
+- **SYSMOD steps:** —
+- **Viewpoints:** [ProblemSolutionViewpoint](#viewpoint-problemsolutionviewpoint)
+- **Concerns:** [ProblemSolutionPitch](#concern-problemsolutionpitch), [MissionGoalsAndMeasures](#concern-missiongoalsandmeasures)
+- **Stakeholders:** [ProductManager](#stakeholder-productmanager), [Acquirer](#stakeholder-acquirer)
+- **ISO 15288 processes:** [Business or Mission Analysis](#process-businessormissionanalysis), [Acquisition](#process-acquisition)
+
+**Dependencies**
+
+- **Shows artifacts:** `problemStatement`
+- **Created by:** `DescribeProblemStatement`
+- **Builds on:** [ProjectView](#view-projectview) (`Project`)
+- **Information provided:** `problemStatementDescription`
+- **Traces to:** —
+- **Input for:** [ProjectView](#view-projectview), [StakeholdersView](#view-stakeholdersview), [StakeholderNeedsView](#view-stakeholderneedsview), [SystemIdeaView](#view-systemideaview), [SpecificationTreeView](#view-specificationtreeview)
+
+**Definition**
+
+```sysml
+view def ProblemStatementView :> StandardViewDefinitions::GeneralView, SYSMODView {
+    doc /* Product "Problem Statement": the problemStatement of the Project with its projectOwner as stakeholder
+            * and the brownfield system as subject.
+            */
+    attribute :>> name default "Problem Statement";
+    satisfy requirement psvp : ProblemSolutionViewpoint;
+    filter @SysML::ConcernUsage and (as SysML::ConcernUsage).name == "problemStatement";
+    render Views::asTreeDiagram;
+}
+```
+
+**Example**
+
+![ProblemStatementView example](examples/views/problemStatementView.svg)
+
+_Illustrative example based on the Delivery Drone example model ([problemStatementView.svg](examples/views/problemStatementView.svg))._
+
+<a id="view-problemstatementaiview"></a>
+
+### ProblemStatementAIView
+
+Product "Problem Statement" as an AI-generated one-page card for readers who do not read SysML, e.g., the project owner, the client, or managers. It specializes ProblemStatementView, i.e., it shows the same content (the problem statement with the project owner as stakeholder and the brownfield system as subject) and adds nothing, but replaces the tree diagram by the AI rendering asProblemStatementCard, a designed presentation without SysML notation.
+
+- **Name:** Problem Statement Overview
+- **Specializes:** [ProblemStatementView](#view-problemstatementview)
+
+**Backward traceability**
+
+- **SYSMOD steps:** —
+- **Viewpoints:** [ProblemSolutionViewpoint](#viewpoint-problemsolutionviewpoint) (inherited)
+- **Concerns:** [ProblemSolutionPitch](#concern-problemsolutionpitch), [MissionGoalsAndMeasures](#concern-missiongoalsandmeasures)
+- **Stakeholders:** [ProductManager](#stakeholder-productmanager), [Acquirer](#stakeholder-acquirer)
+- **ISO 15288 processes:** [Business or Mission Analysis](#process-businessormissionanalysis), [Acquisition](#process-acquisition)
+
+**Dependencies**
+
+- **Shows artifacts:** `problemStatement` (inherited)
+- **Created by:** `DescribeProblemStatement`
+- **Builds on:** [ProjectView](#view-projectview) (`Project`)
+- **Information provided:** `problemStatementDescription`
+- **Traces to:** —
+- **Input for:** —
+
+**Definition**
+
+```sysml
+view def ProblemStatementAIView :> ProblemStatementView {
+    doc /* Product "Problem Statement" as an AI-generated one-page card for readers who do not read SysML, e.g., the project
+            * owner, the client, or managers. It specializes ProblemStatementView, i.e., it shows the same content (the problem
+            * statement with the project owner as stakeholder and the brownfield system as subject) and adds nothing, but replaces
+            * the tree diagram by the AI rendering asProblemStatementCard, a designed presentation without SysML notation.
+            */
+    attribute :>> name default "Problem Statement Overview";
+    render asProblemStatementCard;
+}
+```
+
+Rendering `asProblemStatementCard`: AI rendering that turns the exposed problem statement into a one-page card in everyday language. The create_prompt defines the layout: the problem as a large quote, the pain points of today, a card with the project owner who has the problem, a card with today's (brownfield) system, and the priority as a badge; no solution.
+
+```sysml
+rendering asProblemStatementCard : AIRendering :> Views::renderings {
+    doc /* AI rendering that turns the exposed problem statement into a one-page card in everyday language. The create_prompt
+            * defines the layout: the problem as a large quote, the pain points of today, a card with the project owner who has
+            * the problem, a card with today's (brownfield) system, and the priority as a badge; no solution.
+            */
+    :>> create_prompt = "Create an attractive one-page card of the exposed problem statement for readers who do not know SysML, like a slide that opens a project kick-off. Use only the information of the exposed elements and their documentation; add nothing, invent no figures, and suggest no solution, since a problem statement is solution-free. Layout: (1) A headline 'The problem' and the core question or problem of the documentation as a large, highlighted quote in plain words. (2) If the documentation describes the limitations of today, a short list 'Today' with one warning icon per limitation (e.g., 'Drones must return to a ground dock to recharge'). (3) A card 'Who has the problem' with a person icon, the name of the project owner (the stakeholder of the problem statement), and the role in everyday words. (4) A card 'Today's system' with a simple icon, the name of the brownfield system (the subject) in everyday words (e.g., 'Delivery drone system' instead of 'deliveryDroneSystemImpl'), and one sentence from its documentation. (5) The priority of the problem statement as a colored badge (e.g., 'Priority: critical'). Use a calm color scheme with one accent color for the quote, rounded cards, simple icons, and generous white space. Use no SysML notation, no keywords, no stereotypes, and no technical identifiers.";
+}
+```
+
+**Example**
+
+![ProblemStatementAIView example](examples/views/problemStatementAIView.svg)
+
+_Illustrative example based on the Delivery Drone example model ([problemStatementAIView.svg](examples/views/problemStatementAIView.svg))._
+
+<a id="view-brownfieldarchitectureview"></a>
+
+### BrownfieldArchitectureView
+
+Product "Brownfield Architecture": the brownfield system with its parts, ports, interfaces, and connections.
+
+- **Name:** Brownfield Architecture
+- **Specializes:** `GeneralView`, [SYSMODView](#view-sysmodview)
+
+**Backward traceability**
+
+- **SYSMOD steps:** —
+- **Viewpoints:** [ProblemSolutionViewpoint](#viewpoint-problemsolutionviewpoint)
+- **Concerns:** [ProblemSolutionPitch](#concern-problemsolutionpitch), [MissionGoalsAndMeasures](#concern-missiongoalsandmeasures)
+- **Stakeholders:** [ProductManager](#stakeholder-productmanager), [Acquirer](#stakeholder-acquirer)
+- **ISO 15288 processes:** [Business or Mission Analysis](#process-businessormissionanalysis), [Acquisition](#process-acquisition)
+
+**Dependencies**
+
+_Not tied to Project artifacts; the view shows whatever a project exposes, e.g., a use case package._
+
+**Definition**
+
+```sysml
+view def BrownfieldArchitectureView :> StandardViewDefinitions::GeneralView, SYSMODView {
+    doc /* Product "Brownfield Architecture": the brownfield system with its parts, ports, interfaces, and connections. */
+    attribute :>> name default "Brownfield Architecture";
+    satisfy requirement psvp : ProblemSolutionViewpoint;
+    filter @SysML::PartUsage or @SysML::PortUsage or @SysML::InterfaceUsage or @SysML::ConnectionUsage;
+    render Views::asInterconnectionDiagram;
+}
+```
+
+**Example**
+
+![BrownfieldArchitectureView example](examples/views/brownfieldArchitectureView.svg)
+
+_Illustrative example based on the Delivery Drone example model ([brownfieldArchitectureView.svg](examples/views/brownfieldArchitectureView.svg))._
+
+<a id="view-mbseenvironmentview"></a>
+
+### MBSEEnvironmentView
+
+The MBSE environment of a project (MBSEMethodology::MBSEEnvironment, e.g., SYSMODEnvironment): its tools, its roles, its organization units, and its methodology as parts, and the connections of the tools and roles to the methodology, as an interconnection diagram. Unlike the other view definitions, it shows no product of the SYSMOD Project but the environment in which the project is performed.
+
+- **Name:** MBSE Environment
+- **Specializes:** `InterconnectionView`, [SYSMODView](#view-sysmodview)
+- **Specialized by:** [MBSEEnvironmentAIView](#view-mbseenvironmentaiview)
+
+**Backward traceability**
+
+- **SYSMOD steps:** —
+- **Viewpoints:** [MBSEEnvironmentViewpoint](#viewpoint-mbseenvironmentviewpoint)
+- **Concerns:** [MBSEEnvironmentSetup](#concern-mbseenvironmentsetup)
+- **Stakeholders:** [ProcessEngineer](#stakeholder-processengineer), [InfrastructureManager](#stakeholder-infrastructuremanager), [ProjectManager](#stakeholder-projectmanager)
+- **ISO 15288 processes:** [Life Cycle Model Management](#process-lifecyclemodelmanagement), [Infrastructure Management](#process-infrastructuremanagement), [Project Planning](#process-projectplanning), [Project Assessment and Control](#process-projectassessmentandcontrol)
+
+**Dependencies**
+
+_Not tied to Project artifacts; the view shows whatever a project exposes, see its specializations._
+
+**Definition**
+
+```sysml
+view def MBSEEnvironmentView :> StandardViewDefinitions::InterconnectionView, SYSMODView {
+    doc /* The MBSE environment of a project (MBSEMethodology::MBSEEnvironment, e.g., SYSMODEnvironment): its tools, its roles,
+            * its organization units, and its methodology as parts, and the connections of the tools and roles to the
+            * methodology, as an interconnection diagram. Unlike the other view definitions, it shows no product of the
+            * SYSMOD Project but the environment in which the project is performed.
+            */
+    attribute :>> name default "MBSE Environment";
+    satisfy requirement mevp : MBSEEnvironmentViewpoint;
+    filter @SysML::PartUsage or @SysML::ConnectionUsage;
+    render Views::asInterconnectionDiagram;
+}
+```
+
+**Example**
+
+![MBSEEnvironmentView example](examples/views/mbseEnvironmentView.svg)
+
+_Illustrative example based on the Delivery Drone example model ([mbseEnvironmentView.svg](examples/views/mbseEnvironmentView.svg))._
+
+<a id="view-mbseenvironmentaiview"></a>
+
+### MBSEEnvironmentAIView
+
+The MBSE environment of a project as an AI-generated picture for readers who do not read SysML, e.g., managers, new team members, or IT: who works with which tools on which part of the methodology. It specializes MBSEEnvironmentView and replaces the interconnection diagram by the AI rendering asEnvironmentMap.
+
+- **Name:** MBSE Environment Map
+- **Specializes:** [MBSEEnvironmentView](#view-mbseenvironmentview)
+
+**Backward traceability**
+
+- **SYSMOD steps:** —
+- **Viewpoints:** [MBSEEnvironmentViewpoint](#viewpoint-mbseenvironmentviewpoint) (inherited)
+- **Concerns:** [MBSEEnvironmentSetup](#concern-mbseenvironmentsetup)
+- **Stakeholders:** [ProcessEngineer](#stakeholder-processengineer), [InfrastructureManager](#stakeholder-infrastructuremanager), [ProjectManager](#stakeholder-projectmanager)
+- **ISO 15288 processes:** [Life Cycle Model Management](#process-lifecyclemodelmanagement), [Infrastructure Management](#process-infrastructuremanagement), [Project Planning](#process-projectplanning), [Project Assessment and Control](#process-projectassessmentandcontrol)
+
+**Dependencies**
+
+_Not tied to Project artifacts; the view shows whatever a project exposes, e.g., a use case package._
+
+**Definition**
+
+```sysml
+view def MBSEEnvironmentAIView :> MBSEEnvironmentView {
+    doc /* The MBSE environment of a project as an AI-generated picture for readers who do not read SysML, e.g., managers,
+            * new team members, or IT: who works with which tools on which part of the methodology. It specializes
+            * MBSEEnvironmentView and replaces the interconnection diagram by the AI rendering asEnvironmentMap.
+            */
+    attribute :>> name default "MBSE Environment Map";
+    render asEnvironmentMap;
+}
+```
+
+Rendering `asEnvironmentMap`: AI rendering that turns the exposed MBSE environment into a one-page map in everyday language. The create_prompt defines the structure: the methodology in the center, the roles as people icons on one side, the tools as application icons on the other, the organization units as groups around the roles, and plain-language lines for "works in" and "supports".
+
+```sysml
+rendering asEnvironmentMap : AIRendering :> Views::renderings {
+    doc /* AI rendering that turns the exposed MBSE environment into a one-page map in everyday language. The create_prompt
+            * defines the structure: the methodology in the center, the roles as people icons on one side, the tools as
+            * application icons on the other, the organization units as groups around the roles, and plain-language lines
+            * for "works in" and "supports".
+            */
+    :>> create_prompt = "Create a one-page picture of the exposed MBSE environment for readers who do not know SysML. Put the methodology in the center as a rounded box with its name and its processes as short phrases. Show each role as a person icon with its name in everyday words (e.g., 'System Architect') on the left, grouped in boxes for the organization units they belong to. Show each tool as an application icon with its name on the right. Draw a line from each role to the methodology labeled 'works in', and from each tool to the methodology labeled 'supports'. If a tool holds the master data of a product, write the product below the tool icon as 'keeps: <product>'. Use no SysML notation, no stereotypes, and no technical identifiers; add a one-sentence caption that explains what the picture shows.";
+}
+```
+
+**Example**
+
+![MBSEEnvironmentAIView example](examples/views/mbseEnvironmentAIView.svg)
+
+_Illustrative example based on the Delivery Drone example model ([mbseEnvironmentAIView.svg](examples/views/mbseEnvironmentAIView.svg))._
+
+<a id="view-systemcontextview"></a>
+
+### SystemContextView
+
+Base view for the system contexts. Shows the parts, ports, interfaces, connections, and use cases of the exposed system context as an interconnection diagram, without library elements.
+
+- **Name:** System Context
+- **Specializes:** `InterconnectionView`, [SYSMODView](#view-sysmodview)
+- **Specialized by:** [SystemIdeaView](#view-systemideaview), [SpecificationSystemView](#view-specificationsystemview)
+
+**Backward traceability**
+
+- **SYSMOD steps:** —
+- **Viewpoints:** —
+- **Concerns:** —
+- **Stakeholders:** —
+- **ISO 15288 processes:** —
+
+**Dependencies**
+
+_Not tied to Project artifacts; the view shows whatever a project exposes, see its specializations._
+
+**Definition**
+
+```sysml
+view def SystemContextView :> StandardViewDefinitions::InterconnectionView, SYSMODView {
+    doc /* Base view for the system contexts. Shows the parts, ports, interfaces, connections, and use cases
+        * of the exposed system context as an interconnection diagram, without library elements.
+        */
+    attribute :>> name default "System Context";
+    filter @SysML::PartUsage or @SysML::PortUsage or @SysML::InterfaceUsage or @SysML::ConnectionUsage or @SysML::UseCaseUsage;
+    filter not (@KerML::Element::isLibraryElement);
+    render Views::asInterconnectionDiagram;
+}
+```
+
+**Example**
+
+![SystemContextView example](examples/views/systemContextView.svg)
+
+_Illustrative example based on the Delivery Drone example model ([systemContextView.svg](examples/views/systemContextView.svg))._
+
 <a id="view-singlestakeholderview"></a>
 
 ### SingleStakeholderView
 
-Shows the exposed stakeholder
+A single exposed stakeholder, e.g., the project owner, as text.
 
-- **Specializes:** `GeneralView`
+- **Name:** Stakeholder
+- **Specializes:** `GeneralView`, [SYSMODView](#view-sysmodview)
 
 **Backward traceability**
 
@@ -853,8 +1215,9 @@ _Not tied to Project artifacts; the view shows whatever a project exposes, e.g.,
 **Definition**
 
 ```sysml
-view def SingleStakeholderView :> StandardViewDefinitions::GeneralView {
-    doc /* Shows the exposed stakeholder */
+view def SingleStakeholderView :> StandardViewDefinitions::GeneralView, SYSMODView {
+    doc /* A single exposed stakeholder, e.g., the project owner, as text. */
+    attribute :>> name default "Stakeholder";
     filter @SysML::PartUsage and (istype SYSMOD::ExtendedStakeholder);
     render asText;
 }
@@ -876,9 +1239,10 @@ _No example yet._
 
 ### StakeholderView
 
-Shows the exposed stakeholders
+The exposed stakeholders as table.
 
-- **Specializes:** `GeneralView`
+- **Name:** Stakeholder Table
+- **Specializes:** `GeneralView`, [SYSMODView](#view-sysmodview)
 
 **Backward traceability**
 
@@ -895,8 +1259,9 @@ _Not tied to Project artifacts; the view shows whatever a project exposes, e.g.,
 **Definition**
 
 ```sysml
-view def StakeholderView :> StandardViewDefinitions::GeneralView {
-    doc /* Shows the exposed stakeholders */
+view def StakeholderView :> StandardViewDefinitions::GeneralView, SYSMODView {
+    doc /* The exposed stakeholders as table. */
+    attribute :>> name default "Stakeholder Table";
     filter @SysML::PartUsage and (istype SYSMOD::ExtendedStakeholder);
     render Views::asElementTable;
 }
@@ -906,154 +1271,14 @@ view def StakeholderView :> StandardViewDefinitions::GeneralView {
 
 _No example yet._
 
-<a id="view-systemcontextview"></a>
-
-### SystemContextView
-
-Base view for the system contexts. Shows the parts, ports, interfaces, connections, and use cases of the exposed system context as an interconnection diagram, without library elements.
-
-- **Specializes:** `InterconnectionView`
-- **Specialized by:** [SystemIdeaView](#view-systemideaview), [SpecificationSystemView](#view-specificationsystemview)
-
-**Backward traceability**
-
-- **SYSMOD steps:** —
-- **Viewpoints:** —
-- **Concerns:** —
-- **Stakeholders:** —
-- **ISO 15288 processes:** —
-
-**Dependencies**
-
-_Not tied to Project artifacts; the view shows whatever a project exposes, see its specializations._
-
-**Definition**
-
-```sysml
-view def SystemContextView :> StandardViewDefinitions::InterconnectionView {
-    doc /* Base view for the system contexts. Shows the parts, ports, interfaces, connections, and use cases
-        * of the exposed system context as an interconnection diagram, without library elements.
-        */
-    filter @SysML::PartUsage or @SysML::PortUsage or @SysML::InterfaceUsage or @SysML::ConnectionUsage or @SysML::UseCaseUsage;
-    filter not (@KerML::Element::isLibraryElement);
-    render Views::asInterconnectionDiagram;
-}
-```
-
-**Example**
-
-![SystemContextView example](examples/views/systemContextView.svg)
-
-_Illustrative example based on the Delivery Drone example model ([systemContextView.svg](examples/views/systemContextView.svg))._
-
-<a id="view-problemstatementview"></a>
-
-### ProblemStatementView
-
-Product "Problem Statement": the problemStatement of the Project with its projectOwner as stakeholder and the brownfield system as subject.
-
-- **Specializes:** `GeneralView`
-- **Specialized by:** [ProblemStatementAIView](#view-problemstatementaiview)
-
-**Backward traceability**
-
-- **SYSMOD steps:** `DescribeProblemStatement` (`'Delivery Drone Project'::problemStatementView`)
-- **Viewpoints:** [ProblemSolutionViewpoint](#viewpoint-problemsolutionviewpoint)
-- **Concerns:** [ProblemSolutionPitch](#concern-problemsolutionpitch), [MissionGoalsAndMeasures](#concern-missiongoalsandmeasures)
-- **Stakeholders:** [ProductManager](#stakeholder-productmanager), [Acquirer](#stakeholder-acquirer)
-- **ISO 15288 processes:** [Business or Mission Analysis](#process-businessormissionanalysis), [Acquisition](#process-acquisition)
-
-**Dependencies**
-
-- **Shows artifacts:** `problemStatement`
-- **Created by:** `DescribeProblemStatement`
-- **Builds on:** [ProjectView](#view-projectview) (`Project`)
-- **Information provided:** `problemStatementDescription`
-- **Traces to:** —
-- **Input for:** [StakeholdersView](#view-stakeholdersview), [StakeholderNeedsView](#view-stakeholderneedsview), [SystemIdeaView](#view-systemideaview), [SpecificationTreeView](#view-specificationtreeview)
-
-**Definition**
-
-```sysml
-view def ProblemStatementView :> StandardViewDefinitions::GeneralView {
-    doc /* Product "Problem Statement": the problemStatement of the Project with its projectOwner as stakeholder
-            * and the brownfield system as subject.
-            */
-    satisfy requirement psvp : ProblemSolutionViewpoint;
-    filter @SysML::ConcernUsage and (as SysML::ConcernUsage).name == "problemStatement";
-    render Views::asTreeDiagram;
-}
-```
-
-**Example**
-
-![ProblemStatementView example](examples/views/problemStatementView.svg)
-
-_Illustrative example based on the Delivery Drone example model ([problemStatementView.svg](examples/views/problemStatementView.svg))._
-
-<a id="view-problemstatementaiview"></a>
-
-### ProblemStatementAIView
-
-Product "Problem Statement" as an AI-generated summary: a short markdown text with the problem statement, project owner, and brownfield system.
-
-- **Specializes:** [ProblemStatementView](#view-problemstatementview)
-
-**Backward traceability**
-
-- **SYSMOD steps:** `DescribeProblemStatement` (`'Delivery Drone Project'::problemStatementAIView`)
-- **Viewpoints:** [ProblemSolutionViewpoint](#viewpoint-problemsolutionviewpoint) (inherited)
-- **Concerns:** [ProblemSolutionPitch](#concern-problemsolutionpitch), [MissionGoalsAndMeasures](#concern-missiongoalsandmeasures)
-- **Stakeholders:** [ProductManager](#stakeholder-productmanager), [Acquirer](#stakeholder-acquirer)
-- **ISO 15288 processes:** [Business or Mission Analysis](#process-businessormissionanalysis), [Acquisition](#process-acquisition)
-
-**Dependencies**
-
-- **Shows artifacts:** `problemStatement` (inherited)
-- **Created by:** `DescribeProblemStatement`
-- **Builds on:** [ProjectView](#view-projectview) (`Project`)
-- **Information provided:** `problemStatementDescription`
-- **Traces to:** —
-- **Input for:** —
-
-**Definition**
-
-```sysml
-view def ProblemStatementAIView :> ProblemStatementView {
-    doc /* Product "Problem Statement" as an AI-generated summary: a short markdown text with the problem statement, project owner, and brownfield system. */
-    render asMarkdown {
-        :>> title = "Problem Statement";
-    }
-}
-```
-
-Rendering `asMarkdown`: AI rendering that turns the exposed elements into markdown text with a headline. The create_prompt defines the structure: the title as headline and the exposed element as text below, e.g., the problem statement in ProblemStatementAIView.
-
-```sysml
-rendering asMarkdown : AIRendering :> Views::renderings {
-    doc /* AI rendering that turns the exposed elements into markdown text with a headline. The create_prompt defines the structure:
-            * the title as headline and the exposed element as text below, e.g., the problem statement in ProblemStatementAIView.
-            */
-    attribute title : ScalarValues::String {
-        doc /* The headline of the markdown text, set by the view, e.g., "Problem Statement". */
-    }
-    :>> create_prompt = "Create pure text in markdown with a headline <title>, and below the exposed element as text.";
-}
-```
-
-**Example**
-
-![ProblemStatementAIView example](examples/views/problemStatementAIView.svg)
-
-_Illustrative example based on the Delivery Drone example model ([problemStatementAIView.svg](examples/views/problemStatementAIView.svg))._
-
 <a id="view-stakeholdersview"></a>
 
 ### StakeholdersView
 
 Product "Stakeholders": the projectStakeholders with their risk, effort, attention, and categories.
 
-- **Specializes:** `GridView`
+- **Name:** Stakeholders
+- **Specializes:** `GridView`, [SYSMODView](#view-sysmodview)
 
 **Backward traceability**
 
@@ -1075,8 +1300,9 @@ Product "Stakeholders": the projectStakeholders with their risk, effort, attenti
 **Definition**
 
 ```sysml
-view def StakeholdersView :> StandardViewDefinitions::GridView {
+view def StakeholdersView :> StandardViewDefinitions::GridView, SYSMODView {
     doc /* Product "Stakeholders": the projectStakeholders with their risk, effort, attention, and categories. */
+    attribute :>> name default "Stakeholders";
     satisfy requirement rvp : RequirementsViewpoint;
     filter @StakeholderMetadata;
     render Views::asElementTable;
@@ -1095,7 +1321,8 @@ _Illustrative example based on the Delivery Drone example model ([stakeholdersVi
 
 Product "Stakeholder Needs": the stakeholderNeeds of the Project, framed by the problemStatement and traced to the projectStakeholders they come from.
 
-- **Specializes:** `GeneralView`
+- **Name:** Stakeholder Needs
+- **Specializes:** `GeneralView`, [SYSMODView](#view-sysmodview)
 
 **Backward traceability**
 
@@ -1117,10 +1344,11 @@ Product "Stakeholder Needs": the stakeholderNeeds of the Project, framed by the 
 **Definition**
 
 ```sysml
-view def StakeholderNeedsView :> StandardViewDefinitions::GeneralView {
+view def StakeholderNeedsView :> StandardViewDefinitions::GeneralView, SYSMODView {
     doc /* Product "Stakeholder Needs": the stakeholderNeeds of the Project, framed by the problemStatement
             * and traced to the projectStakeholders they come from.
             */
+    attribute :>> name default "Stakeholder Needs";
     satisfy requirement rvp : RequirementsViewpoint;
     filter @SysML::ConcernUsage or @ExtendedConcernMetadata or @StakeholderMetadata;
     render Views::asTreeDiagram;
@@ -1139,6 +1367,7 @@ _Illustrative example based on the Delivery Drone example model ([stakeholderNee
 
 Product "The System Idea": the systemIdeaContext and systemIdeaContextImpl of the Project that answer the problemStatement.
 
+- **Name:** System Idea
 - **Specializes:** [SystemContextView](#view-systemcontextview)
 
 **Backward traceability**
@@ -1165,6 +1394,7 @@ view def SystemIdeaView :> SystemContextView {
     doc /* Product "The System Idea": the systemIdeaContext and systemIdeaContextImpl of the Project
             * that answer the problemStatement.
             */
+    attribute :>> name default "System Idea";
     satisfy requirement psvp : ProblemSolutionViewpoint;
 }
 ```
@@ -1181,11 +1411,12 @@ _Illustrative example based on the Delivery Drone example model ([systemIdeaView
 
 Product "The System Idea": the systemObjectives of the Project, i.e., the measurable goals of the system idea that direct the development, with the projectOwner as stakeholder, the system idea as subject, and the stakeholderNeeds they frame.
 
-- **Specializes:** `GeneralView`
+- **Name:** System Objectives
+- **Specializes:** `GeneralView`, [SYSMODView](#view-sysmodview)
 
 **Backward traceability**
 
-- **SYSMOD steps:** `DefineSystemObjectives` (`'Delivery Drone Project'::systemObjectivesView`)
+- **SYSMOD steps:** —
 - **Viewpoints:** [ProblemSolutionViewpoint](#viewpoint-problemsolutionviewpoint)
 - **Concerns:** [ProblemSolutionPitch](#concern-problemsolutionpitch), [MissionGoalsAndMeasures](#concern-missiongoalsandmeasures)
 - **Stakeholders:** [ProductManager](#stakeholder-productmanager), [Acquirer](#stakeholder-acquirer)
@@ -1203,11 +1434,12 @@ Product "The System Idea": the systemObjectives of the Project, i.e., the measur
 **Definition**
 
 ```sysml
-view def SystemObjectivesView :> StandardViewDefinitions::GeneralView {
+view def SystemObjectivesView :> StandardViewDefinitions::GeneralView, SYSMODView {
     doc /* Product "The System Idea": the systemObjectives of the Project, i.e., the measurable goals of the system idea
             * that direct the development, with the projectOwner as stakeholder, the system idea as subject,
             * and the stakeholderNeeds they frame.
             */
+    attribute :>> name default "System Objectives";
     satisfy requirement psvp : ProblemSolutionViewpoint;
     filter @SysML::ConcernUsage;
     render Views::asTreeDiagram;
@@ -1226,6 +1458,7 @@ _Illustrative example based on the Delivery Drone example model ([systemObjectiv
 
 Product "The Specification System": the specificationContext of the Project that defines the system boundary with the actors, the system ports, and the actorSystemInterfaces.
 
+- **Name:** Specification System
 - **Specializes:** [SystemContextView](#view-systemcontextview)
 
 **Backward traceability**
@@ -1243,7 +1476,7 @@ Product "The Specification System": the specificationContext of the Project that
 - **Builds on:** [StakeholderNeedsView](#view-stakeholderneedsview) (`stakeholderNeeds`), [SystemIdeaView](#view-systemideaview) (`systemIdeaContext`), [SystemObjectivesView](#view-systemobjectivesview) (`systemObjectives`), [TradeStudyView](#view-tradestudyview) (`systemObjectives`)
 - **Information provided:** `specificationArchitectureDescription`, `useCaseDescriptions`, `systemRequirementsDescription`, `verificationArchitectureDescription`
 - **Traces to:** [SystemIdeaView](#view-systemideaview) (specificationContext specializes systemIdeaContext; specificationContextImpl specializes systemIdeaContextImpl)
-- **Input for:** [FunctionalArchitectureView](#view-functionalarchitectureview), [LogicalArchitectureView](#view-logicalarchitectureview), [ProductArchitectureView](#view-productarchitectureview), [ArchitectureAllocationView](#view-architectureallocationview), [SpecificationTreeView](#view-specificationtreeview), [VerificationAndValidationView](#view-verificationandvalidationview), [VerificationMatrixView](#view-verificationmatrixview), [TradeStudyView](#view-tradestudyview)
+- **Input for:** [ProjectView](#view-projectview), [ArchitectureView](#view-architectureview), [ArchitectureAllocationView](#view-architectureallocationview), [SpecificationTreeView](#view-specificationtreeview), [VerificationAndValidationView](#view-verificationandvalidationview), [VerificationMatrixView](#view-verificationmatrixview), [TradeStudyView](#view-tradestudyview)
 
 **Definition**
 
@@ -1252,6 +1485,7 @@ view def SpecificationSystemView :> SystemContextView {
     doc /* Product "The Specification System": the specificationContext of the Project that defines
             * the system boundary with the actors, the system ports, and the actorSystemInterfaces.
             */
+    attribute :>> name default "Specification System";
     satisfy requirement ivp : InterfaceViewpoint;
 }
 ```
@@ -1268,7 +1502,8 @@ _Illustrative example based on the Delivery Drone example model ([specificationS
 
 Product "Use Cases": the system use cases of the specificationContext with their actors and subject.
 
-- **Specializes:** `GeneralView`
+- **Name:** System Use Cases
+- **Specializes:** `GeneralView`, [SYSMODView](#view-sysmodview)
 
 **Backward traceability**
 
@@ -1290,8 +1525,9 @@ Product "Use Cases": the system use cases of the specificationContext with their
 **Definition**
 
 ```sysml
-view def UseCasesView :> StandardViewDefinitions::GeneralView {
+view def UseCasesView :> StandardViewDefinitions::GeneralView, SYSMODView {
     doc /* Product "Use Cases": the system use cases of the specificationContext with their actors and subject. */
+    attribute :>> name default "System Use Cases";
     satisfy requirement ucvp : UseCaseViewpoint;
     filter @SystemUseCaseMetadata or @SecondaryUseCaseMetadata or @SystemProcessMetadata or @ContinuousUseCaseMetadata
         or @SysML::UseCaseUsage or @system or @user or @externalSystem or @environmentalEffect;
@@ -1311,7 +1547,8 @@ _Illustrative example based on the Delivery Drone example model ([useCasesView.s
 
 Product "Use Cases": the flow of a single system use case, step by step.
 
-- **Specializes:** `ActionFlowView`
+- **Name:** Use Case Flow
+- **Specializes:** `ActionFlowView`, [SYSMODView](#view-sysmodview)
 
 **Backward traceability**
 
@@ -1333,8 +1570,9 @@ Product "Use Cases": the flow of a single system use case, step by step.
 **Definition**
 
 ```sysml
-view def UseCaseFlowView :> StandardViewDefinitions::ActionFlowView {
+view def UseCaseFlowView :> StandardViewDefinitions::ActionFlowView, SYSMODView {
     doc /* Product "Use Cases": the flow of a single system use case, step by step. */
+    attribute :>> name default "Use Case Flow";
     satisfy requirement ucvp : UseCaseViewpoint;
 }
 ```
@@ -1351,7 +1589,8 @@ _Illustrative example based on the Delivery Drone example model ([useCaseFlowVie
 
 Product "System Requirements": the systemRequirementSpecification of the Project with the projectOwner as stakeholder and the system requirements that frame the stakeholderNeeds.
 
-- **Specializes:** `GridView`
+- **Name:** System Requirements
+- **Specializes:** `GridView`, [SYSMODView](#view-sysmodview)
 
 **Backward traceability**
 
@@ -1373,10 +1612,11 @@ Product "System Requirements": the systemRequirementSpecification of the Project
 **Definition**
 
 ```sysml
-view def SystemRequirementsView :> StandardViewDefinitions::GridView {
+view def SystemRequirementsView :> StandardViewDefinitions::GridView, SYSMODView {
     doc /* Product "System Requirements": the systemRequirementSpecification of the Project
             * with the projectOwner as stakeholder and the system requirements that frame the stakeholderNeeds.
             */
+    attribute :>> name default "System Requirements";
     satisfy requirement rvp : RequirementsViewpoint;
     filter @ExtendedRequirementMetadata or @SysML::RequirementUsage;
     render Views::asElementTable;
@@ -1389,14 +1629,15 @@ view def SystemRequirementsView :> StandardViewDefinitions::GridView {
 
 _Illustrative example based on the Delivery Drone example model ([systemRequirementsView.svg](examples/views/systemRequirementsView.svg))._
 
-<a id="view-solutionarchitectureview"></a>
+<a id="view-architectureview"></a>
 
-### SolutionArchitectureView (abstract)
+### ArchitectureView
 
-Product "Functional, Logical, Product Architecture": base view for the solution architectures.
+Products "Functional Architecture", "Logical Architecture", and "Product Architecture": the black box and white box contexts of a solution architecture of the Project as interconnection diagram, i.e., functionalContext and functionalContextImpl with the functional blocks, logicalContext and logicalContextImpl with the technology-independent building blocks, or productContext and productContextImpl with the concrete building blocks of the system. Also used for the white box brownfield context (product "Brownfield System"). ArchitectureAIView shows the same contexts as AI-generated architecture picture.
 
-- **Specializes:** `InterconnectionView`
-- **Specialized by:** [FunctionalArchitectureView](#view-functionalarchitectureview), [LogicalArchitectureView](#view-logicalarchitectureview), [ProductArchitectureView](#view-productarchitectureview)
+- **Name:** Architecture
+- **Specializes:** `InterconnectionView`, [SYSMODView](#view-sysmodview)
+- **Specialized by:** [ArchitectureAIView](#view-architectureaiview)
 
 **Backward traceability**
 
@@ -1408,13 +1649,25 @@ Product "Functional, Logical, Product Architecture": base view for the solution 
 
 **Dependencies**
 
-_Not tied to Project artifacts; the view shows whatever a project exposes, see its specializations._
+- **Shows artifacts:** `functionalContext`, `functionalContextImpl`, `logicalContext`, `logicalContextImpl`, `productContext`, `productContextImpl`
+- **Created by:** `ModelSolutionArchitecture`, `IntegrateSubProjects`
+- **Builds on:** [SpecificationSystemView](#view-specificationsystemview) (`specificationContext`), [ProjectView](#view-projectview) (`subProjects`), [SpecificationTreeView](#view-specificationtreeview) (`subProjects`)
+- **Information provided:** `functionalArchitectureDescription`, `logicalArchitectureDescription`, `productArchitectureDescription`
+- **Traces to:** [SpecificationSystemView](#view-specificationsystemview) (functionalContext specializes specificationContext; logicalContext specializes specificationContext; logicalContextImpl specializes specificationContextImpl; productContext specializes specificationContext; productContextImpl specializes specificationContextImpl), [SystemRequirementsView](#view-systemrequirementsview) (productContextImpl satisfies systemRequirementSpecification), [SpecificationTreeView](#view-specificationtreeview) (productContextImpl satisfies systemRequirementSpecification)
+- **Input for:** [ProjectView](#view-projectview), [SpecificationTreeView](#view-specificationtreeview)
 
 **Definition**
 
 ```sysml
-abstract view def SolutionArchitectureView :> StandardViewDefinitions::InterconnectionView {
-    doc /* Product "Functional, Logical, Product Architecture": base view for the solution architectures. */
+view def ArchitectureView :> StandardViewDefinitions::InterconnectionView, SYSMODView {
+    doc /* Products "Functional Architecture", "Logical Architecture", and "Product Architecture": the black box and white box
+            * contexts of a solution architecture of the Project as interconnection diagram, i.e., functionalContext and
+            * functionalContextImpl with the functional blocks, logicalContext and logicalContextImpl with the technology-independent
+            * building blocks, or productContext and productContextImpl with the concrete building blocks of the system.
+            * Also used for the white box brownfield context (product "Brownfield System"). ArchitectureAIView shows the same
+            * contexts as AI-generated architecture picture.
+            */
+    attribute :>> name default "Architecture";
     satisfy requirement avp : ArchitectureViewpoint;
     filter @SystemContextMetadata or @system or @SysML::PartUsage or @SysML::PortUsage
         or @SysML::InterfaceUsage or @SysML::ConnectionUsage;
@@ -1425,54 +1678,26 @@ abstract view def SolutionArchitectureView :> StandardViewDefinitions::Interconn
 
 **Example**
 
-Abstract view definition; see the examples of [FunctionalArchitectureView](#view-functionalarchitectureview), [LogicalArchitectureView](#view-logicalarchitectureview), [ProductArchitectureView](#view-productarchitectureview).
-
-<a id="view-functionalarchitectureview"></a>
-
-### FunctionalArchitectureView
-
-The functionalContext and functionalContextImpl of the Project with the functional blocks of the functional system.
-
-- **Specializes:** [SolutionArchitectureView](#view-solutionarchitectureview)
-
-**Backward traceability**
-
-- **SYSMOD steps:** —
-- **Viewpoints:** [ArchitectureViewpoint](#viewpoint-architectureviewpoint) (inherited)
-- **Concerns:** [ProblemSolutionIntegration](#concern-problemsolutionintegration), [DesignConsistency](#concern-designconsistency)
-- **Stakeholders:** [SystemArchitect](#stakeholder-systemarchitect), [DesignEngineer](#stakeholder-designengineer)
-- **ISO 15288 processes:** [System Architecture Definition](#process-systemarchitecturedefinition), [Design Definition](#process-designdefinition), [Implementation](#process-implementation)
-
-**Dependencies**
-
-- **Shows artifacts:** `functionalContext`, `functionalContextImpl`
-- **Created by:** `ModelSolutionArchitecture`
-- **Builds on:** [SpecificationSystemView](#view-specificationsystemview) (`specificationContext`)
-- **Information provided:** `functionalArchitectureDescription`, `logicalArchitectureDescription`, `productArchitectureDescription`
-- **Traces to:** [SpecificationSystemView](#view-specificationsystemview) (functionalContext specializes specificationContext)
-- **Input for:** —
-
-**Definition**
-
-```sysml
-view def FunctionalArchitectureView :> SolutionArchitectureView {
-    doc /* The functionalContext and functionalContextImpl of the Project with the functional blocks of the functional system. */
-}
-```
-
-**Example**
-
-![FunctionalArchitectureView example](examples/views/functionalArchitectureView.svg)
+![ArchitectureView example](examples/views/functionalArchitectureView.svg)
 
 _Illustrative example based on the Delivery Drone example model ([functionalArchitectureView.svg](examples/views/functionalArchitectureView.svg))._
 
-<a id="view-logicalarchitectureview"></a>
+![ArchitectureView example](examples/views/logicalArchitectureView.svg)
 
-### LogicalArchitectureView
+_Illustrative example based on the Delivery Drone example model ([logicalArchitectureView.svg](examples/views/logicalArchitectureView.svg))._
 
-The logicalContext and logicalContextImpl of the Project with the technology-independent building blocks of the logical system.
+![ArchitectureView example](examples/views/productArchitectureView.svg)
 
-- **Specializes:** [SolutionArchitectureView](#view-solutionarchitectureview)
+_Illustrative example based on the Delivery Drone example model ([productArchitectureView.svg](examples/views/productArchitectureView.svg))._
+
+<a id="view-architectureaiview"></a>
+
+### ArchitectureAIView
+
+Products "Brownfield System", "Functional Architecture", "Logical Architecture", and "Product Architecture" as an AI-generated architecture picture for readers who do not read SysML, e.g., the project owner, managers, suppliers, or new team members: the system with its building blocks, the actors around it, and what flows between them. It specializes ArchitectureView and replaces the interconnection diagram by the AI rendering asArchitecturePicture.
+
+- **Name:** Architecture Picture
+- **Specializes:** [ArchitectureView](#view-architectureview)
 
 **Backward traceability**
 
@@ -1484,73 +1709,52 @@ The logicalContext and logicalContextImpl of the Project with the technology-ind
 
 **Dependencies**
 
-- **Shows artifacts:** `logicalContext`, `logicalContextImpl`
-- **Created by:** `ModelSolutionArchitecture`
-- **Builds on:** [SpecificationSystemView](#view-specificationsystemview) (`specificationContext`)
+- **Shows artifacts:** `functionalContext`, `functionalContextImpl`, `logicalContext`, `logicalContextImpl`, `productContext`, `productContextImpl` (inherited)
+- **Created by:** `ModelSolutionArchitecture`, `IntegrateSubProjects`
+- **Builds on:** [SpecificationSystemView](#view-specificationsystemview) (`specificationContext`), [ProjectView](#view-projectview) (`subProjects`), [SpecificationTreeView](#view-specificationtreeview) (`subProjects`)
 - **Information provided:** `functionalArchitectureDescription`, `logicalArchitectureDescription`, `productArchitectureDescription`
-- **Traces to:** [SpecificationSystemView](#view-specificationsystemview) (logicalContext specializes specificationContext; logicalContextImpl specializes specificationContextImpl)
+- **Traces to:** [SpecificationSystemView](#view-specificationsystemview) (functionalContext specializes specificationContext; logicalContext specializes specificationContext; logicalContextImpl specializes specificationContextImpl; productContext specializes specificationContext; productContextImpl specializes specificationContextImpl), [SystemRequirementsView](#view-systemrequirementsview) (productContextImpl satisfies systemRequirementSpecification), [SpecificationTreeView](#view-specificationtreeview) (productContextImpl satisfies systemRequirementSpecification)
 - **Input for:** —
 
 **Definition**
 
 ```sysml
-view def LogicalArchitectureView :> SolutionArchitectureView {
-    doc /* The logicalContext and logicalContextImpl of the Project with the technology-independent building blocks of the logical system. */
+view def ArchitectureAIView :> ArchitectureView {
+    doc /* Products "Brownfield System", "Functional Architecture", "Logical Architecture", and "Product Architecture" as an
+            * AI-generated architecture picture for readers who do not read SysML, e.g., the project owner, managers, suppliers,
+            * or new team members: the system with its building blocks, the actors around it, and what flows between them.
+            * It specializes ArchitectureView and replaces the interconnection diagram by the AI rendering asArchitecturePicture.
+            */
+    attribute :>> name default "Architecture Picture";
+    render asArchitecturePicture;
 }
 ```
 
-**Example**
-
-![LogicalArchitectureView example](examples/views/logicalArchitectureView.svg)
-
-_Illustrative example based on the Delivery Drone example model ([logicalArchitectureView.svg](examples/views/logicalArchitectureView.svg))._
-
-<a id="view-productarchitectureview"></a>
-
-### ProductArchitectureView
-
-The productContext and productContextImpl of the Project with the concrete building blocks of the product system.
-
-- **Specializes:** [SolutionArchitectureView](#view-solutionarchitectureview)
-
-**Backward traceability**
-
-- **SYSMOD steps:** —
-- **Viewpoints:** [ArchitectureViewpoint](#viewpoint-architectureviewpoint) (inherited)
-- **Concerns:** [ProblemSolutionIntegration](#concern-problemsolutionintegration), [DesignConsistency](#concern-designconsistency)
-- **Stakeholders:** [SystemArchitect](#stakeholder-systemarchitect), [DesignEngineer](#stakeholder-designengineer)
-- **ISO 15288 processes:** [System Architecture Definition](#process-systemarchitecturedefinition), [Design Definition](#process-designdefinition), [Implementation](#process-implementation)
-
-**Dependencies**
-
-- **Shows artifacts:** `productContext`, `productContextImpl`
-- **Created by:** `ModelSolutionArchitecture`, `IntegrateSubProjects`
-- **Builds on:** [SpecificationSystemView](#view-specificationsystemview) (`specificationContext`), [SpecificationTreeView](#view-specificationtreeview) (`subProjects`)
-- **Information provided:** `functionalArchitectureDescription`, `logicalArchitectureDescription`, `productArchitectureDescription`
-- **Traces to:** [SpecificationSystemView](#view-specificationsystemview) (productContext specializes specificationContext; productContextImpl specializes specificationContextImpl), [SystemRequirementsView](#view-systemrequirementsview) (productContextImpl satisfies systemRequirementSpecification), [SpecificationTreeView](#view-specificationtreeview) (productContextImpl satisfies systemRequirementSpecification)
-- **Input for:** [SpecificationTreeView](#view-specificationtreeview)
-
-**Definition**
+Rendering `asArchitecturePicture`: AI rendering that turns the exposed black box and white box contexts of an architecture into a readable block picture in everyday language. The create_prompt defines the structure: the system as a large container in the center, its building blocks inside as boxes with icons that match their kind, the actors outside as people or device icons, and labeled arrows for what flows between them, with a legend and a one-sentence caption.
 
 ```sysml
-view def ProductArchitectureView :> SolutionArchitectureView {
-    doc /* The productContext and productContextImpl of the Project with the concrete building blocks of the product system. */
+rendering asArchitecturePicture : AIRendering :> Views::renderings {
+    doc /* AI rendering that turns the exposed black box and white box contexts of an architecture into a readable block
+            * picture in everyday language. The create_prompt defines the structure: the system as a large container in the
+            * center, its building blocks inside as boxes with icons that match their kind, the actors outside as people or
+            * device icons, and labeled arrows for what flows between them, with a legend and a one-sentence caption.
+            */
+    :>> create_prompt = "Create a clear, attractive one-page architecture picture of the exposed system context for readers who do not know SysML. Draw the system of interest as a large rounded container in the center with its name in everyday words (e.g., 'Delivery Drone' instead of 'deliveryDroneProductSystem'). If a white box context is exposed, show its building blocks inside the container as rounded boxes, each with a simple icon that matches its kind (e.g., battery, motor, camera, computer, software, radio) and a short label; group closely related blocks and nest sub-blocks only one level deep. If only a black box context is exposed, show the system as one closed box. Place the actors outside the container: people as person icons, other systems and the environment as device or landscape icons. Draw the connections as arrows labeled with what flows in plain words (e.g., 'power', 'flight commands', 'video', 'parcel'), with the arrow direction of the flow; draw a connection that crosses the system boundary to the building block that handles it. Use one calm color per kind of element (system, building blocks, actors) and explain the colors and icons in a small legend. If the context belongs to an existing (brownfield) system, title the picture 'Today: <system>'; otherwise name the kind of architecture in the title, e.g., 'Functional architecture of <system>', 'Logical architecture of <system>', or 'Product architecture of <system>'. Use no SysML notation, no stereotypes, no multiplicities, and no technical identifiers; add a one-sentence caption that explains what the picture shows.";
 }
 ```
 
 **Example**
 
-![ProductArchitectureView example](examples/views/productArchitectureView.svg)
-
-_Illustrative example based on the Delivery Drone example model ([productArchitectureView.svg](examples/views/productArchitectureView.svg))._
+_No example yet._
 
 <a id="view-architectureallocationview"></a>
 
 ### ArchitectureAllocationView
 
-The allocations functional2logical, logical2product, functionalImpl2logicalImpl, and logicalImpl2productImpl between the solution architectures.
+Products "Logical Architecture" and "Product Architecture": the allocations between the solution architectures as table, functional2logical and functionalImpl2logicalImpl from the functional to the logical architecture, logical2product and logicalImpl2productImpl from the logical to the product architecture.
 
-- **Specializes:** `GridView`
+- **Name:** Architecture Allocations
+- **Specializes:** `GridView`, [SYSMODView](#view-sysmodview)
 
 **Backward traceability**
 
@@ -1566,14 +1770,15 @@ The allocations functional2logical, logical2product, functionalImpl2logicalImpl,
 - **Created by:** `ModelSolutionArchitecture`
 - **Builds on:** [SpecificationSystemView](#view-specificationsystemview) (`specificationContext`)
 - **Information provided:** `functionalArchitectureDescription`, `logicalArchitectureDescription`, `productArchitectureDescription`
-- **Traces to:** [FunctionalArchitectureView](#view-functionalarchitectureview) (functional2logical allocates functionalContext; functionalImpl2logicalImpl allocates functionalContextImpl), [LogicalArchitectureView](#view-logicalarchitectureview) (functional2logical allocates to logicalContext; logical2product allocates logicalContext; functionalImpl2logicalImpl allocates to logicalContextImpl; logicalImpl2productImpl allocates logicalContextImpl), [ProductArchitectureView](#view-productarchitectureview) (logical2product allocates to productContext; logicalImpl2productImpl allocates to productContextImpl)
+- **Traces to:** [ArchitectureView](#view-architectureview) (functional2logical allocates functionalContext; functional2logical allocates to logicalContext; logical2product allocates logicalContext; logical2product allocates to productContext; functionalImpl2logicalImpl allocates functionalContextImpl; functionalImpl2logicalImpl allocates to logicalContextImpl; logicalImpl2productImpl allocates logicalContextImpl; logicalImpl2productImpl allocates to productContextImpl)
 - **Input for:** —
 
 **Definition**
 
 ```sysml
-view def ArchitectureAllocationView :> StandardViewDefinitions::GridView {
-    doc /* The allocations functional2logical, logical2product, functionalImpl2logicalImpl, and logicalImpl2productImpl between the solution architectures. */
+view def ArchitectureAllocationView :> StandardViewDefinitions::GridView, SYSMODView {
+    doc /* Products "Logical Architecture" and "Product Architecture": the allocations between the solution architectures as table, functional2logical and functionalImpl2logicalImpl from the functional to the logical architecture, logical2product and logicalImpl2productImpl from the logical to the product architecture. */
+    attribute :>> name default "Architecture Allocations";
     satisfy requirement avp : ArchitectureViewpoint;
     filter @SysML::AllocationUsage or @SystemContextMetadata;
     render Views::asElementTable;
@@ -1592,11 +1797,12 @@ _Illustrative example based on the Delivery Drone example model ([architectureAl
 
 Product "Sub-Projects": the specification tree of the exposed Project, i.e., the Project and its subProjects (recursively), the building block that each subProject develops, the systemRequirementSpecification of each level, the handoverRequirements of each subProject, and the requirementFlowDowns (#derivation) from the parent requirements to them.
 
-- **Specializes:** `GeneralView`
+- **Name:** Specification Tree
+- **Specializes:** `GeneralView`, [SYSMODView](#view-sysmodview)
 
 **Backward traceability**
 
-- **SYSMOD steps:** `SetupProject` (`'Delivery Drone Project'::specificationTreeView`), `ModelSubProject` (`'Delivery Drone Project'::specificationTreeView`)
+- **SYSMOD steps:** —
 - **Viewpoints:** [SpecificationTreeViewpoint](#viewpoint-specificationtreeviewpoint)
 - **Concerns:** [ProblemSolutionIntegration](#concern-problemsolutionintegration), [ContractualAgreement](#concern-contractualagreement)
 - **Stakeholders:** [SystemArchitect](#stakeholder-systemarchitect), [Acquirer](#stakeholder-acquirer), [Supplier](#stakeholder-supplier)
@@ -1606,19 +1812,20 @@ Product "Sub-Projects": the specification tree of the exposed Project, i.e., the
 
 - **Shows artifacts:** `subProjects`, `subProjects.handoverRequirements`, `systemRequirementSpecification`, `requirementFlowDowns`
 - **Created by:** `ModelSubProject`, `SpecifySystem`
-- **Builds on:** [ProblemStatementView](#view-problemstatementview) (`problemStatement`), [SpecificationSystemView](#view-specificationsystemview) (`specificationContext`), [ProductArchitectureView](#view-productarchitectureview) (`productContext`), [StakeholderNeedsView](#view-stakeholderneedsview) (`stakeholderNeeds`), [SystemIdeaView](#view-systemideaview) (`systemIdeaContext`), [SystemObjectivesView](#view-systemobjectivesview) (`systemObjectives`), [TradeStudyView](#view-tradestudyview) (`systemObjectives`)
+- **Builds on:** [ProblemStatementView](#view-problemstatementview) (`problemStatement`), [SpecificationSystemView](#view-specificationsystemview) (`specificationContext`), [ArchitectureView](#view-architectureview) (`productContext`), [StakeholderNeedsView](#view-stakeholderneedsview) (`stakeholderNeeds`), [SystemIdeaView](#view-systemideaview) (`systemIdeaContext`), [SystemObjectivesView](#view-systemobjectivesview) (`systemObjectives`), [TradeStudyView](#view-tradestudyview) (`systemObjectives`)
 - **Information provided:** `verificationSpecification`, `specificationArchitectureDescription`, `useCaseDescriptions`, `systemRequirementsDescription`, `verificationArchitectureDescription`
 - **Traces to:** [StakeholderNeedsView](#view-stakeholderneedsview) (systemRequirementSpecification frames stakeholderNeeds), [SpecificationSystemView](#view-specificationsystemview) (systemRequirementSpecification has its subject in specificationContextImpl)
-- **Input for:** [ProductArchitectureView](#view-productarchitectureview)
+- **Input for:** [ArchitectureView](#view-architectureview)
 
 **Definition**
 
 ```sysml
-view def SpecificationTreeView :> StandardViewDefinitions::GeneralView {
+view def SpecificationTreeView :> StandardViewDefinitions::GeneralView, SYSMODView {
     doc /* Product "Sub-Projects": the specification tree of the exposed Project, i.e., the Project and its subProjects (recursively),
             * the building block that each subProject develops, the systemRequirementSpecification of each level,
             * the handoverRequirements of each subProject, and the requirementFlowDowns (#derivation) from the parent requirements to them.
             */
+    attribute :>> name default "Specification Tree";
     satisfy requirement stvp : SpecificationTreeViewpoint;
     filter @ProjectMetadata or @SysML::RequirementUsage or @ExtendedRequirementMetadata or @RequirementDerivation::DerivationMetadata;
     render Views::asTreeDiagram;
@@ -1637,7 +1844,8 @@ _Illustrative example based on the Delivery Drone example model ([specificationT
 
 Product "Verification and Validation": the verificationCases of the verificationContext of the Project with the system under verification and the system requirements, stakeholder needs, and problem statement they verify and validate.
 
-- **Specializes:** `GeneralView`
+- **Name:** Verification and Validation
+- **Specializes:** `GeneralView`, [SYSMODView](#view-sysmodview)
 
 **Backward traceability**
 
@@ -1659,10 +1867,11 @@ Product "Verification and Validation": the verificationCases of the verification
 **Definition**
 
 ```sysml
-view def VerificationAndValidationView :> StandardViewDefinitions::GeneralView {
+view def VerificationAndValidationView :> StandardViewDefinitions::GeneralView, SYSMODView {
     doc /* Product "Verification and Validation": the verificationCases of the verificationContext of the Project with the system under verification
             * and the system requirements, stakeholder needs, and problem statement they verify and validate.
             */
+    attribute :>> name default "Verification and Validation";
     satisfy requirement vvp : VerificationViewpoint;
     satisfy requirement valvp : ValidationViewpoint;
     filter @SysML::VerificationCaseUsage or @SysML::VerificationCaseDefinition
@@ -1683,7 +1892,8 @@ _Illustrative example based on the Delivery Drone example model ([verificationAn
 
 Product "Verification and Validation": matrix of the system requirements and the verification cases that verify them. It shows the verificationCases of the verificationContext, so that the verification coverage can be reviewed while the system is specified, and again once they are bound to the system under verification.
 
-- **Specializes:** `GridView`
+- **Name:** Verification Matrix
+- **Specializes:** `GridView`, [SYSMODView](#view-sysmodview)
 
 **Backward traceability**
 
@@ -1705,11 +1915,12 @@ Product "Verification and Validation": matrix of the system requirements and the
 **Definition**
 
 ```sysml
-view def VerificationMatrixView :> StandardViewDefinitions::GridView {
+view def VerificationMatrixView :> StandardViewDefinitions::GridView, SYSMODView {
     doc /* Product "Verification and Validation": matrix of the system requirements and the verification cases that verify them.
             * It shows the verificationCases of the verificationContext, so that the verification coverage can be reviewed while the
             * system is specified, and again once they are bound to the system under verification.
             */
+    attribute :>> name default "Verification Matrix";
     satisfy requirement vvp : VerificationViewpoint;
     filter @SysML::VerificationCaseUsage or @SysML::RequirementUsage or @ExtendedRequirementMetadata;
     render Views::asElementTable;
@@ -1728,11 +1939,12 @@ _Illustrative example based on the Delivery Drone example model ([verificationMa
 
 Product "Trade Studies": a trade study of the Project as a decision matrix with the alternatives (the variants of a variation usage) as rows, the criteria (systemObjectives) with their weights as columns, the scores of the assessments as cells, the evaluation of each alternative, and the selected alternative.
 
-- **Specializes:** `GridView`
+- **Name:** Trade Study
+- **Specializes:** `GridView`, [SYSMODView](#view-sysmodview)
 
 **Backward traceability**
 
-- **SYSMOD steps:** `SpecifyTradeStudy` (`'Delivery Drone Project'::tradeStudyView`)
+- **SYSMOD steps:** —
 - **Viewpoints:** [TradeOffViewpoint](#viewpoint-tradeoffviewpoint)
 - **Concerns:** [TradeOffDecision](#concern-tradeoffdecision)
 - **Stakeholders:** [SystemAnalyst](#stakeholder-systemanalyst), [SystemArchitect](#stakeholder-systemarchitect)
@@ -1750,11 +1962,12 @@ Product "Trade Studies": a trade study of the Project as a decision matrix with 
 **Definition**
 
 ```sysml
-view def TradeStudyView :> StandardViewDefinitions::GridView {
+view def TradeStudyView :> StandardViewDefinitions::GridView, SYSMODView {
     doc /* Product "Trade Studies": a trade study of the Project as a decision matrix with the alternatives (the variants of a variation usage)
             * as rows, the criteria (systemObjectives) with their weights as columns, the scores of the assessments as cells,
             * the evaluation of each alternative, and the selected alternative.
             */
+    attribute :>> name default "Trade Study";
     satisfy requirement tovp : TradeOffViewpoint;
     filter @SysML::AnalysisCaseUsage or @SysML::ReferenceUsage or @SysML::ConcernUsage or @SysML::AttributeUsage;
     render Views::asElementTable;
@@ -1773,7 +1986,8 @@ _Illustrative example based on the Delivery Drone example model ([tradeStudyView
 
 Classical use case view. Shows the use case definitions exposed by the view, together with their subjects and actors, as an AI-generated diagram.
 
-- **Specializes:** —
+- **Name:** Use Case Picture
+- **Specializes:** [SYSMODView](#view-sysmodview)
 
 **Backward traceability**
 
@@ -1790,10 +2004,11 @@ _Not tied to Project artifacts; the view shows whatever a project exposes, e.g.,
 **Definition**
 
 ```sysml
-view def AIUseCaseView {
+view def AIUseCaseView :> SYSMODView {
     doc /* Classical use case view. Shows the use case definitions exposed by the view,
         * together with their subjects and actors, as an AI-generated diagram.
         */
+    attribute :>> name default "Use Case Picture";
     filter @SysML::UseCaseDefinition;
     render asAIGenerated {
         doc /* Renders the view with AI, using a traditional use case notation. */
@@ -1822,7 +2037,8 @@ _Illustrative example based on the Delivery Drone example model ([useCaseView.sv
 
 Management summary view. Shows the use case definitions exposed by the view as a single AI-generated slide for managers who do not read SysML.
 
-- **Specializes:** —
+- **Name:** Use Cases for Managers
+- **Specializes:** [SYSMODView](#view-sysmodview)
 
 **Backward traceability**
 
@@ -1839,10 +2055,11 @@ _Not tied to Project artifacts; the view shows whatever a project exposes, e.g.,
 **Definition**
 
 ```sysml
-view def AIUseCase4ManagersView {
+view def AIUseCase4ManagersView :> SYSMODView {
     doc /* Management summary view. Shows the use case definitions exposed by the view
         * as a single AI-generated slide for managers who do not read SysML.
         */
+    attribute :>> name default "Use Cases for Managers";
     filter @SysML::UseCaseDefinition;
     render as4Managers;
 }
@@ -1901,9 +2118,7 @@ flowchart TB
         SystemRequirementsView[SystemRequirementsView]
     end
     subgraph ModelSolutionArchitecture["Model Solution Architecture"]
-        FunctionalArchitectureView[FunctionalArchitectureView]
-        LogicalArchitectureView[LogicalArchitectureView]
-        ProductArchitectureView[ProductArchitectureView]
+        ArchitectureView[ArchitectureView]
         ArchitectureAllocationView[ArchitectureAllocationView]
     end
     subgraph ModelSubProject["Model Sub Project"]
@@ -1916,6 +2131,9 @@ flowchart TB
     subgraph SpecifyTradeStudy["Specify Trade Study"]
         TradeStudyView[TradeStudyView]
     end
+    ProblemStatementView --> ProjectView
+    SpecificationSystemView --> ProjectView
+    ArchitectureView --> ProjectView
     ProjectView --> ProblemStatementView
     ProblemStatementView --> StakeholdersView
     ProblemStatementView --> StakeholderNeedsView
@@ -1940,14 +2158,13 @@ flowchart TB
     SystemIdeaView --> SystemRequirementsView
     SystemObjectivesView --> SystemRequirementsView
     TradeStudyView --> SystemRequirementsView
-    SpecificationSystemView --> FunctionalArchitectureView
-    SpecificationSystemView --> LogicalArchitectureView
-    SpecificationSystemView --> ProductArchitectureView
-    SpecificationTreeView --> ProductArchitectureView
+    SpecificationSystemView --> ArchitectureView
+    ProjectView --> ArchitectureView
+    SpecificationTreeView --> ArchitectureView
     SpecificationSystemView --> ArchitectureAllocationView
     ProblemStatementView --> SpecificationTreeView
     SpecificationSystemView --> SpecificationTreeView
-    ProductArchitectureView --> SpecificationTreeView
+    ArchitectureView --> SpecificationTreeView
     StakeholderNeedsView --> SpecificationTreeView
     SystemIdeaView --> SpecificationTreeView
     SystemObjectivesView --> SpecificationTreeView
@@ -1957,37 +2174,35 @@ flowchart TB
     SpecificationSystemView --> TradeStudyView
     StakeholderNeedsView --> TradeStudyView
     SystemIdeaView --> TradeStudyView
+    ProjectView -.-> StakeholdersView
     SystemRequirementsView -.-> SpecificationSystemView
-    ProductArchitectureView -.-> SystemRequirementsView
-    ArchitectureAllocationView -.-> FunctionalArchitectureView
-    ArchitectureAllocationView -.-> LogicalArchitectureView
-    ArchitectureAllocationView -.-> ProductArchitectureView
+    ArchitectureView -.-> SystemRequirementsView
+    ArchitectureAllocationView -.-> ArchitectureView
 ```
 
 _Solid arrow: the target view builds on the source view. Dotted arrow: the source view traces to the target view by a model relationship only. Grouped by the SYSMOD step creating the content; views that inherit their artifacts, e.g., the AI views, are not shown and have the dependencies of their general view._
 
 | View | Shows artifacts | Created by | Builds on | Information provided | Traces to | Input for |
 |---|---|---|---|---|---|---|
-| [ProjectView](#view-projectview) | `Project` | `SetupProject` | — | `projectDescription` | — | [ProblemStatementView](#view-problemstatementview) |
-| [ProjectAIView](#view-projectaiview) | `Project` | `SetupProject` | — | `projectDescription` | — | — |
-| [SYSMODMapView](#view-sysmodmapview) | `Project` | `SetupProject` | — | `projectDescription` | — | — |
-| [ProblemStatementView](#view-problemstatementview) | `problemStatement` | `DescribeProblemStatement` | [ProjectView](#view-projectview) | `problemStatementDescription` | — | [StakeholdersView](#view-stakeholdersview), [StakeholderNeedsView](#view-stakeholderneedsview), [SystemIdeaView](#view-systemideaview), [SpecificationTreeView](#view-specificationtreeview) |
+| [ProjectView](#view-projectview) | `Project`, `purpose`, `scope`, `projectOwner`, `subProjects` | `SetupProject`, `ModelSubProject` | [ProblemStatementView](#view-problemstatementview), [SpecificationSystemView](#view-specificationsystemview), [ArchitectureView](#view-architectureview) | `projectDescription`, `verificationSpecification` | [StakeholdersView](#view-stakeholdersview) | [ProblemStatementView](#view-problemstatementview), [ArchitectureView](#view-architectureview) |
+| [ProjectAIView](#view-projectaiview) | `Project`, `purpose`, `scope`, `projectOwner`, `subProjects` | `SetupProject`, `ModelSubProject` | [ProblemStatementView](#view-problemstatementview), [SpecificationSystemView](#view-specificationsystemview), [ArchitectureView](#view-architectureview) | `projectDescription`, `verificationSpecification` | [StakeholdersView](#view-stakeholdersview) | — |
+| [SYSMODMapView](#view-sysmodmapview) | `Project`, `purpose`, `scope`, `projectOwner`, `subProjects` | `SetupProject`, `ModelSubProject` | [ProblemStatementView](#view-problemstatementview), [SpecificationSystemView](#view-specificationsystemview), [ArchitectureView](#view-architectureview) | `projectDescription`, `verificationSpecification` | [StakeholdersView](#view-stakeholdersview) | — |
+| [ProblemStatementView](#view-problemstatementview) | `problemStatement` | `DescribeProblemStatement` | [ProjectView](#view-projectview) | `problemStatementDescription` | — | [ProjectView](#view-projectview), [StakeholdersView](#view-stakeholdersview), [StakeholderNeedsView](#view-stakeholderneedsview), [SystemIdeaView](#view-systemideaview), [SpecificationTreeView](#view-specificationtreeview) |
 | [ProblemStatementAIView](#view-problemstatementaiview) | `problemStatement` | `DescribeProblemStatement` | [ProjectView](#view-projectview) | `problemStatementDescription` | — | — |
 | [StakeholdersView](#view-stakeholdersview) | `projectStakeholders` | `IdentifyStakeholders` | [ProblemStatementView](#view-problemstatementview) | `stakeholdersDescription` | — | [StakeholderNeedsView](#view-stakeholderneedsview) |
 | [StakeholderNeedsView](#view-stakeholderneedsview) | `stakeholderNeeds` | `IdentifyStakeholderNeeds` | [ProblemStatementView](#view-problemstatementview), [StakeholdersView](#view-stakeholdersview) | `stakeholderNeedsDescription` | [ProblemStatementView](#view-problemstatementview) | [SystemIdeaView](#view-systemideaview), [SystemObjectivesView](#view-systemobjectivesview), [SpecificationSystemView](#view-specificationsystemview), [UseCasesView](#view-usecasesview), [UseCaseFlowView](#view-usecaseflowview), [SystemRequirementsView](#view-systemrequirementsview), [SpecificationTreeView](#view-specificationtreeview), [TradeStudyView](#view-tradestudyview) |
 | [SystemIdeaView](#view-systemideaview) | `systemIdeaContext`, `systemIdeaContextImpl` | `DescribeSystemIdea` | [ProblemStatementView](#view-problemstatementview), [StakeholderNeedsView](#view-stakeholderneedsview) | `systemIdeaArchitectureDescription` | [ProblemStatementView](#view-problemstatementview) | [SystemObjectivesView](#view-systemobjectivesview), [SpecificationSystemView](#view-specificationsystemview), [UseCasesView](#view-usecasesview), [UseCaseFlowView](#view-usecaseflowview), [SystemRequirementsView](#view-systemrequirementsview), [SpecificationTreeView](#view-specificationtreeview), [TradeStudyView](#view-tradestudyview) |
 | [SystemObjectivesView](#view-systemobjectivesview) | `systemObjectives` | `DefineSystemObjectives` | [StakeholderNeedsView](#view-stakeholderneedsview), [SystemIdeaView](#view-systemideaview) | `systemObjectivesDescription` | [StakeholderNeedsView](#view-stakeholderneedsview), [SystemIdeaView](#view-systemideaview) | [SpecificationSystemView](#view-specificationsystemview), [UseCasesView](#view-usecasesview), [UseCaseFlowView](#view-usecaseflowview), [SystemRequirementsView](#view-systemrequirementsview), [SpecificationTreeView](#view-specificationtreeview) |
-| [SpecificationSystemView](#view-specificationsystemview) | `specificationContext`, `specificationContextImpl` | `SpecifySystem` | [StakeholderNeedsView](#view-stakeholderneedsview), [SystemIdeaView](#view-systemideaview), [SystemObjectivesView](#view-systemobjectivesview), [TradeStudyView](#view-tradestudyview) | `specificationArchitectureDescription`, `useCaseDescriptions`, `systemRequirementsDescription`, `verificationArchitectureDescription` | [SystemIdeaView](#view-systemideaview) | [FunctionalArchitectureView](#view-functionalarchitectureview), [LogicalArchitectureView](#view-logicalarchitectureview), [ProductArchitectureView](#view-productarchitectureview), [ArchitectureAllocationView](#view-architectureallocationview), [SpecificationTreeView](#view-specificationtreeview), [VerificationAndValidationView](#view-verificationandvalidationview), [VerificationMatrixView](#view-verificationmatrixview), [TradeStudyView](#view-tradestudyview) |
+| [SpecificationSystemView](#view-specificationsystemview) | `specificationContext`, `specificationContextImpl` | `SpecifySystem` | [StakeholderNeedsView](#view-stakeholderneedsview), [SystemIdeaView](#view-systemideaview), [SystemObjectivesView](#view-systemobjectivesview), [TradeStudyView](#view-tradestudyview) | `specificationArchitectureDescription`, `useCaseDescriptions`, `systemRequirementsDescription`, `verificationArchitectureDescription` | [SystemIdeaView](#view-systemideaview) | [ProjectView](#view-projectview), [ArchitectureView](#view-architectureview), [ArchitectureAllocationView](#view-architectureallocationview), [SpecificationTreeView](#view-specificationtreeview), [VerificationAndValidationView](#view-verificationandvalidationview), [VerificationMatrixView](#view-verificationmatrixview), [TradeStudyView](#view-tradestudyview) |
 | [UseCasesView](#view-usecasesview) | `specificationContext.useCases` | `SpecifySystem` | [StakeholderNeedsView](#view-stakeholderneedsview), [SystemIdeaView](#view-systemideaview), [SystemObjectivesView](#view-systemobjectivesview), [TradeStudyView](#view-tradestudyview) | `specificationArchitectureDescription`, `useCaseDescriptions`, `systemRequirementsDescription`, `verificationArchitectureDescription` | [SystemIdeaView](#view-systemideaview) | — |
 | [UseCaseFlowView](#view-usecaseflowview) | `specificationContext.useCases` | `SpecifySystem` | [StakeholderNeedsView](#view-stakeholderneedsview), [SystemIdeaView](#view-systemideaview), [SystemObjectivesView](#view-systemobjectivesview), [TradeStudyView](#view-tradestudyview) | `specificationArchitectureDescription`, `useCaseDescriptions`, `systemRequirementsDescription`, `verificationArchitectureDescription` | [SystemIdeaView](#view-systemideaview) | — |
 | [SystemRequirementsView](#view-systemrequirementsview) | `systemRequirementSpecification` | `SpecifySystem` | [StakeholderNeedsView](#view-stakeholderneedsview), [SystemIdeaView](#view-systemideaview), [SystemObjectivesView](#view-systemobjectivesview), [TradeStudyView](#view-tradestudyview) | `specificationArchitectureDescription`, `useCaseDescriptions`, `systemRequirementsDescription`, `verificationArchitectureDescription` | [StakeholderNeedsView](#view-stakeholderneedsview), [SpecificationSystemView](#view-specificationsystemview) | — |
-| [FunctionalArchitectureView](#view-functionalarchitectureview) | `functionalContext`, `functionalContextImpl` | `ModelSolutionArchitecture` | [SpecificationSystemView](#view-specificationsystemview) | `functionalArchitectureDescription`, `logicalArchitectureDescription`, `productArchitectureDescription` | [SpecificationSystemView](#view-specificationsystemview) | — |
-| [LogicalArchitectureView](#view-logicalarchitectureview) | `logicalContext`, `logicalContextImpl` | `ModelSolutionArchitecture` | [SpecificationSystemView](#view-specificationsystemview) | `functionalArchitectureDescription`, `logicalArchitectureDescription`, `productArchitectureDescription` | [SpecificationSystemView](#view-specificationsystemview) | — |
-| [ProductArchitectureView](#view-productarchitectureview) | `productContext`, `productContextImpl` | `ModelSolutionArchitecture`, `IntegrateSubProjects` | [SpecificationSystemView](#view-specificationsystemview), [SpecificationTreeView](#view-specificationtreeview) | `functionalArchitectureDescription`, `logicalArchitectureDescription`, `productArchitectureDescription` | [SpecificationSystemView](#view-specificationsystemview), [SystemRequirementsView](#view-systemrequirementsview), [SpecificationTreeView](#view-specificationtreeview) | [SpecificationTreeView](#view-specificationtreeview) |
-| [ArchitectureAllocationView](#view-architectureallocationview) | `functional2logical`, `logical2product`, `functionalImpl2logicalImpl`, `logicalImpl2productImpl` | `ModelSolutionArchitecture` | [SpecificationSystemView](#view-specificationsystemview) | `functionalArchitectureDescription`, `logicalArchitectureDescription`, `productArchitectureDescription` | [FunctionalArchitectureView](#view-functionalarchitectureview), [LogicalArchitectureView](#view-logicalarchitectureview), [ProductArchitectureView](#view-productarchitectureview) | — |
-| [SpecificationTreeView](#view-specificationtreeview) | `subProjects`, `subProjects.handoverRequirements`, `systemRequirementSpecification`, `requirementFlowDowns` | `ModelSubProject`, `SpecifySystem` | [ProblemStatementView](#view-problemstatementview), [SpecificationSystemView](#view-specificationsystemview), [ProductArchitectureView](#view-productarchitectureview), [StakeholderNeedsView](#view-stakeholderneedsview), [SystemIdeaView](#view-systemideaview), [SystemObjectivesView](#view-systemobjectivesview), [TradeStudyView](#view-tradestudyview) | `verificationSpecification`, `specificationArchitectureDescription`, `useCaseDescriptions`, `systemRequirementsDescription`, `verificationArchitectureDescription` | [StakeholderNeedsView](#view-stakeholderneedsview), [SpecificationSystemView](#view-specificationsystemview) | [ProductArchitectureView](#view-productarchitectureview) |
+| [ArchitectureView](#view-architectureview) | `functionalContext`, `functionalContextImpl`, `logicalContext`, `logicalContextImpl`, `productContext`, `productContextImpl` | `ModelSolutionArchitecture`, `IntegrateSubProjects` | [SpecificationSystemView](#view-specificationsystemview), [ProjectView](#view-projectview), [SpecificationTreeView](#view-specificationtreeview) | `functionalArchitectureDescription`, `logicalArchitectureDescription`, `productArchitectureDescription` | [SpecificationSystemView](#view-specificationsystemview), [SystemRequirementsView](#view-systemrequirementsview), [SpecificationTreeView](#view-specificationtreeview) | [ProjectView](#view-projectview), [SpecificationTreeView](#view-specificationtreeview) |
+| [ArchitectureAIView](#view-architectureaiview) | `functionalContext`, `functionalContextImpl`, `logicalContext`, `logicalContextImpl`, `productContext`, `productContextImpl` | `ModelSolutionArchitecture`, `IntegrateSubProjects` | [SpecificationSystemView](#view-specificationsystemview), [ProjectView](#view-projectview), [SpecificationTreeView](#view-specificationtreeview) | `functionalArchitectureDescription`, `logicalArchitectureDescription`, `productArchitectureDescription` | [SpecificationSystemView](#view-specificationsystemview), [SystemRequirementsView](#view-systemrequirementsview), [SpecificationTreeView](#view-specificationtreeview) | — |
+| [ArchitectureAllocationView](#view-architectureallocationview) | `functional2logical`, `logical2product`, `functionalImpl2logicalImpl`, `logicalImpl2productImpl` | `ModelSolutionArchitecture` | [SpecificationSystemView](#view-specificationsystemview) | `functionalArchitectureDescription`, `logicalArchitectureDescription`, `productArchitectureDescription` | [ArchitectureView](#view-architectureview) | — |
+| [SpecificationTreeView](#view-specificationtreeview) | `subProjects`, `subProjects.handoverRequirements`, `systemRequirementSpecification`, `requirementFlowDowns` | `ModelSubProject`, `SpecifySystem` | [ProblemStatementView](#view-problemstatementview), [SpecificationSystemView](#view-specificationsystemview), [ArchitectureView](#view-architectureview), [StakeholderNeedsView](#view-stakeholderneedsview), [SystemIdeaView](#view-systemideaview), [SystemObjectivesView](#view-systemobjectivesview), [TradeStudyView](#view-tradestudyview) | `verificationSpecification`, `specificationArchitectureDescription`, `useCaseDescriptions`, `systemRequirementsDescription`, `verificationArchitectureDescription` | [StakeholderNeedsView](#view-stakeholderneedsview), [SpecificationSystemView](#view-specificationsystemview) | [ArchitectureView](#view-architectureview) |
 | [VerificationAndValidationView](#view-verificationandvalidationview) | `verificationContext.verificationCases` | `SpecifyVerificationContext` | [SpecificationSystemView](#view-specificationsystemview) | — | [SpecificationSystemView](#view-specificationsystemview) | — |
 | [VerificationMatrixView](#view-verificationmatrixview) | `verificationContext.verificationCases` | `SpecifyVerificationContext` | [SpecificationSystemView](#view-specificationsystemview) | — | [SpecificationSystemView](#view-specificationsystemview) | — |
 | [TradeStudyView](#view-tradestudyview) | `tradeStudies`, `systemObjectives` | `SpecifyTradeStudy`, `DefineSystemObjectives` | [SpecificationSystemView](#view-specificationsystemview), [StakeholderNeedsView](#view-stakeholderneedsview), [SystemIdeaView](#view-systemideaview) | `decisionSituation`, `systemObjectivesDescription` | [StakeholderNeedsView](#view-stakeholderneedsview), [SystemIdeaView](#view-systemideaview) | [SpecificationSystemView](#view-specificationsystemview), [UseCasesView](#view-usecasesview), [UseCaseFlowView](#view-usecaseflowview), [SystemRequirementsView](#view-systemrequirementsview), [SpecificationTreeView](#view-specificationtreeview) |
 
-Not tied to Project artifacts: [SingleStakeholderView](#view-singlestakeholderview), [StakeholderView](#view-stakeholderview), [SystemContextView](#view-systemcontextview), [SolutionArchitectureView](#view-solutionarchitectureview), [AIUseCaseView](#view-aiusecaseview), [AIUseCase4ManagersView](#view-aiusecase4managersview). They are base views or show whatever a project exposes, e.g., a use case package. See the views for the artifacts behind each dependency.
+Not tied to Project artifacts: [SYSMODView](#view-sysmodview), [BrownfieldArchitectureView](#view-brownfieldarchitectureview), [MBSEEnvironmentView](#view-mbseenvironmentview), [MBSEEnvironmentAIView](#view-mbseenvironmentaiview), [SystemContextView](#view-systemcontextview), [SingleStakeholderView](#view-singlestakeholderview), [StakeholderView](#view-stakeholderview), [AIUseCaseView](#view-aiusecaseview), [AIUseCase4ManagersView](#view-aiusecase4managersview). They are base views or show whatever a project exposes, e.g., a use case package. See the views for the artifacts behind each dependency.

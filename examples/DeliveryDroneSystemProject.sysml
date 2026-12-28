@@ -7,7 +7,7 @@ package <DD> DeliveryDrone {
      *
      * The focus is on demonstrating how to use SYSMOD. Therefore, the model is oversimplified and does not cover the subject in either breadth or depth.
      *
-     * based on SYSMOD v5.1.8
+     * based on SYSMOD v5.1.9
      *
      * Licensed under the Apache License, Version 2.0 (the "License");
      * you may not use this file except in compliance with the License.
@@ -28,54 +28,19 @@ package <DD> DeliveryDrone {
     private import SYSMODMethodology::*;
     private import RequirementDerivation::*;
 
-    occurrence def <DDMBSEEnvironment> 'Delivery Drone MBSE Environment' :> MBSEMethodology::MBSEEnvironment {
+    occurrence def <DDMBSEEnvironment> 'Delivery Drone MBSE Environment' :> DD_METHODOLOGY::DDMBSEEnvironment {
 
         // External tools used in the Delivery Drone MBSE Environment
         part matlab :> tools;
         part requirementsTool :> tools;
-        connection reqToolProduct :> toolProductConnections connect requirementsTool to sysmodMethodology.systemRequirementsDescription;
+        connection reqToolProduct :> toolProductConnections connect requirementsTool to sysmod.systemRequirementsDescription;
 
-        // Roles involved in the Delivery Drone MBSE Environment
-        part systemArchitect : Roles::SystemArchitect :> roles;
-        part verificationEngineer : Roles::VerificationEngineer :> roles;
-        part projectManager : Roles::ProjectManager :> roles;
-        part requirementsEngineer : Roles::RequirementsEngineer :> roles;
-
-        // Organization of the Delivery Drone MBSE Environment (MBSEMethodology::OrgUnit, a simplified OMG OSM)
-        part droneCompany : MBSEMethodology::OrgUnit :> orgUnits {
-            doc /* The company that develops the delivery drone system. */
-            attribute :>> kind = MBSEMethodology::OrgUnitKind::company;
-            part systemsEngineering : MBSEMethodology::OrgUnit :> subUnits {
-                doc /* The department that specifies the system and designs its architecture. */
-                attribute :>> kind = MBSEMethodology::OrgUnitKind::department;
-                ref part :>> assignedRoles = (systemArchitect, requirementsEngineer);
-            }
-            part testAndVerification : MBSEMethodology::OrgUnit :> subUnits {
-                doc /* The department that verifies the system on the test bench and in flight tests. */
-                attribute :>> kind = MBSEMethodology::OrgUnitKind::department;
-                ref part :>> assignedRoles = verificationEngineer;
-            }
-            part projectOffice : MBSEMethodology::OrgUnit :> subUnits {
-                doc /* Plans and steers the projects of the company. */
-                attribute :>> kind = MBSEMethodology::OrgUnitKind::businessFunction;
-                ref part :>> assignedRoles = projectManager;
-            }
-        }
-        part controlStationSupplier : MBSEMethodology::OrgUnit :> orgUnits {
-            doc /* The supplier that develops the control station as a sub-project, with the handover package
-                 * DeliveryDroneSystemControlStationHandover and without access to the parent project.
-                 */
-            attribute :>> kind = MBSEMethodology::OrgUnitKind::externalPartner;
-            ref part :>> reportsTo = droneCompany.projectOffice;
-        }
-
-        // Methodology used in the Delivery Drone MBSE Environment
-        part sysmodMethodology :>> methodology : SYSMODMethodologyDef {
-            part :>> tools :> SYSMODEnvironment::tools;
-            part :>> roles :> SYSMODEnvironment::roles;
+        // SYSMOD as the methodology of the environment (SYSMODEnvironment::sysmod): its roles, tools, and role connections
+        // are inherited; the redefinition adds only what is specific to the Delivery Drone project.
+        part :>> sysmod {
 
             //
-            // Products
+            // Products: the model elements of the Delivery Drone project
             //
             item :>> projectDescription {
                 ref item project :> modelElements = sysmodProject;
@@ -124,7 +89,7 @@ package <DD> DeliveryDrone {
             item :>> productArchitectureDescription {
                 ref part productArchitecture :> modelElements = sysmodProject.deliveryDroneProductContext;
                 ref part productArchitectureImpl :> modelElements = sysmodProject.deliveryDroneProductContextImpl;
-            }        
+            }
 
             //
             // Process Status
@@ -138,7 +103,10 @@ package <DD> DeliveryDrone {
                 * station sub-project is modeled and its product architecture integrated. Verification has
                 * only started: MaxPayloadTest is the first verification case of the verification context;
                 * it is specified in specifySystem and bound to the product system in specifyVerificationContext. */
-                action :>> setupProject { @StepStatus { status = StepStatusKind::done; percentage = 1.0 as Percentage; } }
+                action :>> setupProject {
+                    @StepStatus { status = StepStatusKind::done; percentage = 1.0 as Percentage; }
+                    action :>> setupMBSEInfrastructure { @StepStatus { status = StepStatusKind::done; percentage = 1.0 as Percentage; } }
+                }
                 action :>> modelBrownfieldSystem { @StepStatus { status = StepStatusKind::done; percentage = 1.0 as Percentage; } }
                 action :>> describeProblemStatement { @StepStatus { status = StepStatusKind::done; percentage = 1.0 as Percentage; } }
                 action :>> identifyStakeholders { @StepStatus { status = StepStatusKind::done; percentage = 1.0 as Percentage; } }
@@ -164,8 +132,8 @@ package <DD> DeliveryDrone {
                 action :>> performVerification { @StepStatus { status = StepStatusKind::open; percentage = 0.0 as Percentage; } }
                 action :>> specifyTradeStudy { @StepStatus { status = StepStatusKind::done; percentage = 1.0 as Percentage; } }
             }
+        }
 
-        }    
         occurrence sysmodProject : 'Delivery Drone Project' :>> rootProduct;
     }
 
@@ -208,7 +176,7 @@ package <DD> DeliveryDrone {
 
         //------------------------- Stakeholders
         private import DD_STAKEHOLDERS::*;
-        part logisticCompany : LogisticCompany, ISO15288Processes::Stakeholders::Acquirer :> projectStakeholders {
+        part logisticCompany : LogisticCompany, ISO15288::Roles::Acquirer :> projectStakeholders {
             doc /* The client who has the problem. It plays the Acquirer role and must
                    agree with the problem statement (ISO 15288 Business or Mission Analysis). */
             attribute :>> name = "Hollowmere Logistics";
@@ -409,58 +377,5 @@ package <DD> DeliveryDrone {
             end #derive ::> controlStationProject.handoverRequirements.chargerAssignment;
             end #derive ::> controlStationProject.handoverRequirements.batteryTracking;
         }
-
-        //
-        // Views
-        //
-
-        view projectCoverView : ViewDefinitions::ProjectView { 
-            doc
-            /* The Project Cover view shows the project with its purpose, project owner, and the main engineering artifacts. */
-            expose this;
-        }
-        view projectCoverAIView : ViewDefinitions::ProjectAIView {
-            doc
-            /* The Project Cover view is an AI-generated management summary of the project. It exposes the project itself, i.e., its purpose, project owner, and the main engineering artifacts. */
-            expose this;
-        }
-        view sysmodMapView : ViewDefinitions::SYSMODMapView {
-            doc
-            /* The SYSMOD Map shows the project's features by concerns, black box, and white box from the brownfield system to verification, with the status of the steps. */
-            expose this;
-        }
-        view problemStatementView : ViewDefinitions::ProblemStatementView {
-            doc
-            /* The Problem Statement view shows the problem statement with its project owner and the brownfield system. */
-            expose problemStatement;
-        }
-        view problemStatementAIView : ViewDefinitions::ProblemStatementAIView {
-            doc
-            /* The Problem Statement view is an AI-generated summary of the problem statement. It exposes the problem statement itself, i.e., its project owner and the brownfield system. */
-            expose problemStatement;
-        }
-        view systemObjectivesView : ViewDefinitions::SystemObjectivesView {
-            doc
-            /* The System Objectives view shows the measurable goals of the system idea with the project owner, the system idea, and the stakeholder needs they frame. */
-            expose systemObjectives;
-        }
-        view specificationTreeView : ViewDefinitions::SpecificationTreeView {
-            doc
-            /* The Specification Tree view shows the project with its control station sub-project, the building block the sub-project develops, the system requirements of both levels, and the requirement flow-down between them. */
-            expose this;
-            expose controlStationProject;
-        }
-        view tradeStudyView : ViewDefinitions::TradeStudyView {
-            doc
-            /* The Trade Study view shows the charging concept trade study as decision matrix: the alternatives, the system objectives as weighted criteria, the scores, and the selected alternative. */
-            expose chargingConceptStudy;
-        }
-            view useCaseView : ViewDefinitions::AIUseCaseView {
-            expose DD_SPECIFICATION::UseCases::*;
-        }
-        view useCaseManagerView : ViewDefinitions::AIUseCase4ManagersView {
-            expose DD_SPECIFICATION::UseCases::*;
-        }
-
     }
 }

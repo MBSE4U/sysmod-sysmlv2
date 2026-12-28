@@ -1,21 +1,37 @@
 // Templates for new documents and snippets for the Insert menu.
+//
+// The generated text refers to library elements by their qualified names (e.g. MBSEMethodology::Role) and needs no
+// imports: the name keeps the context of the library element, and the namespace of the document stays small. Features
+// that the environment inherits (tools, roles, methodology, processes, submethods, ...) are referred to by their names.
 
+/** An empty package; the cursor goes to its empty body. */
 export function emptyPackage(packageName) {
     return `package ${packageName} {
-    private import MBSEMethodology::*;
-    private import DTFA::*;
-
+    
 }
 `;
 }
 
-/** A package with an MBSE environment, its methods as process steps, a flow analysis and a tool policy rule. */
+/** The offset of the empty body line of emptyPackage, where the cursor goes after creating the document. */
+export function emptyPackageCursor(packageName) {
+    return `package ${packageName} {\n    `.length;
+}
+
+/** A minimal MBSE environment in a package: "occurrence def <name> :> MBSEMethodology::MBSEEnvironment { doc }". */
+export function environmentLines(name) {
+    return [`occurrence def ${name} :> MBSEMethodology::MBSEEnvironment {`,
+        "    doc /* The MBSE environment: tools, roles, methodology and products. */",
+        "}"];
+}
+
+/**
+ * A package with an MBSE environment: its tools, roles and products, a methodology with a process whose steps are
+ * methods performed by a role with a tool (the process steps of the flow analysis), a flow analysis and a tool policy rule.
+ */
 export function environmentDocument(packageName) {
     return `package ${packageName} {
-    private import MBSEMethodology::*;
-    private import DTFA::*;
 
-    occurrence def ${packageName}Environment :> MBSEEnvironment {
+    occurrence def ${packageName}Environment :> MBSEMethodology::MBSEEnvironment {
         doc /* The MBSE environment: tools, roles, methodology and products. */
 
         // Tools: the columns of the Tools Roles Methods Matrix
@@ -23,39 +39,45 @@ export function environmentDocument(packageName) {
         part modelingTool :> tools;
 
         // Roles: the rows of the Tools Roles Methods Matrix
-        part requirementsEngineer : Role :> roles;
-        part systemArchitect : Role :> roles;
+        part requirementsEngineer : MBSEMethodology::Role :> roles;
+        part systemArchitect : MBSEMethodology::Role :> roles;
 
         // Products: the data of the digital thread
-        item requirementsSpecification : Product;
-        item architectureModel : Product;
+        item requirementsSpecification : MBSEMethodology::Product;
+        item architectureModel : MBSEMethodology::Product;
 
-        // Methods: a method that a role performs with a tool is a process step (a cell of the matrix);
-        // a product that one method produces and another one needs is handed over.
+        // Methodology: a process with its steps in their order. A method that a role performs with a tool is a
+        // process step (a cell of the matrix); a product that one method produces and another one needs is handed over.
         part engineeringMethodology :>> methodology {
-            action textualRequirements : Method {
-                :>> primaryPerformer = requirementsEngineer;
-                :>> facilitationTools = requirementsTool;
-                :>> outputs = requirementsSpecification;
-            }
-            action architectureModeling : Method {
-                :>> primaryPerformer = systemArchitect;
-                :>> facilitationTools = modelingTool;
-                :>> inputs = requirementsSpecification;
-                :>> outputs = architectureModel;
+            action engineeringProcess : MBSEMethodology::Process :> processes {
+                doc /* The engineering process: from the requirements to the architecture. */
+                action textualRequirements : MBSEMethodology::Method :> submethods {
+                    :>> primaryPerformer = requirementsEngineer;
+                    :>> facilitationTools = requirementsTool;
+                    :>> outputs = requirementsSpecification;
+                }
+                action architectureModeling : MBSEMethodology::Method :> submethods {
+                    :>> primaryPerformer = systemArchitect;
+                    :>> facilitationTools = modelingTool;
+                    :>> inputs = requirementsSpecification;
+                    :>> outputs = architectureModel;
+                }
+                first start then textualRequirements;
+                first textualRequirements then architectureModeling;
+                first architectureModeling then done;
             }
         }
 
         // Tool policy: rated facilitates connections
-        connection modelingToolForArchitecture : ToolPolicyRule connect modelingTool to engineeringMethodology.architectureModeling {
-            :>> status = PolicyStatus::recommended;
+        connection modelingToolForArchitecture : DTFA::ToolPolicyRule connect modelingTool to engineeringMethodology.engineeringProcess.architectureModeling {
+            :>> status = DTFA::PolicyStatus::recommended;
         }
 
         // Digital Thread Flow Analysis
-        analysis flowAnalysis : DigitalThreadFlowAnalysis :> analyses {
+        analysis flowAnalysis : DTFA::DigitalThreadFlowAnalysis :> analyses {
             // DTFA Step #2: rate the transitions between the tools
-            connection requirementsToModel : ToolTransition connect requirementsTool to modelingTool {
-                :>> rating = TransitionRating::unrated;
+            connection requirementsToModel : DTFA::ToolTransition connect requirementsTool to modelingTool {
+                :>> rating = DTFA::TransitionRating::unrated;
             }
         }
     }
@@ -66,24 +88,40 @@ export function environmentDocument(packageName) {
 export const SNIPPETS = [
     {
         label: "MBSE environment",
-        text: `occurrence def MyEnvironment :> MBSEEnvironment {
+        text: `occurrence def MyEnvironment :> MBSEMethodology::MBSEEnvironment {
     part myTool :> tools;
-    part myRole : Role :> roles;
-    item myProduct : Product;
+    part myRole : MBSEMethodology::Role :> roles;
+    item myProduct : MBSEMethodology::Product;
     part myMethodology :>> methodology {
-        action myMethod : Method {
-            :>> primaryPerformer = myRole;
-            :>> facilitationTools = myTool;
-            :>> outputs = myProduct;
+        action myProcess : MBSEMethodology::Process :> processes {
+            action myMethod : MBSEMethodology::Method :> submethods {
+                :>> primaryPerformer = myRole;
+                :>> facilitationTools = myTool;
+                :>> outputs = myProduct;
+            }
+            first start then myMethod;
+            first myMethod then done;
         }
     }
-    analysis flowAnalysis : DigitalThreadFlowAnalysis :> analyses;
+    analysis flowAnalysis : DTFA::DigitalThreadFlowAnalysis :> analyses;
 }`,
     },
-    { label: "Role", text: "part myRole : Role :> roles;" },
+    { label: "Role", text: "part myRole : MBSEMethodology::Role :> roles;" },
     { label: "Tool", text: "part myTool :> tools;" },
-    { label: "Method", text: "action myMethod : Method;" },
-    { label: "Product", text: "item myProduct : Product;" },
+    {
+        label: "Process",
+        text: `action myProcess : MBSEMethodology::Process :> processes {
+    action stepA : MBSEMethodology::Method :> submethods;
+    action stepB : MBSEMethodology::Method :> submethods;
+    first start then stepA;
+    first stepA then stepB;
+    first stepB then done;
+}`,
+    },
+    { label: "Process step (method of a process)", text: "action myStep : MBSEMethodology::Method :> submethods;" },
+    { label: "Succession (step order)", text: "first stepA then stepB;" },
+    { label: "Method", text: "action myMethod : MBSEMethodology::Method;" },
+    { label: "Product", text: "item myProduct : MBSEMethodology::Product;" },
     {
         label: "Process step (method as performed)",
         text: `action :>> myMethod {
@@ -95,7 +133,7 @@ export const SNIPPETS = [
     },
     {
         label: "Step definition",
-        text: `@stepDefinition : StepDefinition {
+        text: `@stepDefinition : DTFA::StepDefinition {
     :>> goal = "Why the step is done";
     :>> viewpoints = ("Viewpoint 1", "Viewpoint 2");
     :>> automationSteps = "Automatic import";
@@ -103,16 +141,16 @@ export const SNIPPETS = [
     },
     {
         label: "Flow analysis",
-        text: `analysis flowAnalysis : DigitalThreadFlowAnalysis :> analyses {
-    connection toolAToToolB : ToolTransition connect toolA to toolB {
-        :>> rating = TransitionRating::unrated;
+        text: `analysis flowAnalysis : DTFA::DigitalThreadFlowAnalysis :> analyses {
+    connection toolAToToolB : DTFA::ToolTransition connect toolA to toolB {
+        :>> rating = DTFA::TransitionRating::unrated;
     }
 }`,
     },
     {
         label: "Bottleneck tool transition",
-        text: `connection toolAToToolB : ToolTransition connect toolA to toolB {
-    :>> rating = TransitionRating::bottleneck;
+        text: `connection toolAToToolB : DTFA::ToolTransition connect toolA to toolB {
+    :>> rating = DTFA::TransitionRating::bottleneck;
     :>> priority = 1;
     :>> explanation = "Why the transition is a bottleneck";
     :>> conversions = "Manual copy";
@@ -120,15 +158,15 @@ export const SNIPPETS = [
     },
     {
         label: "Measure",
-        text: `occurrence myMeasure : Measure {
+        text: `occurrence myMeasure : DTFA::Measure {
     doc /* What changes, and why it removes the bottleneck. */
     :>> addressedTransitions = toolAToToolB;
 }`,
     },
     {
         label: "Tool policy rule",
-        text: `connection myRule : ToolPolicyRule connect myTool to myMethodology.myMethod {
-    :>> status = PolicyStatus::recommended;
+        text: `connection myRule : DTFA::ToolPolicyRule connect myTool to myMethodology.myMethod {
+    :>> status = DTFA::PolicyStatus::recommended;
 }`,
     },
 ];

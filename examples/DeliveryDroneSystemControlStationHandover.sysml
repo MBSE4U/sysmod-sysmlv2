@@ -12,7 +12,7 @@ package <DDCS_HANDOVER> DeliveryDroneControlStationHandover {
      * project specializes the elements of the handover context and the handover stakeholders, and
      * derives the handover requirements from its own requirements.
      *
-     * based on SYSMOD v5.1.8
+     * based on SYSMOD v5.1.9
      *
      * Licensed under the Apache License, Version 2.0 (the "License");
      * you may not use this file except in compliance with the License.

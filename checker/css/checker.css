@@ -1,0 +1,38 @@
+/* SYSMOD Checker: stylesheet of the page around the checker (checker/index.html and the build dist/sysmod-checker.html).
+   Same colors as the SYSMOD viewer (viewer/css/viewer.css). The editor itself, <sysml-check>, brings its own styles (src/sysml-check.js). */
+:root {
+  --sheet: #F3F7FD; --surface: #FFFFFF; --ink: #0B1F47; --muted: #455878; --line: #1A47A8; --grid: rgb(26 71 168 / 0.06);
+  --mark: #FFE14D; --on-mark: #0B1F47; --sec: #B94A05;
+  --font-ui: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-text: Georgia, "Times New Roman", serif;
+  --font-mono: ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --sheet: #0A2A5E; --surface: #0F3573; --ink: #EEF4FF; --muted: #AFC6EC; --line: #8FB8FF; --grid: rgb(143 184 255 / 0.09); --sec: #FFB372; }
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { background: var(--sheet); color: var(--ink); font-family: var(--font-text); -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; line-height: 1.65; font-size: 1.0625rem;
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+::selection { background: var(--mark); color: var(--on-mark); }
+:where(a):focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; box-shadow: 0 0 0 5px var(--mark); }
+a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: var(--sec); }
+a:hover { background: var(--mark); color: var(--on-mark); }
+code { font-family: var(--font-mono); font-size: 0.9em; }
+h1, h2 { font-family: var(--font-ui); line-height: 1.1; letter-spacing: -0.01em; margin: 0 0 0.75rem; }
+h1 { font-size: clamp(1.625rem, 2.6vw, 2.125rem); }
+h2 { font-size: 1.375rem; }
+p { margin: 0 0 0.75rem; }
+.page { max-width: 88rem; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+.page-head { border-bottom: 1.5px solid var(--line); margin-bottom: 1.5rem; padding-bottom: 0.5rem; }
+.page-head p, .notes { max-width: 46rem; }
+.stereo { font-family: var(--font-ui); font-size: 0.8125rem; color: var(--sec); margin: 0; }
+.stereo::before { content: "«" / ""; } .stereo::after { content: "»" / ""; }
+.notes { margin-top: 2.5rem; }
+.notes ul { padding-left: 1.25rem; } .notes li { margin: 0.4rem 0; }
+.file-note { border: 1.5px solid var(--line); border-left-width: 6px; border-radius: 10px; padding: 1rem 1.25rem; background: var(--surface); max-width: 52rem; }
+.page-foot { margin-top: 3rem; border-top: 1.5px solid var(--line); padding-top: 1rem; font-family: var(--font-ui); font-size: 0.875rem; color: var(--muted); }
+[hidden] { display: none !important; }

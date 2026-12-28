@@ -55,6 +55,7 @@ package MicroStory_TradeStudy {
             attribute bOnTime :> assessments { ref part :>> alternative = optionB; ref concern :>> criterion = systemObjectives.onTimeDelivery; attribute :>> score = 0.9; }
         }
 
-        view tradeStudyView : SYSMODMethodology::ViewDefinitions::TradeStudyView { expose chargingConceptStudy; }
+        // The decision matrix (TradeStudyView) comes from the SYSMOD layer:
+        // the product TradeStudyReport of SYSMODMethodology declares it.
     }
 }

@@ -3,7 +3,7 @@ library package SYSMODRequirementsBoilerplates {
     /* 
      * Library of generic, parametric requirement patterns. 
      *
-     * Version v5.1.8
+     * Version v5.1.9
      *
      * Each one captures a common quantitative requirement shape as a require constraint over placeholder attributes; 
      * specialize a boilerplate and redefine its attributes to bind it to a concrete quantity and threshold.

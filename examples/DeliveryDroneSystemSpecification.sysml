@@ -5,7 +5,7 @@ package <DD_SPECIFICATION> DeliveryDroneSystemSpecification {
      *
      * Specification: Requirements and Use Cases
      *
-     * based on SYSMOD v5.1.8
+     * based on SYSMOD v5.1.9
      *
      * Licensed under the Apache License, Version 2.0 (the "License");
      * you may not use this file except in compliance with the License.
@@ -57,7 +57,7 @@ package <DD_SPECIFICATION> DeliveryDroneSystemSpecification {
         doc
         /* The white-box specification context: adds the internal structure of
          * the specification system. */
-        #system part deliveryDroneSystemImpl :>> deliveryDroneSystemImpl : DeliveryDroneSystemImpl;
+        #system part deliveryDroneSystemImpl :>> DD_SYSTEMIDEA::DeliveryDroneSystemIdeaContextImpl::deliveryDroneSystemImpl, DeliveryDroneSystemContext::deliveryDroneSystem : DeliveryDroneSystemImpl;
     }
     part def DeliveryDroneSystem :> DD_SYSTEMIDEA::DeliveryDroneSystem {
         doc
@@ -502,18 +502,32 @@ package <DD_SPECIFICATION> DeliveryDroneSystemSpecification {
         requirement def DeliveryDroneSystemRequirements :> ExtendedRequirement {
             doc
             /* Root of the delivery drone system requirements. Its subject is the white box
-             * specification system, so that MaxPayloadMass can refer to its drones. */
-            subject deliveryDroneSystem;
-            requirement maxPayloadMass : MaxPayloadMass {
-                // Workaround; will be fixed later
-                ref part subjDeliveryDrone : DeliveryDrone = (deliveryDroneSystem as DD_SPECIFICATION::DeliveryDroneSystemImpl).drones;
-                subject :>> deliveryDrone :> subjDeliveryDrone;
-            }
+             * specification system, so that MaxPayloadMassOfAllDrones can refer to its drones. */
+            subject deliveryDroneSystem : DD_SPECIFICATION::DeliveryDroneSystemImpl;
+            requirement maxPayloadMass : MaxPayloadMassOfAllDrones;
             requirement airCharging : AirCharging;
+        }
+        #extendedRequirement requirement def MaxPayloadMassOfAllDrones {
+            doc
+            /* The system shall transport payloads with a mass of up to 5 kg with each of its drones. It applies
+             * the requirement MaxPayloadMass to every drone of the system. */
+            subject deliveryDroneSystem : DD_SPECIFICATION::DeliveryDroneSystemImpl;
+            stakeholder logisticCompany : DD_STAKEHOLDERS::LogisticCompany;
+            attribute :>> obligation = ObligationKind::mandatory;
+            attribute :>> stability = StabilityKind::stable;
+            attribute :>> motivation = "Typical last-mile parcels weigh less than 5 kg.";
+            require constraint eachDroneMeetsMaxPayloadMass {
+                deliveryDroneSystem.drones->ControlFunctions::forAll {
+                    in drone : DD_SPECIFICATION::DeliveryDrone;
+                    MaxPayloadMass(drone, logisticCompany)
+                }
+            }
+            frame concern :DD_STAKEHOLDERNEEDS::LowDeliveryCost;
         }
         #extendedRequirement requirement def MaxPayloadMass :> SYSMODRequirementsBoilerplates::MaxValue {
             doc
-            /* The system shall transport payloads with a mass of up to 5 kg. */
+            /* A delivery drone shall transport payloads with a mass of up to 5 kg. It is checked for each drone
+             * of the system by MaxPayloadMassOfAllDrones. */
             subject deliveryDrone : DD_SPECIFICATION::DeliveryDrone;
             stakeholder logisticCompany : DD_STAKEHOLDERS::LogisticCompany;
             attribute :>> obligation = ObligationKind::mandatory;

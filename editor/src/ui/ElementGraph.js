@@ -11,7 +11,7 @@
 // (arrows), contains (process and its steps), owns (role to product) and authoritative (tool to product).
 //
 // The connections depend on an MBSE environment (its roles and tools perform the methodology); without one (e.g. a
-// library such as ISO15288Processes) the roles and tools that the behaviors declare are used.
+// library such as ISO15288) the roles and tools that the behaviors declare are used.
 
 import { Process, Method, Role, Tool, Artifact } from "../dtfa/model.js";
 

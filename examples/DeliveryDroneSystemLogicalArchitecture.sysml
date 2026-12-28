@@ -5,7 +5,7 @@ package <DD_LOGICAL> DeliveryDroneSystemLogicalArchitecture {
      *
      * Definition of the Delivery Drone Logical Architecture,
      *
-     * based on SYSMOD v5.1.8
+     * based on SYSMOD v5.1.9
      *
      * Licensed under the Apache License, Version 2.0 (the "License");
      * you may not use this file except in compliance with the License.
@@ -50,7 +50,7 @@ package <DD_LOGICAL> DeliveryDroneSystemLogicalArchitecture {
         doc
         /* The white box context of the logical architecture: adds the
          * technology-independent building blocks of the logical system. */
-        #system part :>> deliveryDroneSystemImpl : DeliveryDroneLogicalSystemImpl;
+        #system part :>> DD_SPECIFICATION::DeliveryDroneSystemContextImpl::deliveryDroneSystemImpl, DeliveryDroneLogicalContext::deliveryDroneSystem : DeliveryDroneLogicalSystemImpl;
     }
     part def DeliveryDroneLogicalSystem :> DD_SPECIFICATION::DeliveryDroneSystem {
         doc

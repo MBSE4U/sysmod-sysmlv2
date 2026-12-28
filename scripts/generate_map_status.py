@@ -9,13 +9,14 @@ Sources:
                       the literals of StepStatusKind, and the defaults of the StepStatus metadata
   examples/*.sysml    the #project occurrence defs and the MBSE environments that develop them. The status of
                       the steps of a project is recorded in the MBSE environment whose rootProduct is the
-                      project: in the methodology of the environment, a redefinition of the defaultProcess of
+                      project: in the methodology of the environment (a redefinition of methodology or, in a
+                      SYSMODEnvironment, of its methodology sysmod), a redefinition of the defaultProcess of
                       SYSMODMethodologyDef or another usage of SYSMODDefaultProcess, which redefines the steps
                       (with SYSMODMethodology::* imported). Setting the status is no tailoring of the project's
                       defaultProcess:
 
-                        occurrence def DeliveryDroneEnvironment :> MBSEMethodology::MBSEEnvironment {
-                            part sysmodMethodology :>> methodology : SYSMODMethodologyDef {
+                        occurrence def DeliveryDroneEnvironment :> SYSMODEnvironment {
+                            part :>> sysmod {
                                 action :>> defaultProcess {
                                     action :>> describeSystemIdea { @StepStatus { status = StepStatusKind::done; percentage = 1.0 as Percentage; } }
                                 }
@@ -129,6 +130,7 @@ def assignment(element):
 def status_process(project_name, environments):
     """The usage of SYSMODDefaultProcess that records the step status of a project: in the methodology of the MBSE
     environment whose rootProduct is the project ('occurrence sysmodProject : 'Delivery Drone Project' :>> rootProduct'),
+    i.e., in a redefinition of methodology or of SYSMODEnvironment::sysmod ('part :>> sysmod'),
     a redefinition of the defaultProcess of SYSMODMethodologyDef ('action :>> defaultProcess') or another action
     typed by SYSMODDefaultProcess."""
     for environment in environments:
@@ -137,7 +139,7 @@ def status_process(project_name, environments):
         if not any(short(typed_by(r) or "").strip("'") == project_name for r in roots):
             continue
         for methodology in (c for c in environment.children if c.words[:1] == ["part"] and ":>>" in c.words
-                            and c.words[c.words.index(":>>") + 1:c.words.index(":>>") + 2] == ["methodology"]):
+                            and c.words[c.words.index(":>>") + 1:c.words.index(":>>") + 2] in (["methodology"], ["sysmod"])):
             for process in methodology.children:
                 if process.words[:1] != ["action"]:
                     continue

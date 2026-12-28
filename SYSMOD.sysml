@@ -3,7 +3,7 @@ library package SYSMOD {
     /* 
      * Definition of SYSMOD v5 for SysML v2
      *
-     * Version v5.1.8
+     * Version v5.1.9
      *
      * Licensed under the Apache License, Version 2.0 (the "License");
      * you may not use this file except in compliance with the License.
@@ -38,7 +38,7 @@ library package SYSMOD {
             doc
             /* The scope of the project is a brief description of the boundaries and extent of the project. In particular, it describes what is not part of the project but could be consideres by stakeholders. */
         }
-        part projectOwner :> projectStakeholders :>> owner {
+        part projectOwner :> projectStakeholders :>> MBSEMethodology::Product::owner {
             doc
             /* The Project Owner is a special Stakeholder who is in charge of the Project. */
             attribute :>> risk default LevelKind::critical;
@@ -56,7 +56,6 @@ library package SYSMOD {
             stakeholder projectOwner :> Project::projectOwner;
             attribute :>> priority default LevelKind::critical;
         }
-
 
         //
         // Stakeholders and their Needs
@@ -245,14 +244,14 @@ library package SYSMOD {
         //
         part verificationContext :> specificationContext {
             doc
-            /* The context in which the verification takes place, including all relevant actors, e.g., the test systems, and the system of interest. It specializes the black-box specification context, so that its system of interest conforms to the black-box specification system, the subject of the verification case definitions. It is not bound to an architecture: it can, e.g., specialize the white box product, logical, or specification context, or have a prototype or a simulation model that specializes the specification system as system of interest. */
+            /* The context in which the verification takes place, including all relevant actors, e.g., the test systems, and the system of interest. It specializes the black-box specification context, so that its system of interest conforms to the black-box specification system, the subject of the verification case definitions. It is not bound to an architecture: early in the life cycle it can, e.g., have a simulation model or a prototype that specializes the specification system as system of interest, and finally specialize the white box specification, logical, or product context. */
 
             verification verificationCases[*] {
                 doc
                 /* The verification cases verify and validate the system requirements. They are specified while specifying the system,
                  * before any solution architecture exists (step specifySystem, nested step specifyVerificationCases): each verification case
                  * definition states its objective, i.e., the system requirements it verifies, and its verdict, e.g., with VerificationCases::PassIf,
-                 * against the black-box specification system, so that verification engineers and systems engineers discuss the verification in
+                 * against the black-box specification system, so that verification engineers and systems engineers specify the verification in
                  * SysML from the start instead of in a separate test language. */
             }
 
@@ -312,6 +311,13 @@ library package SYSMOD {
              * e.g., end #derive ::> <sub-project usage>.handoverRequirements.<requirement>. They are declared in this project, where
              * the requirements of both levels are accessible; the sub-project does not need access to this project. Together with the
              * subProjects, they form the specification tree. Created by the modelSubProject step. */
+        }
+
+        //
+        // SYSMOD Rules
+        //
+        assert constraint sysmodRuleSet : Rules::SYSMODRuleSet {
+            in occurrence project = this as SYSMOD::Project;
         }
     }
     abstract occurrence projects : Project [*] {
@@ -589,15 +595,11 @@ library package SYSMOD {
     //
     // Verification
     //
-    item def VerificationReport :> ISO15288Processes::Products::VerificationReport {
+    item def VerificationReport {
         doc
         /* Verification Report — supports the Verification process of ISO/IEC/IEEE 15288; content aligned with ISO/IEC/IEEE 15289.
          * It documents the results of performing the verification cases of the verification context on its system of interest:
          * the verdict of each verification case, the verified requirements, and the evidence. */
-    }
-    dependency verificationReportSupportsVerification from VerificationReport to ISO15288Processes::Verification {
-        doc
-        /* The Verification Report supports the Verification process of ISO/IEC/IEEE 15288; its content is aligned with ISO/IEC/IEEE 15289. */
     }
 
     //
@@ -703,5 +705,154 @@ library package SYSMOD {
         /* Enables the user-defined keyword #continuousUseCase. */
         :>> baseType = continuousUseCases meta SysML::Type;
         :> annotatedElement : SysML::UseCaseDefinition;
+    }
+
+    //
+    // Rules
+    //
+    package Rules {
+        enum def RuleSeverity {
+            doc /* How serious a failed rule is. */
+            enum error;
+            enum warning;
+            enum info;
+        }
+        abstract constraint def AbstractSYSMODRule {
+            doc /* Base class for all SYSMOD rules. */
+            attribute title : ScalarValues::String;
+            attribute severity : RuleSeverity default RuleSeverity::info;
+            attribute enabled : ScalarValues::Boolean default true;
+        }
+        constraint def SYSMODRuleSet {
+            in occurrence project : SYSMOD::Project;
+
+            assert constraint <'SYSMOD-001'> problemStatementDefined : AbstractSYSMODRule {
+                doc /* A project starts with the problem it solves. Without a problem statement text, nobody can tell what the project is for. */
+                attribute :>> title = "Problem statement";
+                attribute :>> severity : RuleSeverity = RuleSeverity::warning;
+
+                enabled implies
+                project.problemStatement->ControlFunctions::forAll {
+                    in concern c;
+                    not SequenceFunctions::isEmpty((c meta SysML::ConcernUsage).documentation)
+                }
+            }
+
+            assert constraint <'SYSMOD-002'> projectOwnerDefined : AbstractSYSMODRule {
+                doc /* Every project has exactly one owner who decides about scope and priorities. */
+                attribute :>> title = "Project owner";
+                attribute :>> severity : RuleSeverity = RuleSeverity::warning;
+
+                enabled implies
+                project.projectOwner != null
+            }
+
+            assert constraint <'SYSMOD-003'> stakeholdersModeled : AbstractSYSMODRule {
+                doc /* Besides the project owner, the people and organizations affected by the system are the source of needs and requirements. */
+                attribute :>> title = "Stakeholders";
+                attribute :>> severity : RuleSeverity = RuleSeverity::warning;
+
+                enabled implies
+                SequenceFunctions::size(project.projectStakeholders) > 1
+            }
+
+            assert constraint <'SYSMOD-004'> systemIdeaDefined : AbstractSYSMODRule {
+                doc /* The system idea context names the system of interest and is the starting point of the specification. */
+                attribute :>> title = "System idea";
+                attribute :>> severity : RuleSeverity = RuleSeverity::warning;
+
+                enabled implies
+                project.systemIdeaContext != null and project.systemIdeaContextImpl != null
+            }
+
+            assert constraint <'SYSMOD-005'> specificationContextDefined : AbstractSYSMODRule {
+                doc /* The specification context shows the system of interest in its environment. */
+                attribute :>> title = "System context";
+                attribute :>> severity : RuleSeverity = RuleSeverity::warning;
+
+                enabled implies
+                project.specificationContext != null and project.specificationContextImpl != null
+            }
+
+            assert constraint <'SYSMOD-006'> contextsHaveActors : AbstractSYSMODRule {
+                doc /* A context without actors does not say who or what interacts with the system. Applies to every context that the project has. */
+                attribute :>> title = "Actors";
+                attribute :>> severity : RuleSeverity = RuleSeverity::warning;
+
+                enabled implies
+                SequenceFunctions::size(project.specificationContext.actors) > 0 and
+                (project.functionalContext == null or SequenceFunctions::size(project.functionalContext.actors) > 0) and
+                (project.logicalContext == null or SequenceFunctions::size(project.logicalContext.actors) > 0) and
+                (project.productContext == null or SequenceFunctions::size(project.productContext.actors) > 0)
+            }
+
+            assert constraint <'SYSMOD-007'> useCasesDefined : AbstractSYSMODRule {
+                doc /* System use cases describe the benefit of the system for its actors and structure the requirements. */
+                attribute :>> title = "Use cases";
+                attribute :>> severity : RuleSeverity = RuleSeverity::warning;
+
+                enabled implies
+                SequenceFunctions::size(project.specificationContext.useCases) > 0
+            }
+
+            assert constraint <'SYSMOD-008'> requirementsDefined : AbstractSYSMODRule {
+                doc /* The system requirement specification collects the requirements the solution must fulfill. */
+                attribute :>> title = "Requirements";
+                attribute :>> severity : RuleSeverity = RuleSeverity::warning;
+
+                enabled implies
+                SequenceFunctions::size(project.systemRequirementSpecification.subrequirements) > 0
+            }
+
+            assert constraint <'SYSMOD-009'> requirementsHaveText : AbstractSYSMODRule {
+                doc /* A requirement without a text cannot be understood, implemented or verified. Applies while there are requirements. */
+                attribute :>> title = "Requirement texts";
+                attribute :>> severity : RuleSeverity = RuleSeverity::warning;
+
+                enabled implies
+                project.systemRequirementSpecification.subrequirements->ControlFunctions::forAll {
+                    in requirement r;
+                    not SequenceFunctions::isEmpty((r meta SysML::RequirementUsage).documentation)
+                }
+            }
+
+            assert constraint <'SYSMOD-010'> solutionArchitectureDefined : AbstractSYSMODRule {
+                doc /* The solution space needs at least one functional, logical, or product architecture. */
+                attribute :>> title = "Solution architecture";
+                attribute :>> severity : RuleSeverity = RuleSeverity::warning;
+
+                enabled implies
+                project.functionalContextImpl != null or project.logicalContextImpl != null or project.productContextImpl != null
+            }
+
+            assert constraint <'SYSMOD-011'> whiteBoxArchitectures : AbstractSYSMODRule {
+                doc /* A solution context needs a white box with an internal structure, otherwise the architecture is only a black box. Applies to every functional, logical, or product context that the project has. */
+                attribute :>> title = "White box architectures";
+                attribute :>> severity : RuleSeverity = RuleSeverity::warning;
+
+                enabled implies
+                (project.functionalContext == null or project.functionalContextImpl != null) and
+                (project.logicalContext == null or project.logicalContextImpl != null) and
+                (project.productContext == null or project.productContextImpl != null)
+            }
+
+            assert constraint <'SYSMOD-012'> verificationContextDefined : AbstractSYSMODRule {
+                doc /* The verification context defines how the requirements are verified. */
+                attribute :>> title = "Verification context";
+                attribute :>> severity : RuleSeverity = RuleSeverity::warning;
+
+                enabled implies
+                project.verificationContext != null
+            }
+
+            assert constraint <'SYSMOD-013'> verificationCasesDefined : AbstractSYSMODRule {
+                doc /* A verification context without verification cases verifies nothing. */
+                attribute :>> title = "Verification cases";
+                attribute :>> severity : RuleSeverity = RuleSeverity::warning;
+
+                enabled implies
+                SequenceFunctions::size(project.verificationContext.verificationCases) > 0
+            }
+        }
     }
 }

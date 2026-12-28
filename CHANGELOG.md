@@ -2,6 +2,7 @@
 
 ## v5.1.10
 
+- SYSMOD viewer and SYSMOD checker: the texts of the completeness rules give yes/no and numbers only, no names of model elements (e.g. "1 verification case.").
 - SYSMOD viewer: a table or presentation opened in a new tab has the button *Back to the viewer*, which closes the tab.
 
 ## v5.1.9

@@ -1364,23 +1364,26 @@ export function readRules(M) {
   return out;
 }
 
+// The texts of the report give yes/no and numbers only, no names of model elements.
+const count = (n, noun) => `${n} ${noun}${n === 1 ? '' : 's'}`;
+
 const RULES = {
   'SYSMOD-001': (v) => [!!v.problemStatement?.doc, 'The project has a problem statement with text.', 'The project has no problem statement with text (concern :>> problemStatement with a doc).'],
-  'SYSMOD-002': (v, k) => [!!k.owner, `The project owner is ${k.owner?.name}.`, 'No stakeholder redefines projectOwner.'],
+  'SYSMOD-002': (v, k) => [!!k.owner, 'The project has a project owner.', 'No stakeholder redefines projectOwner.'],
   'SYSMOD-003': (v) => [v.stakeholders.length > 1, `${v.stakeholders.length} stakeholders.`, 'Besides the project owner, no stakeholders are modeled (:> projectStakeholders).'],
   'SYSMOD-004': (v) => [!!v.systemIdea, 'The system idea context has a system of interest.', 'No system idea context with a system of interest (:>> systemIdeaContext).'],
   'SYSMOD-005': (v) => [v.contexts.some((x) => x && x.key === 'SC'), 'The project has a specification context.', 'No specification context (:>> specificationContext).'],
   'SYSMOD-006': (v, k) => [v.contexts.filter(Boolean).every((x) => x.actors.length > 0), 'Every context has actors.',
-    `Contexts without actors: ${v.contexts.filter((x) => x && !x.actors.length).map((x) => x.title).join(', ')}.`, !k.hasContexts],
-  'SYSMOD-007': (v) => [v.useCases.length > 0, `${v.useCases.length} system use cases.`, 'The specification context has no system use cases.'],
-  'SYSMOD-008': (v) => [v.requirements.length > 0, `${v.requirements.length} requirements.`, 'No requirements under the system requirement specification (:>> systemRequirementSpecification).'],
-  'SYSMOD-009': (v) => [v.requirements.every((r) => r.doc), 'Every requirement has a text.', `Requirements without text: ${v.requirements.filter((r) => !r.doc).map((r) => r.name).join(', ')}.`, !v.requirements.length],
+    `${count(v.contexts.filter((x) => x && !x.actors.length).length, 'context')} without actors.`, !k.hasContexts],
+  'SYSMOD-007': (v) => [v.useCases.length > 0, `${count(v.useCases.length, 'system use case')}.`, 'The specification context has no system use cases.'],
+  'SYSMOD-008': (v) => [v.requirements.length > 0, `${count(v.requirements.length, 'requirement')}.`, 'No requirements under the system requirement specification (:>> systemRequirementSpecification).'],
+  'SYSMOD-009': (v) => [v.requirements.every((r) => r.doc), 'Every requirement has a text.', `${count(v.requirements.filter((r) => !r.doc).length, 'requirement')} without text.`, !v.requirements.length],
   // the solution space
-  'SYSMOD-010': (v, k) => [k.archs.length > 0, `${k.archs.map((x) => x.title).join(', ')}.`, 'No functional, logical, or product architecture (:>> functionalContext, logicalContext, productContext).'],
+  'SYSMOD-010': (v, k) => [k.archs.length > 0, `${count(k.archs.length, 'solution architecture')}.`, 'No functional, logical, or product architecture (:>> functionalContext, logicalContext, productContext).'],
   'SYSMOD-011': (v, k) => [k.solution.every((x) => x.systemImpl && x.parts.length), 'Every solution context has a white box with an internal structure.',
-    `Solution contexts without a white box with parts (…ContextImpl): ${k.solution.filter((x) => !x.systemImpl || !x.parts.length).map((x) => x.title).join(', ')}.`, !k.solution.length],
-  'SYSMOD-012': (v, k) => [!!k.s.verificationContext, `The verification context is ${k.s.verificationContext}.`, 'No verification context (:>> verificationContext).'],
-  'SYSMOD-013': (v, k) => [k.s.verificationCases.length > 0, `${k.s.verificationCases.length} verification case${k.s.verificationCases.length === 1 ? '' : 's'}: ${k.s.verificationCases.join(', ')}.`,
+    `${count(k.solution.filter((x) => !x.systemImpl || !x.parts.length).length, 'solution context')} without a white box with parts (…ContextImpl).`, !k.solution.length],
+  'SYSMOD-012': (v, k) => [!!k.s.verificationContext, 'The project has a verification context.', 'No verification context (:>> verificationContext).'],
+  'SYSMOD-013': (v, k) => [k.s.verificationCases.length > 0, `${count(k.s.verificationCases.length, 'verification case')}.`,
     'The verification context has no verification cases (:> verificationCases).', !k.s.verificationContext],
 };
 // A function returns [passed, text if passed, text if failed, not applicable]. Checks about the elements of a context or of the

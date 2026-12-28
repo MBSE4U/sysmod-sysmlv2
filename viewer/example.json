@@ -5,102 +5,102 @@
     {
       "name": "MBSEMethodology.sysml",
       "role": "library",
-      "sha256": "d00bc11d1e9c63685dae18d2707f4d043933e677e0becf8050ae84255b6ae76c"
+      "sha256": "420e95db99536b87b7a02654f8a709fc1c27a7f81be538261f1fed8058a5611d"
     },
     {
       "name": "SECompetency.sysml",
       "role": "library",
-      "sha256": "2a89229d51c14fb62181203ccd01b0156f2fe353b7f088fa96065c4740c55012"
+      "sha256": "5214af667bfb20e1b3b362b67573614396dc78519db1a8605d256e881451dadf"
     },
     {
       "name": "SECapability.sysml",
       "role": "library",
-      "sha256": "b504966e0ab06e7f86bbad770d5ff7fa4d8bf602280d9c7382f0b2dfa9d4132c"
+      "sha256": "706fd86025cb084019e229fe16cf568f6522b4ef5fdbb18080cfa382cc844d34"
     },
     {
       "name": "SYSMOD.sysml",
       "role": "library",
-      "sha256": "5844178b1097fa1ef5521d5c6b3ff3bf6aec408c1a6e9e89f3323d20544887a7"
+      "sha256": "e45ba07e99cb409e5d07cd35ecf3c3d9ee26f047ba227ebc9118c799e3b0d46a"
     },
     {
       "name": "SYSMODMethodology.sysml",
       "role": "library",
-      "sha256": "8c6ea959b3b014f52de6919d7af7d0274ab0bbc585cdf892834c68f1bbd2bc7c"
+      "sha256": "b750ac6d02535ecefc747e50a1ab5f14b07a1515574662996d8a6f8b1c8e0b9e"
     },
     {
       "name": "SYSMOD4AI.sysml",
       "role": "library",
-      "sha256": "ded2507b8579f5baf7595dcf3062553d9021e9e3efd5b19cf03396e175138deb"
+      "sha256": "e9854060bc4298d5c12996f54715fede1e04c8ea36dcbb95f2882ae346adee0a"
     },
     {
       "name": "SYSMODRequirementsBoilerPlates.sysml",
       "role": "library",
-      "sha256": "b2abea87a874179900174f114a6b0c768ed4d48457bd235f57d584726bbc92ea"
+      "sha256": "3faa060270de23fa302e99e6ea113575e357e502f78f8ad1d482c900b3519eb1"
     },
     {
       "name": "DTFA.sysml",
       "role": "library",
-      "sha256": "00b9488ea72a6e9eb0a1fac4b77f444a7f3488b3537016b1f9697a30d5f55dd3"
+      "sha256": "07cddf056e8c3fbe9e1c19ea4470f686b145497d032f5062f15c9d5f0ea2f448"
     },
     {
       "name": "examples/DeliveryDroneSystemDomainLibrary.sysml",
       "role": "example",
-      "sha256": "bd3993db5f0f90ec24efa7de47a5200b0298418ff761db1d63191c6428644e3e"
+      "sha256": "5cd5a9d359a4e07acdd54423b3fc377e233e2316b1747712cfc68c3697c46239"
     },
     {
       "name": "examples/DeliveryDroneSystemMethodology.sysml",
       "role": "example",
-      "sha256": "a353a54becc3c0292dfbda343e7490b1e8323077bc0522081067e5fa6f86937e"
+      "sha256": "eae15970164407227e3311d2018dbf6807d1ee9688796cc6d5765ca6b05b6595"
     },
     {
       "name": "examples/DeliveryDroneSystemProject.sysml",
       "role": "example",
-      "sha256": "220f4fd17de0286c6804f1ac6b8a496d9d314a9e8058f7581b099184c1dec0e9"
+      "sha256": "8530719b9bfdfcdbbf8608e029cebf5ef6a195c8235d4e951e99d2794514ed3b"
     },
     {
       "name": "examples/DeliveryDroneSystemStakeholders.sysml",
       "role": "example",
-      "sha256": "fc6744123bc6c0a7aea0febf5d40ecb5ee9d555c89e9a8d9edc270bd6cd4e284"
+      "sha256": "2d62854c4fceedab8406e9a19837efaac265f6d684d9a22971da87979332c15d"
     },
     {
       "name": "examples/DeliveryDroneSystemBrownfieldArchitecture.sysml",
       "role": "example",
-      "sha256": "44ec12eea6182ba106c0421a309031ad590a7a501a4fcc8856658bb286940d85"
+      "sha256": "121fe69733900e26261abf897ca194266ec6eaee4f79358c73883a90622a6f8e"
     },
     {
       "name": "examples/DeliveryDroneSystemIdea.sysml",
       "role": "example",
-      "sha256": "553343cc37640dc64d8dfac719831bf01d8ecec9f6d9ef09fb7498af42c809f2"
+      "sha256": "958a82741abff77b163a76b600ae2e95b80a1d730a7cce958a79ceaf0d419dc4"
     },
     {
       "name": "examples/DeliveryDroneSystemSpecification.sysml",
       "role": "example",
-      "sha256": "9d747330a5b6d61dc90b5fc20f64b613bcf5a32041606b19565462845ea82dd2"
+      "sha256": "860f5b7d3f8d8d6a419f15959837a9249311368bada26dbeb49d5b2c27bcaa2c"
     },
     {
       "name": "examples/DeliveryDroneSystemFunctionalArchitecture.sysml",
       "role": "example",
-      "sha256": "45c331afa2b0643b7e00896dec6a1915d2d70ac57468aa3a56afea3f6628ee16"
+      "sha256": "d8ccfabb5bb6ac9193f2ae30ca8b3ea720133272de825a9fc02dafe06506edca"
     },
     {
       "name": "examples/DeliveryDroneSystemLogicalArchitecture.sysml",
       "role": "example",
-      "sha256": "b74c31f332f48e7aeb739ead23a4b7fc29dd3c45a0c5765a0ab98696b2fe6514"
+      "sha256": "009060a016e996e16ec68fdec7cf6f15427b42ad33a0c6dedfdbe8f1b5bbd4bf"
     },
     {
       "name": "examples/DeliveryDroneSystemProductArchitecture.sysml",
       "role": "example",
-      "sha256": "ba02754063012a440b8e69aa03b9b94ede9501c671f7c19c1129c283782ae719"
+      "sha256": "0b237e6fbd6b6f7d4dcbd649c8598786086ed7f6b75eabf84d7927395fc81bcf"
     },
     {
       "name": "examples/DeliveryDroneSystemControlStationProject.sysml",
       "role": "example",
-      "sha256": "e04a2eb4d97fd2c5148b67a7fde8e1eaa1497c8a1fad84dcaac0af5b2b4cbee5"
+      "sha256": "30d449bcd4bf1e4bcbdf9efb76c6e581940535562f2a096820695a0f548b3794"
     },
     {
       "name": "examples/DeliveryDroneSystemControlStationHandover.sysml",
       "role": "example",
-      "sha256": "8ae95879f7e3413cc25d9e1ba8217a18a64773e71a2b72cbdac1780928b07a23"
+      "sha256": "1d01e7e983cc47cfd0d23f1ac4f3e039593586fc10fb13ea2da83f62e816d12f"
     },
     {
       "name": "examples/DTFAControlUnit.sysml",

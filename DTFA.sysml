@@ -1,6 +1,9 @@
 library package DTFA {
     doc
-    /* Definition of the Digital Thread Flow Analysis (DTFA)
+    /*
+     * Definition of the Digital Thread Flow Analysis (DTFA)
+     *
+     * Version v5.1.9
      *
      * The Digital Thread Flow Analysis brings back the flow in the digital thread of an engineering organization.
      * It analyzes how the data flows between the tools of an MBSE environment while the roles perform the methods of
@@ -46,8 +49,6 @@ library package DTFA {
      *   }
      *
      * The method is based on the EEE Check by Tim Weilkiens (oose) and Andreas Willert (Willert Software Tools).
-     *
-     * Version v5.1.8
      *
      * Licensed under the Apache License, Version 2.0 (the "License");
      * you may not use this file except in compliance with the License.

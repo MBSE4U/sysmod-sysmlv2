@@ -1,6 +1,11 @@
 # Change Log
 
-## Unreleased
+## v5.1.9
+
+Highlights: capabilities and competencies as two separate concepts with the new libraries `SECapability` and `SECompetency` and their gaps; the SYSMOD viewer and the SYSMOD checker as web pages and single files; the ISO/IEC/IEEE 15288 library restructured as `ISO15288`; SYSMOD completeness rules in the library; and a SysML v2 modeling tool in the SYSMOD environment.
+
+- `SYSMODEnvironment` has the tool `modelingTool`, a SysML v2 modeling tool: it is connected to the methodology `sysmod`, facilitates the 14 steps of its `defaultProcess`, and is the authoritative tool of the output products of the steps. Project environments inherit it.
+- `SYSMODEnvironment::sysmod` redefines `tools`, `roles` and `capabilities`, which it inherited twice, from its type `SYSMODMethodologyDef` and from the redefined `MBSEEnvironment::methodology`.
 
 - `MBSEEnvironment::capabilities` includes all capabilities that the organization units have: `orgUnits` subsets their `capabilities` to those of the environment, and `subUnits` to those of their parent unit. A unit can declare a capability of its own; the SYSMOD viewer and the MBSE Methodology Editor list it.
 - Delivery Drone example: the organization (organization units, capabilities, competencies of the roles and their assessments) is a separate topic in `examples/DeliveryDroneSystemMethodology.sysml` (`DD_METHODOLOGY::DDOrganization`). The MBSE environment of the project specializes it and keeps the tools and the products of the project.
@@ -18,8 +23,6 @@
 - Delivery Drone example: the system of interest of the white box specification, logical, and product contexts redefines both inherited systems of interest, the white box and the black box one, as in the system idea context and in `SYSMOD::Project` (before, only the white box one).
 - Checker: new switch "SYSMOD checks". If on, the checker also applies the SYSMOD completeness rules (SYSMOD-001 …, `checksOf` in `viewer/src/sysmod-viewer-core.js`) to the SYSMOD project of the model. Runs on *Check model* (a few seconds), not while typing.
 - SYSMOD rules: declared in `SYSMOD.sysml` (package `SYSMOD::Rules`, `constraint def SYSMODRuleSet` with one `assert constraint` per rule: id, title, severity, `enabled`, rationale and the constraint expression; asserted by `Project::sysmodRuleSet`), evaluated by id in `viewer/src/sysmod-viewer-core.js`. 13 rules: SYSMOD-012 and 013 are the verification rules; the rules for #refinement and trade studies are no longer part of the set, so the viewer and checker do not run them. See `doc/SYSMOD-Rules.md`. Checks now carry `severity` and `rationale`.
-
-## Unreleased
 
 - New folder `checker/`: the SYSMOD Checker, the same SysML v2 checker as on mbse4u.com/tools/sysml-check/. `checker/dist/sysmod-checker.html` is a self-contained build (checker, SysML v2 engine, SYSMOD library) that runs from disk; `checker/index.html` runs from the repository with a static web server. `checker/src/` is the single source of the checker scripts; mbse4u.com takes them over with its SYSMOD sync. The checker now also adds the library for a model that refers only to the package `ISO15288`. See `checker/README.md`.
 - Viewer and checker share the bundler of their single-file builds (`viewer/tools/bundle.mjs`).

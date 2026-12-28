@@ -3,7 +3,7 @@ package SYSMOD4AI {
     /*
      * SYSMOD4AI: AI-assisted extension for SYSMOD v5
      *
-     * Version v5.1.8
+     * Version v5.1.9
      *
      * Adds machine-readable AI instructions on top of the core SYSMOD library, so an AI assistant can
      * create, validate, and explain SYSMOD artifacts directly from this model — with no dependency on

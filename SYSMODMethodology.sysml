@@ -3,7 +3,7 @@ library package SYSMODMethodology {
     /* 
      * Definition of the SYSMOD v5 Methodology: Processes, Methods, Roles, Products, and Views
      *
-     * Version v5.1.8
+     * Version v5.1.9
      *
      * SYSMOD as an MBSE methodology based on the concepts of the library package MBSEMethodology (MBSEMethodology.sysml):
      * - SYSMOD is the methodology (MBSEMethodology::Methodology) with the process defaultProcess and its roles: the
@@ -2612,7 +2612,7 @@ library package ISO15288 {
     /* 
      * ISO/IEC/IEEE 15288 System Life Cycle Processes
      *
-     * Version v5.1.8
+     * Version v5.1.9
      *
      * Library package of ISO/IEC/IEEE 15288: the subpackage Processes contains the 30 system life cycle processes,
      * grouped into agreement, organizational project-enabling, technical management, and technical processes.

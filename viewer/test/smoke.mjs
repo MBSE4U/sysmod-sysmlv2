@@ -66,7 +66,7 @@ for (const mode of ["passthrough", "closure"]) {
     const env = v.environment;
     check(`${mode}: the MBSE environment of the project at the top`, () => {
         same(env?.name, "Delivery Drone MBSE Environment", "environment");
-        same(env.tools.map((t) => t.name), ["matlab", "requirementsTool"], "tools");
+        same(env.tools.map((t) => t.name), ["matlab", "requirementsTool", "modelingTool"], "tools");
         same(env.orgUnits.map((u) => u.name), ["droneCompany", "controlStationSupplier"], "organization units");
         same(env.methodology?.name, "sysmod", "methodology");
     });

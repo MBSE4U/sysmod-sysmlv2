@@ -430,7 +430,7 @@ check("SYSMOD Delivery Drone example: its MBSE environment and the SYSMOD steps 
     assert.deepEqual(drone.diagnostics.filter(d => d.code === "parse"), []);
     const environment = drone.model.environments.find(e => e.name === "Delivery Drone MBSE Environment");
     assert.ok(environment, drone.model.environments.map(e => e.name).join());
-    assert.deepEqual(drone.model.inScope(drone.model.tools, environment.id).map(t => t.name), ["matlab", "requirementsTool"]);
+    assert.deepEqual(drone.model.inScope(drone.model.tools, environment.id).map(t => t.name), ["matlab", "requirementsTool", "modelingTool"]);
     // The roles of SYSMODEnvironment, which the drone environment specializes.
     assert.equal(drone.model.inScope(drone.model.roles, environment.id).length, 9); // the SYSMOD roles of SYSMODEnvironment (verification and validation engineer merged)
     assert.ok(drone.model.inScope(drone.model.methods, environment.id).some(m => m.name === "setupProject"), "the redefined SYSMOD steps are methods");

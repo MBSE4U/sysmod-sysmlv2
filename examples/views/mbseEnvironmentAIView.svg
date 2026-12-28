@@ -85,6 +85,17 @@
   <text x="806" y="362" font-size="14" font-weight="600" fill="#111" text-anchor="start">Requirements tool</text>
   <text x="806" y="380" font-size="11.5" font-style="italic" fill="#555" text-anchor="start">keeps: system requirements</text>
   <path d="M730 364 C 670 364, 660 320.0, 660 320.0" fill="none" stroke="#b06a2f" stroke-width="1.6"/>
+  <rect x="730" y="436" width="64" height="48" rx="6" fill="#ffffff" stroke="#333" stroke-width="1.5"/>
+  <rect x="730" y="436" width="64" height="11" rx="3" fill="#333"/>
+  <circle cx="737" cy="441.5" r="2" fill="#fff"/>
+  <circle cx="744" cy="441.5" r="2" fill="#fff"/>
+  <line x1="740" y1="458" x2="782" y2="458" stroke="#999" stroke-width="2"/>
+  <line x1="740" y1="466" x2="774" y2="466" stroke="#999" stroke-width="2"/>
+  <line x1="740" y1="474" x2="778" y2="474" stroke="#999" stroke-width="2"/>
+  <text x="806" y="452" font-size="14" font-weight="600" fill="#111" text-anchor="start">Modeling tool</text>
+  <text x="806" y="470" font-size="11.5" font-style="italic" fill="#555" text-anchor="start">keeps: the results of</text>
+  <text x="806" y="485" font-size="11.5" font-style="italic" fill="#555" text-anchor="start">all SYSMOD steps</text>
+  <path d="M730 460 C 670 460, 660 320.0, 660 320.0" fill="none" stroke="#b06a2f" stroke-width="1.6"/>
   <text x="690" y="312.0" font-size="11.5" font-weight="600" fill="#b06a2f" text-anchor="middle">supports</text>
   <text x="40" y="584" font-size="12" font-style="italic" fill="#333" text-anchor="start">The picture shows who works on the Delivery Drone project in which part of the company, the SYSMOD way of working they follow, and the tools that support it.</text>
 </svg>

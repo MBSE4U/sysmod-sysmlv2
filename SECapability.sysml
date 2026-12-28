@@ -1,6 +1,9 @@
 library package SECapability {
     doc
-    /* Systems Engineering Capabilities and their Assessment
+    /*
+     * Systems Engineering Capabilities and their Assessment
+     *
+     * Version v5.1.9
      *
      * Capabilities are properties of organizations. Competencies are properties of people: see the library package
      * SECompetency.
@@ -14,8 +17,6 @@ library package SECapability {
      *   of the levels are those of the process capability levels of ISO/IEC 33020.
      *
      * This library does not replace an assessment according to the ISO/IEC 33000 series.
-     *
-     * Version v5.1.8
      *
      * Licensed under the Apache License, Version 2.0 (the "License");
      * you may not use this file except in compliance with the License.

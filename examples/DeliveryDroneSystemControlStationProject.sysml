@@ -11,7 +11,7 @@ package <DDCS> DeliveryDroneControlStation {
      * needs no access to the parent model. Therefore, the model is
      * oversimplified and does not cover the subject in either breadth or depth.
      *
-     * based on SYSMOD v5.1.8
+     * based on SYSMOD v5.1.9
      *
      * Licensed under the Apache License, Version 2.0 (the "License");
      * you may not use this file except in compliance with the License.

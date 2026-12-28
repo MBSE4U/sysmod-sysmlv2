@@ -9,7 +9,7 @@ package <DD_METHODOLOGY> DeliveryDroneSystemMethodology {
      * (DeliveryDroneSystemProject.sysml); nothing here refers to the project. The example contains capability and competency
      * gaps on purpose; the SYSMOD viewer and the MBSE Methodology Editor show them (rules: doc/Capability-Gaps.md).
      *
-     * based on SYSMOD v5.1.8
+     * based on SYSMOD v5.1.9
      *
      * Licensed under the Apache License, Version 2.0 (the "License");
      * you may not use this file except in compliance with the License.

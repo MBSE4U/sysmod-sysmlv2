@@ -1,6 +1,9 @@
 library package SECompetency {
     doc
-    /* Systems Engineering Competencies and their Assessment
+    /*
+     * Systems Engineering Competencies and their Assessment
+     *
+     * Version v5.1.9
      *
      * Competencies are properties of people. Capabilities are properties of organizations: see the library package
      * SECapability, which uses this one.
@@ -12,8 +15,6 @@ library package SECompetency {
      *
      * For a comprehensive competency framework for systems engineers see the INCOSE Systems Engineering Competency Framework.
      * This library is independent of it.
-     *
-     * Version v5.1.8
      *
      * Licensed under the Apache License, Version 2.0 (the "License");
      * you may not use this file except in compliance with the License.

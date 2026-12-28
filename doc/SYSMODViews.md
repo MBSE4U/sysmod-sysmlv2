@@ -1745,7 +1745,21 @@ rendering asArchitecturePicture : AIRendering :> Views::renderings {
 
 **Example**
 
-_No example yet._
+![ArchitectureAIView example](examples/views/brownfieldArchitectureAIView.svg)
+
+_Illustrative example based on the Delivery Drone example model ([brownfieldArchitectureAIView.svg](examples/views/brownfieldArchitectureAIView.svg))._
+
+![ArchitectureAIView example](examples/views/functionalArchitectureAIView.svg)
+
+_Illustrative example based on the Delivery Drone example model ([functionalArchitectureAIView.svg](examples/views/functionalArchitectureAIView.svg))._
+
+![ArchitectureAIView example](examples/views/logicalArchitectureAIView.svg)
+
+_Illustrative example based on the Delivery Drone example model ([logicalArchitectureAIView.svg](examples/views/logicalArchitectureAIView.svg))._
+
+![ArchitectureAIView example](examples/views/productArchitectureAIView.svg)
+
+_Illustrative example based on the Delivery Drone example model ([productArchitectureAIView.svg](examples/views/productArchitectureAIView.svg))._
 
 <a id="view-architectureallocationview"></a>
 

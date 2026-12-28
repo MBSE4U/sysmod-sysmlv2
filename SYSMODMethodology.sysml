@@ -104,6 +104,14 @@ library package SYSMODMethodology {
         }
         part sysmod : SYSMODMethodologyDef :>> methodology {
             doc /* SYSMOD as the methodology of the environment, performed by the roles of the environment. */
+            // sysmod inherits tools, roles and capabilities from its type and from the redefined methodology:
+            // redefine both.
+            part :>> MBSEMethodology::Methodology::tools,
+                     MBSEMethodology::MBSEEnvironment::methodology::tools;
+            part :>> MBSEMethodology::Methodology::roles,
+                     MBSEMethodology::MBSEEnvironment::methodology::roles;
+            item :>> MBSEMethodology::Methodology::capabilities,
+                     MBSEMethodology::MBSEEnvironment::methodology::capabilities;
             part :>> projectManager :> SYSMODEnvironment::projectManager;
             part :>> productManager :> SYSMODEnvironment::productManager;
             part :>> requirementsEngineer :> SYSMODEnvironment::requirementsEngineer;

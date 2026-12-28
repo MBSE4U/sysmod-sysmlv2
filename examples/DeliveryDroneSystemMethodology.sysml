@@ -36,25 +36,25 @@ package <DD_METHODOLOGY> DeliveryDroneSystemMethodology {
         part droneCompany : MBSEMethodology::OrgUnit :> orgUnits {
             doc /* The company that develops the delivery drone system. */
             attribute :>> kind = MBSEMethodology::OrgUnitKind::company;
-            part systemsEngineering : MBSEMethodology::OrgUnit :> subUnits {
+            part systemsEngineering :> subUnits {
                 doc /* The department that specifies the system and designs its architecture. */
                 attribute :>> kind = MBSEMethodology::OrgUnitKind::department;
                 ref part :>> assignedRoles = (systemArchitect, requirementsEngineer);
                 item :>> capabilities = (requirementsCapability, architectureCapability);
             }
-            part testAndVerification : MBSEMethodology::OrgUnit :> subUnits {
+            part testAndVerification :> subUnits {
                 doc /* The department that verifies the system on the test bench and in flight tests. */
                 attribute :>> kind = MBSEMethodology::OrgUnitKind::department;
                 ref part :>> assignedRoles = verificationEngineer;
                 item :>> capabilities = droneVerificationCapability;
             }
-            part projectOffice : MBSEMethodology::OrgUnit :> subUnits {
+            part projectOffice :> subUnits {
                 doc /* Plans and steers the projects of the company. */
                 attribute :>> kind = MBSEMethodology::OrgUnitKind::businessFunction;
                 ref part :>> assignedRoles = projectManager;
             }
         }
-        part controlStationSupplier : MBSEMethodology::OrgUnit :> orgUnits {
+        part controlStationSupplier :> orgUnits {
             doc /* The supplier that develops the control station as a sub-project, with the handover package
                  * DeliveryDroneSystemControlStationHandover and without access to the parent project.
                  */

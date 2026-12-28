@@ -102,6 +102,10 @@ library package SYSMODMethodology {
         part testEngineer : Roles::TestEngineer :> roles {
             doc /* The test engineer of the environment. */
         }
+        part modelingTool : MBSEMethodology::Tool :> tools {
+            doc /* The SysML v2 modeling tool of the environment. It facilitates the SYSMOD methods and is the
+                 * authoritative tool of their products. */
+        }
         part sysmod : SYSMODMethodologyDef :>> methodology {
             doc /* SYSMOD as the methodology of the environment, performed by the roles of the environment. */
             // sysmod inherits tools, roles and capabilities from its type and from the redefined methodology:
@@ -132,6 +136,44 @@ library package SYSMODMethodology {
         connection :> roleConnection connect integrationEngineer to sysmod;
         connection :> roleConnection connect verificationEngineer to sysmod;
         connection :> roleConnection connect testEngineer to sysmod;
+
+        connection :> toolConnections connect modelingTool to sysmod;
+
+        // The SYSMOD methods that the modeling tool facilitates.
+        connection : MBSEMethodology::FacilitatesConnection connect modelingTool to sysmod.defaultProcess.setupProject;
+        connection : MBSEMethodology::FacilitatesConnection connect modelingTool to sysmod.defaultProcess.modelBrownfieldSystem;
+        connection : MBSEMethodology::FacilitatesConnection connect modelingTool to sysmod.defaultProcess.describeProblemStatement;
+        connection : MBSEMethodology::FacilitatesConnection connect modelingTool to sysmod.defaultProcess.identifyStakeholders;
+        connection : MBSEMethodology::FacilitatesConnection connect modelingTool to sysmod.defaultProcess.identifyStakeholderNeeds;
+        connection : MBSEMethodology::FacilitatesConnection connect modelingTool to sysmod.defaultProcess.describeSystemIdea;
+        connection : MBSEMethodology::FacilitatesConnection connect modelingTool to sysmod.defaultProcess.defineSystemObjectives;
+        connection : MBSEMethodology::FacilitatesConnection connect modelingTool to sysmod.defaultProcess.specifySystem;
+        connection : MBSEMethodology::FacilitatesConnection connect modelingTool to sysmod.defaultProcess.modelSolutionArchitecture;
+        connection : MBSEMethodology::FacilitatesConnection connect modelingTool to sysmod.defaultProcess.modelSubProject;
+        connection : MBSEMethodology::FacilitatesConnection connect modelingTool to sysmod.defaultProcess.integrateSubProjects;
+        connection : MBSEMethodology::FacilitatesConnection connect modelingTool to sysmod.defaultProcess.specifyVerificationContext;
+        connection : MBSEMethodology::FacilitatesConnection connect modelingTool to sysmod.defaultProcess.performVerification;
+        connection : MBSEMethodology::FacilitatesConnection connect modelingTool to sysmod.defaultProcess.specifyTradeStudy;
+
+        // The products for which the modeling tool is the authoritative tool.
+        connection :> toolProductConnections connect modelingTool to sysmod.defaultProcess.setupProject.projectProduct;
+        connection :> toolProductConnections connect modelingTool to sysmod.defaultProcess.modelBrownfieldSystem.brownfieldSystem;
+        connection :> toolProductConnections connect modelingTool to sysmod.defaultProcess.describeProblemStatement.problemStatement;
+        connection :> toolProductConnections connect modelingTool to sysmod.defaultProcess.identifyStakeholders.stakeholderList;
+        connection :> toolProductConnections connect modelingTool to sysmod.defaultProcess.identifyStakeholderNeeds.stakeholderNeeds;
+        connection :> toolProductConnections connect modelingTool to sysmod.defaultProcess.describeSystemIdea.systemIdea;
+        connection :> toolProductConnections connect modelingTool to sysmod.defaultProcess.defineSystemObjectives.systemObjectives;
+        connection :> toolProductConnections connect modelingTool to sysmod.defaultProcess.specifySystem.systemSpecification;
+        connection :> toolProductConnections connect modelingTool to sysmod.defaultProcess.specifySystem.verificationSpecification;
+        connection :> toolProductConnections connect modelingTool to sysmod.defaultProcess.modelSolutionArchitecture.functionalArchitecture;
+        connection :> toolProductConnections connect modelingTool to sysmod.defaultProcess.modelSolutionArchitecture.logicalArchitecture;
+        connection :> toolProductConnections connect modelingTool to sysmod.defaultProcess.modelSolutionArchitecture.productArchitecture;
+        connection :> toolProductConnections connect modelingTool to sysmod.defaultProcess.modelSubProject.subProject;
+        connection :> toolProductConnections connect modelingTool to sysmod.defaultProcess.modelSubProject.requirementFlowDown;
+        connection :> toolProductConnections connect modelingTool to sysmod.defaultProcess.integrateSubProjects.productArchitecture;
+        connection :> toolProductConnections connect modelingTool to sysmod.defaultProcess.specifyVerificationContext.verificationSpecification;
+        connection :> toolProductConnections connect modelingTool to sysmod.defaultProcess.performVerification.verificationReports;
+        connection :> toolProductConnections connect modelingTool to sysmod.defaultProcess.specifyTradeStudy.tradeStudyReport;
 
         //
         // Views

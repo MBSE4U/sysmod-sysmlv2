@@ -301,6 +301,9 @@ button, input, select { font: inherit; color: inherit; }
 .sv-more a { font-weight: 500; }
 body.sv-tab main { max-width: 90rem; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
 body.sv-tab .sv-table { width: 100%; }
+body.sv-tab .sv-back { margin-bottom: 1.25rem; }
+body.sv-present .sv-back { position: fixed; top: 0.75rem; right: 0.75rem; z-index: 1; background: var(--paper, #fff); }
+@media print { .sv-back { display: none !important; } }
 
 /* viewer/index.html opened from disk: the note that it needs a web server */
 .sv-file-note { margin-top: 1.5rem; max-width: 46rem; padding: 1rem 1.25rem; border: 1.5px solid var(--c-info); border-radius: 8px; background: var(--surface); }

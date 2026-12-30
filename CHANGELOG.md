@@ -2,6 +2,8 @@
 
 ## v5.1.10
 
+- SYSMOD viewer: the Delivery Drone example shows its AI renderings made in advance, without *Generate with AI*, *Generate all AI views* and the AI settings.
+- `SYSMODViews`: the `create_prompt` of the problem statement card and the architecture picture use neutral examples (`yourSystem`) instead of the delivery drone.
 - Viewer: readable in dark mode (documentation bar, AI texts and the presentation had a white background).
 - SYSMOD viewer: a table or presentation opened in a new tab has the button *Back to the viewer*, which closes the tab.
 - SYSMOD viewer, presentation of views: the headline of a page is the name of the view; the contents on the title page are links, each page links back to them; a view without an AI view or content says so instead of showing an empty page.

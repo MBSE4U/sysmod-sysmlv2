@@ -473,6 +473,8 @@ let renderingOf = () => null;
 /** Whether the AI renderings made in advance belong to what is shown for an element: they show the Delivery Drone project and
  * its environment, not the other projects of the example nor the MicroStory models */
 let hasExampleAI = () => false;
+/** Whether AI views can be generated: not for the Delivery Drone example, which comes with renderings made in advance */
+let aiGenerate = true;
 
 // ---------- AI renderings: generated in the browser with the visitor's own Anthropic API key ----------
 
@@ -638,6 +640,9 @@ function markdownNodes(md) {
   return out;
 }
 
+/** The note below a rendering of the example that was made in advance */
+const exampleNote = () => 'Rendering of the example, made in advance.' + (aiGenerate ? ' Generate with AI makes it for the model as it is now.' : '');
+
 /** The result of an AI rendering in a card: an SVG as image, markdown as text */
 function aiOutput(result, note) {
   return h('div', { class: 'sv-ai-out' },
@@ -739,11 +744,12 @@ function aiPanel(view, subjectId, card, files = []) {
 
   panel.append(h('p', { class: 'ui m-0' }, h('span', { class: 'font-semibold' }, 'AI rendering '), h('span', { class: 'notation text-muted' }, view.ai.rendering)),
     h('details', { class: 'sv-ai-prompt ui' }, h('summary', {}, 'Prompt'), h('p', { class: 'm-0' }, view.ai.prompt)),
-    out, form, h('div', { class: 'sv-ai-actions' }, btn, settingsLink), status);
+    out, ...(aiGenerate ? [form, h('div', { class: 'sv-ai-actions' }, btn, settingsLink), status]
+      : files.length ? [] : [h('p', { class: 'ui text-muted sv-ai-note m-0' }, 'No rendering was made in advance for this view. Open your own files to generate one.')]));
 
   let req = null;
   const request = () => (req ||= aiCore.aiRequest(aiModel, view, subjectId));
-  const cached = () => { try { return JSON.parse(store.get(AI_CACHE + request().key) || 'null'); } catch { return null; } };
+  const cached = () => { if (!aiGenerate) return null; try { return JSON.parse(store.get(AI_CACHE + request().key) || 'null'); } catch { return null; } };
   const show = (c) => {
     out.replaceChildren(aiOutput(c.result, `Generated with ${c.model}${c.provider ? ' (' + c.provider + ')' : ''} on ${new Date(c.at).toLocaleString()} in this browser.`));
     btn.textContent = 'Generate again';
@@ -752,11 +758,11 @@ function aiPanel(view, subjectId, card, files = []) {
   const showExample = async () => {
     for (const [f, url] of files) {
       if (f.endsWith('.md')) {
-        try { const r = await fetch(url); if (r.ok) { out.replaceChildren(aiOutput({ kind: 'markdown', text: await r.text() }, 'Rendering of the example, made in advance. Generate with AI makes it for the model as it is now.')); return; } } catch { /* next */ }
+        try { const r = await fetch(url); if (r.ok) { out.replaceChildren(aiOutput({ kind: 'markdown', text: await r.text() }, exampleNote())); return; } } catch { /* next */ }
         continue;
       }
       const ok = await new Promise((res) => { const i = new Image(); i.onload = () => res(true); i.onerror = () => res(false); i.src = url; });
-      if (ok) { out.replaceChildren(h('div', { class: 'sv-ai-out' }, h('img', { class: 'sv-view-img', src: url, alt: 'Rendering of the view ' + (view.label || view.name) }), h('p', { class: 'ui text-muted sv-ai-note m-0' }, 'Rendering of the example, made in advance. Generate with AI makes it for the model as it is now.'))); return; }
+      if (ok) { out.replaceChildren(h('div', { class: 'sv-ai-out' }, h('img', { class: 'sv-view-img', src: url, alt: 'Rendering of the view ' + (view.label || view.name) }), h('p', { class: 'ui text-muted sv-ai-note m-0' }, exampleNote()))); return; }
     }
   };
   card.addEventListener('toggle', () => {
@@ -838,7 +844,7 @@ function aiPanel(view, subjectId, card, files = []) {
     try { await generate(st); } catch { /* the message is shown */ }
   });
 
-  aiJobs.push({
+  if (aiGenerate) aiJobs.push({
     card, view,
     has: () => !!cached(),
     ready: () => ready(aiSettings()),
@@ -1116,7 +1122,7 @@ async function presentViews(cards, v, audience, root) {
     if (shown.length) return shown;
     const view = card._view;
     const hint = (text) => h('p', { class: 'ui sv-slide-hint' }, text);
-    const noAI = view.ai ? [hint('There is no AI view yet. Generate it in the viewer (open the view, then "Generate with AI") and present the views again.')] : [];
+    const noAI = view.ai ? [hint(aiGenerate ? 'There is no AI view yet. Generate it in the viewer (open the view, then "Generate with AI") and present the views again.' : 'No rendering was made in advance for this view.')] : [];
     const nothing = view.ai ? noAI : [hint('There is nothing to show for this view: the viewer has no rendering and no content for it.')];
     const host = sectionOf(view) || card.closest('section, header');
     if (!host) return nothing;
@@ -1396,6 +1402,7 @@ async function start(root, cfg) {
   function render(projectId, ms) {
     const v = core.readProject(model, projectId);
     aiModel = model; aiCore = core; aiJobs = [];
+    aiGenerate = !(source?.kind === 'example' && source.main);
     if (source?.kind === 'server') setParams({ server: source.server, project: source.project, commit: source.commit, sysmod: projectId });
     const sections = projectSections(v);
     const holder = h('div', {}, sections);

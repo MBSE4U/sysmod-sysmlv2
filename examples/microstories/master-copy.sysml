@@ -4,26 +4,35 @@ package MicroStory_MasterCopy {
 
     // Who does what, with which tool: the Tools Roles Methods view of one small corner of the project.
     occurrence def 'Interface Corner' :> MBSEEnvironment {
-        // The tools: four of them touch the same interface list
+        // The tools: four of them touch the same interface list, a fifth holds the requirements
         part spreadsheet : Tool :> MBSEEnvironment::tools { doc /* Where the list started. */ }
         part modelingTool : Tool :> MBSEEnvironment::tools { doc /* Where the architecture lives. */ }
         part cad : Tool :> MBSEEnvironment::tools;
         part simulation : Tool :> MBSEEnvironment::tools;
+        part requirementsTool : Tool :> MBSEEnvironment::tools;
 
         // The roles
         part systemArchitect : Role :> MBSEEnvironment::roles;
         part mechanicalEngineer : Role :> MBSEEnvironment::roles;
         part simulationEngineer : Role :> MBSEEnvironment::roles;
+        part requirementsEngineer : Role :> MBSEEnvironment::roles;
 
         // The data of the digital thread
+        item requirementsSpecification : Product;
         item interfaceList : Product;
         item mechanicalInterfaces : Product;
 
         part :>> methodology {
+            action writeRequirements : Method {
+                :>> primaryPerformer = requirementsEngineer;
+                :>> facilitationTools = requirementsTool;
+                :>> outputs = requirementsSpecification;
+            }
             action defineInterfaces : Method {
                 doc /* The master copy is decided here: the interface list is owned by one role, in one tool. */
                 :>> primaryPerformer = systemArchitect;
                 :>> facilitationTools = modelingTool;
+                :>> inputs = requirementsSpecification;
                 :>> outputs = interfaceList;
             }
             action filterInterfaceTable : Method {
@@ -53,6 +62,12 @@ package MicroStory_MasterCopy {
                 :>> explanation = "The interface list leaves the model as an e-mail attachment, is edited in the spreadsheet and never returns.";
                 :>> conversions = "Export to a spreadsheet, manual edits, no import back";
             }
+            connection requirementsToModel : ToolTransition connect requirementsTool to modelingTool {
+                :>> rating = TransitionRating::bottleneck;
+                :>> priority = 2;
+                :>> explanation = "The requirements travel as an e-mail attachment and are copied by hand into the model.";
+                :>> conversions = "Requirements copied by hand from the requirements tool into the model";
+            }
             connection modelToCad : ToolTransition connect modelingTool to cad {
                 :>> rating = TransitionRating::efficient;
             }
@@ -61,6 +76,10 @@ package MicroStory_MasterCopy {
             occurrence generateInterfaceTable : Measure {
                 doc /* Generate the interface table from the model as a view. Nobody edits it back. */
                 :>> addressedTransitions = modelToSpreadsheet;
+            }
+            occurrence importRequirements : Measure {
+                doc /* Import the requirements into the model automatically instead of copying them by hand. */
+                :>> addressedTransitions = requirementsToModel;
             }
         }
     }

@@ -1,5 +1,6 @@
 package MicroStory_MasterCopy {
     private import MBSEMethodology::*;
+    private import DTFA::*;
 
     // Who does what, with which tool: the Tools Roles Methods view of one small corner of the project.
     occurrence def 'Interface Corner' :> MBSEEnvironment {
@@ -25,6 +26,12 @@ package MicroStory_MasterCopy {
                 :>> facilitationTools = modelingTool;
                 :>> outputs = interfaceList;
             }
+            action filterInterfaceTable : Method {
+                doc /* The spreadsheet exists because somebody wants a table to filter. That is a need for a view, not for a second master. */
+                :>> primaryPerformer = mechanicalEngineer;
+                :>> facilitationTools = spreadsheet;
+                :>> inputs = interfaceList;
+            }
             action designMounting : Method {
                 :>> primaryPerformer = mechanicalEngineer;
                 :>> facilitationTools = cad;
@@ -35,6 +42,25 @@ package MicroStory_MasterCopy {
                 :>> primaryPerformer = simulationEngineer;
                 :>> facilitationTools = simulation;
                 :>> inputs = interfaceList;
+            }
+        }
+
+        analysis flowAnalysis : DigitalThreadFlowAnalysis :> analyses {
+            // DTFA Step 2, rating: which hand-over hurts?
+            connection modelToSpreadsheet : ToolTransition connect modelingTool to spreadsheet {
+                :>> rating = TransitionRating::bottleneck;
+                :>> priority = 1;
+                :>> explanation = "The interface list leaves the model as an e-mail attachment, is edited in the spreadsheet and never returns.";
+                :>> conversions = "Export to a spreadsheet, manual edits, no import back";
+            }
+            connection modelToCad : ToolTransition connect modelingTool to cad {
+                :>> rating = TransitionRating::efficient;
+            }
+
+            // DTFA Step 4, measures: one small fix, no new tool
+            occurrence generateInterfaceTable : Measure {
+                doc /* Generate the interface table from the model as a view. Nobody edits it back. */
+                :>> addressedTransitions = modelToSpreadsheet;
             }
         }
     }

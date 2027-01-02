@@ -87,6 +87,8 @@ Run `node tools/build.mjs` after changes to the library, the examples, the views
 
 The three scripts in `src/` are the source of the SYSMOD viewer on [mbse4u.com/tools/sysmod-viewer/](https://mbse4u.com/tools/sysmod-viewer/): the SYSMOD sync of the website (MBSE4U/mbse4u-astro, `scripts/sync-sysmod-model.mjs`, daily from `main`) takes them over unchanged to its `public/tools/sysmod-viewer/`, together with the library and the examples. Change them here, not on the website. Optional settings of the configuration (`data-config` of the page) make that possible: `example.views` (the folder of the renderings), and for the single file `example.inline` (the example files in the page) and `example.renderings` (the renderings in the page).
 
+A host page that uses only a part of SYSMOD can leave artifacts out with two optional keys; by default nothing is left out. `hideArtifacts` is a list of Map keys (`FEATURE`, `STAKE`, `PS`, `NE`, `RE`, `UC`, `SC`, `BFAC`, `SIC`, `FUC`, `LAC`, `PAC`; unknown keys are ignored): these artifacts have no cell in the Map Navigator, no section, no views in the documentation bar and no stop in the ZigZag view. `hideEnvironment: true` shows the project as if it had no MBSE environment. Both change what is shown, not what the completeness rules check. Example, in `data-config`: `"hideArtifacts": ["FUC", "LAC"], "hideEnvironment": true`.
+
 The viewer started as a port of the SYSMOD viewer of [Open-MBEE/sysmod-sysmlv2-api](https://github.com/Open-MBEE/sysmod-sysmlv2-api) (Apache License 2.0) and runs without its Python server.
 
 ## Licenses

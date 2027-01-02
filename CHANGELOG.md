@@ -2,6 +2,7 @@
 
 ## v5.1.10
 
+- SYSMOD viewer: the optional settings `hideArtifacts` and `hideEnvironment` of the configuration leave out artifacts of the SYSMOD Map and the MBSE environment, e.g. for a page that uses only a part of SYSMOD.
 - SYSMOD Map (AI rendering) and SYSMOD viewer: a cell counts as filled only if the model adds content; features that a project only inherits from the library are marked in the model content sent to the AI. The AI also gets the `#refinement` dependencies and `satisfy` relationships, which were missing, so that A4 to A6 can be filled.
 - SYSMOD viewer: views with a table, tree, interconnection, or textual rendering are drawn from the model when there is no picture of them, so that they also show for your own model and not only for the example. The boxes of a tree diagram show their attributes, items, states, actions, and parts in compartments.
 - SYSMOD: new step `implementVerificationCases` (`Methods::ImplementVerificationCases`, test engineer) between `specifyVerificationContext` and `performVerification`. It binds the verification cases to the system under verification and elaborates them; `specifyVerificationContext` now only specifies the context with the system under verification and the test systems. The SYSMOD Map shows it in cell A7.

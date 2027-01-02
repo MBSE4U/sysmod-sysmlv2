@@ -6201,6 +6201,22 @@ function openTable(title, cols, rows, more) {
 
 /** Address of the PLEML editor (cfg.plemlEditor), the target of the Features cell when the model has a PLEML feature tree */
 let plemlEditor = '/tools/pleml-editor/';
+/** Artifacts of the Map that are not shown (cfg.hideArtifacts, keys of LABEL), and whether the MBSE environment is left out
+    (cfg.hideEnvironment): for a host page that uses only a part of SYSMOD. This changes what is shown, not what is checked. */
+let hiddenArtifacts = [];
+let hideEnvironment = false;
+function configureHidden(cfg) {
+  hiddenArtifacts = cfg.hideArtifacts || [];
+  hideEnvironment = !!cfg.hideEnvironment;
+}
+const shown = (k) => !hiddenArtifacts.includes(k);
+
+/** The project as the viewer shows it: without its MBSE environment if the configuration hides it */
+function readShownProject(core, model, projectId) {
+  const v = core.readProject(model, projectId);
+  if (hideEnvironment) v.environment = null;
+  return v;
+}
 
 /** The Features cell: a link to the PLEML editor if the model has a PLEML feature tree */
 function featureCell(v) {
@@ -6226,11 +6242,14 @@ function mapCell(v, k, label = LABEL[k]) {
 
 /** A row of cells of the Map Navigator, or a box with a title around the cells that belong together */
 function mapRow(v, row) {
-  if (Array.isArray(row)) return h('div', { class: 'sv-row' }, row.map((k) => mapCell(v, k)));
+  // hidden artifacts have no cell; a row or a box without cells is left out
+  if (Array.isArray(row)) return row.some(shown) ? h('div', { class: 'sv-row' }, row.filter(shown).map((k) => mapCell(v, k))) : null;
+  const rows = row.rows.map((keys) => keys.filter(shown)).filter((keys) => keys.length);
+  if (!rows.length) return null;
   return h('div', { class: 'sv-map-box', role: 'group', 'aria-label': row.title },
     h('p', { class: 'ui sv-map-box-h' }, row.title),
     // inside its box the specification architecture goes without the word "System"
-    row.rows.map((keys) => h('div', { class: 'sv-row' }, keys.map((k) => mapCell(v, k, k === 'SC' ? 'Specification Architecture' : LABEL[k])))));
+    rows.map((keys) => h('div', { class: 'sv-row' }, keys.map((k) => mapCell(v, k, k === 'SC' ? 'Specification Architecture' : LABEL[k])))));
 }
 
 // ---------- the ZigZag view of the Map Navigator ----------
@@ -6251,7 +6270,7 @@ function zigzagView(v) {
   const stops = [
     { space: 'middle', kind: 'start', label: 'Start', on: true },
     { space: 'middle', kind: 'ring', label: 'Project: ' + v.name, on: true, href: '#sv-project' },
-    ...ZIGZAG.map(([k, space]) => ({ space, kind: space, label: labelOf(k), on: has(k), href: has(k) && k !== 'VC' ? '#' + targetOf(k) : null })),
+    ...ZIGZAG.filter(([k]) => k === 'VC' || shown(k)).map(([k, space]) => ({ space, kind: space, label: labelOf(k), on: has(k), href: has(k) && k !== 'VC' ? '#' + targetOf(k) : null })),
     { space: 'middle', kind: 'end', label: 'End', on: true },
   ].map((stop, i) => ({ ...stop, x: x[stop.space], y: top + i * dy }));
   const height = top + stops.length * dy;
@@ -7368,7 +7387,18 @@ const ARTIFACT_ORDER = ['BFAC', 'PS', 'STAKE', 'NE', 'RE', 'UC', 'SIC', 'SC', 'F
  */
 function projectSections(v) {
   currentProject = v.name || '';
-  return [mapSection(v), ...ARTIFACT_ORDER.map((k) => section(targetOf(k), LABEL[k], empty('No views of this artifact in the SYSMOD library.')))];
+  return [mapSection(v), ...ARTIFACT_ORDER.filter(shown).map((k) => section(targetOf(k), LABEL[k], empty('No views of this artifact in the SYSMOD library.')))];
+}
+
+/** Adds the views of the artifacts (the products of the SYSMOD steps) to the sections the SYSMOD Map Navigator leads to; a hidden artifact has no section */
+function addArtifactViews(holder, v) {
+  for (const [k, a] of Object.entries(v.artifacts || {})) {
+    const sec = holder.querySelector('#' + targetOf(k));
+    const at = sec && (sec.querySelector(':scope > .sv-for') || sec.querySelector(':scope > h3'));
+    if (!at || !a.views.length) continue;
+    sec.querySelector(':scope > .sv-empty')?.remove();
+    at.after(viewsBlock(a.views, a.subjectId));
+  }
 }
 
 // ---------- the documentation bar: all views at a glance, and all AI views generated in one go ----------
@@ -7645,6 +7675,7 @@ async function start(root, cfg) {
   const abs = (u) => (u ? new URL(u, document.baseURI).href : u);
   cfg = { ...cfg, core: abs(cfg.core), api: abs(cfg.api), engine: cfg.engine && { ...cfg.engine, base: abs(cfg.engine.base) } };
   if (cfg.plemlEditor) plemlEditor = cfg.plemlEditor;
+  configureHidden(cfg);
   const core = preloaded.core || await import(cfg.core);
   const apiMod = preloaded.api || await import(cfg.api);
   const $ = (sel) => root.querySelector(sel);
@@ -7683,7 +7714,7 @@ async function start(root, cfg) {
   const pick = $('[data-pick]'), pickSel = $('[data-pick-select]');
 
   function render(projectId, ms) {
-    const v = core.readProject(model, projectId);
+    const v = readShownProject(core, model, projectId);
     aiModel = model; aiCore = core; aiJobs = []; aiProject = projectId;
     aiGenerate = !(source?.kind === 'example' && source.main);
     if (source?.kind === 'server') setParams({ server: source.server, project: source.project, commit: source.commit, sysmod: projectId });
@@ -7696,14 +7727,7 @@ async function start(root, cfg) {
         : (f) => (ex.views ?? ex.dir + 'views/') + f;
     const mainProject = projectId === pickSel.options[0]?.value;
     hasExampleAI = (id) => !!source?.main && (mainProject || id === v.environment?.id);
-    // the views of the artifacts (the products of the SYSMOD steps) in the sections the SYSMOD Map Navigator leads to
-    for (const [k, a] of Object.entries(v.artifacts || {})) {
-      const sec = holder.querySelector('#' + targetOf(k));
-      const at = sec && (sec.querySelector(':scope > .sv-for') || sec.querySelector(':scope > h3'));
-      if (!at || !a.views.length) continue;
-      sec.querySelector(':scope > .sv-empty')?.remove();
-      at.after(viewsBlock(a.views, a.subjectId));
-    }
+    addArtifactViews(holder, v);
     const env = v.environment ? environmentSection(v.environment) : null;
     const head = projectHead(v, source?.label || '', model.size, ms);
     // first the SYSMOD Map Navigator, the main entry point; then the project, its environment and the artifacts

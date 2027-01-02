@@ -11,6 +11,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const repo = resolve(root, "..");
 const engine = JSON.parse(await readFile(resolve(root, "engine.json"), "utf8"));
+import { installDom } from "./dom.mjs";
 const core = await import(pathToFileURL(resolve(root, "src/sysmod-viewer-core.js")).href);
 
 let passed = 0, failed = 0;
@@ -234,6 +235,66 @@ check("library: every competency is required by a role and by a capability", () 
     same(names(roles.flatMap(declared("MBSEMethodology::Role::requiredCompetencies"))), all, "by the roles");
     same(names(concrete("SECapability::Capabilities").flatMap(declared("MBSEMethodology::Capability::requiredCompetencies"))), all, "by the capabilities");
 });
+
+// what the page shows: the sections and the documentation bar, built with a small stand-in for the DOM
+{
+    installDom();
+    const source = await readFile(resolve(root, "src/sysmod-viewer.js"), "utf8");
+    const ui = new Function(`${source}
+        return { h, projectSections, addArtifactViews, docBar, environmentSection, readShownProject, configureHidden,
+            use: (model, core_) => { aiModel = model; aiCore = core_; aiJobs = []; } };`)();
+    const session = kernel.Session.fromSourcesWithPreparedLibrary(json, lib);
+    const M = core.createModel(JSON.parse(session.toFullJson(false, "passthrough")));
+    session.free();
+    const id = core.findProjects(M).find((p) => p.name === "Delivery Drone Project").id;
+    const show = (cfg) => {
+        ui.configureHidden(cfg);
+        const v = ui.readShownProject(core, M, id);
+        ui.use(M, core);
+        const page = ui.h("div", {}, ui.projectSections(v));
+        ui.addArtifactViews(page, v);
+        if (v.environment) page.append(ui.environmentSection(v.environment));
+        const doc = ui.docBar(page, v);
+        const map = page.querySelector(".sv-map");
+        return {
+            page,
+            cells: map.querySelectorAll(".sv-cell").map((c) => c.textContent.replace(/ \((not )?in the model\)$/, "")),
+            boxes: map.querySelectorAll(".sv-map-box-h").map((b) => b.textContent),
+            stops: page.querySelector(".sv-zz").querySelectorAll(".sv-zz-stop").map((s) => s.textContent.replace(/ \(not in the model\)$/, "")),
+            sections: page.querySelectorAll("section.sv-sec").map((s) => s.id),
+            views: page.querySelectorAll(".sv-view").length,
+            counted: Number(/Contents: (\d+) views/.exec(doc.textContent)[1]),
+        };
+    };
+    let all;
+    check("configuration: by default nothing is left out", () => {
+        all = show({});
+        for (const label of ["Functional Architecture", "Logical Architecture", "Product Architecture"]) assert(all.cells.includes(label), "cell " + label);
+        same(all.sections.length, 12, "sections");
+        same(all.stops.length, 16, "ZigZag stops");
+        assert(all.page.querySelector("#sv-env"), "environment section");
+        assert(all.cells.some((c) => c.startsWith("MBSE Environment: ")), "jump to the environment");
+        same(all.counted, all.views, "counted views");
+    });
+    check("configuration: hideArtifacts leaves out cells, sections, views and ZigZag stops", () => {
+        const r = show({ hideArtifacts: ["FUC", "LAC", "NOPE"] });
+        for (const label of ["Functional Architecture", "Logical Architecture"]) assert(!r.cells.includes(label) && !r.stops.includes(label), "no " + label);
+        assert(!r.page.querySelector("#sv-ctx-FUC") && !r.page.querySelector("#sv-ctx-LAC"), "no sections");
+        assert(r.boxes.includes("Solution Architectures") && r.cells.includes("Product Architecture"), "the box keeps the product architecture");
+        same(r.stops, all.stops.filter((s) => !/^(Functional|Logical) Architecture$/.test(s)), "order of the other stops");
+        same(r.counted, r.views, "counted views");
+        assert(r.counted < all.counted, "fewer views");
+    });
+    check("configuration: a box without cells is left out", () => {
+        const r = show({ hideArtifacts: ["FUC", "LAC", "PAC"] });
+        same(r.boxes, ["System Specification"], "boxes");
+    });
+    check("configuration: hideEnvironment", () => {
+        const r = show({ hideEnvironment: true });
+        assert(!r.page.querySelector("#sv-env"), "no environment section");
+        assert(!r.cells.some((c) => c.startsWith("MBSE Environment")), "no jump to the environment");
+    });
+}
 
 console.log(`\nSYSMOD viewer: ${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

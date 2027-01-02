@@ -4593,7 +4593,10 @@ function relationshipsOf(M, project, limit = 150) {
     return false;
   };
   const path = (x) => (x?.qualifiedName ? x.qualifiedName.split('::').slice(-2).join('.') : nameOf(x) || '');
-  const isRefinement = (d) => M.all(d.ownedElement).some((m) => m['@type'] === 'MetadataUsage' && definitionsOf(M, m).some((t) => nameOf(t) === 'refinement'));
+  // #refinement is ModelingMetadata::Refinement of the standard library, which a model does not bring along: its fixed id
+  const REFINEMENT = '58f9c6ee-0dbe-530f-b7ee-800c71866e29';
+  const isRefinement = (d) => M.all(d.ownedElement).some((m) => m['@type'] === 'MetadataUsage'
+    && (m.metadataDefinition?.['@id'] ?? m.metadataDefinition) === REFINEMENT);
   const lines = [];
   for (const d of M.ofType('Dependency')) {
     const clients = M.all(d.client);
@@ -4602,7 +4605,8 @@ function relationshipsOf(M, project, limit = 150) {
   }
   for (const s of M.ofType('SatisfyRequirementUsage')) {
     if (s.isLibraryElement === true) continue;
-    const by = M.get(s.satisfyingFeature) || M.get(s.owner);
+    const subject = M.get(s.satisfyingFeature);
+    const by = subject && nameOf(subject) && subject['@type'] !== 'SatisfyRequirementUsage' ? subject : M.get(s.owner);
     const requirement = M.get(s.satisfiedRequirement);
     if (requirement && belongs(by)) lines.push(`satisfy ${path(requirement)} by ${path(by)}`);
   }

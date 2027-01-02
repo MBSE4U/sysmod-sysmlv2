@@ -958,7 +958,7 @@ function viewCard(view, subjectId) {
     card.addEventListener('toggle', () => { if (card.open && !loaded) { loaded = true; void tryAt(0); } });
   }
   // without a picture (a model of one's own): tables and texts are drawn from the model
-  const live = !files.length && !view.ai && ['table', 'text', 'tree'].includes(view.notation);
+  const live = !files.length && !view.ai && ['table', 'text', 'tree', 'interconnection'].includes(view.notation);
   if (live) {
     const slot = h('div', { class: 'sv-view-rendering' });
     body.append(slot);
@@ -1044,7 +1044,125 @@ function treeDiagram({ rows, title }, view) {
       n.lines.map((l, i) => s('text', { class: l.cls, x: n.x + PAD, y: n.y + PAD + (i + 1) * ROW - 4 }, l.text)))));
 }
 
-/** A table, textual or tree view drawn from the model of the shown project */
+/**
+ * An interconnection diagram: the actors on the left, the parts of the context on the right, building blocks stacked inside
+ * their part. Lines are orthogonal and cross no box of the same level: a port of a part connects straight to a building block
+ * inside it (on its left), building blocks connect with each other on their right, each connection in its own lane.
+ */
+function interconnectionDiagram({ actors, parts, connections }, view) {
+  const LEAF = 250, SLOT = 16, HEAD = 44, GAP = 18, IN = 120, LANE = 12;
+  const index = new Map();
+  const walk = (n, parent, actor) => {
+    const b = { n, parent, actor, children: [], ends: { l: [], r: [] } };
+    index.set(n.id, b);
+    b.children = n.children.map((c) => walk(c, b, false));
+    return b;
+  };
+  const top = { children: [], ends: { l: [], r: [] } };
+  top.children = parts.map((p) => walk(p, top, false));
+  const left = actors.map((a) => walk(a, null, true));
+  const chain = (b) => { const out = []; for (let x = b; x && x !== top; x = x.parent) out.push(x); return out; };
+  const lanes = new Map();   // container -> number of lanes in its right gutter
+  let outer = 0;             // lanes between the actors and the parts
+  const end = (box, side, port) => {
+    // a named port is one point for all its connections; each connection without a port gets its own
+    let e = port ? box.ends[side].find((x) => x.port === port) : null;
+    if (!e) box.ends[side].push(e = { box, port, y: null, via: null });
+    return e;
+  };
+  const wires = [];
+  for (const c of connections) {
+    let a = index.get(c.from.node), b = index.get(c.to.node), pa = c.from.port, pb = c.to.port;
+    if (!a || !b) continue;
+    if (b.actor || chain(a).includes(b)) { [a, b] = [b, a]; [pa, pb] = [pb, pa]; }
+    const w = { c };
+    if (a.actor && b.actor) { Object.assign(w, { kind: 'actors', a: end(a, 'l', pa), b: end(b, 'l', pb) }); } else if (a.actor) {
+      Object.assign(w, { kind: 'in', a: end(a, 'r', pa), b: end(b, 'l', pb), lane: outer++ });
+    } else if (chain(b).includes(a) && a !== b) {
+      Object.assign(w, { kind: 'delegate', a: end(a, 'l', pa), b: end(b, 'l', pb) });
+      w.a.via = w.a.via || w.b;
+    } else {
+      // the nearest container of both ends
+      const ca = chain(a), common = chain(b).slice(1).find((x) => ca.slice(1).includes(x)) || top;
+      const lane = lanes.get(common) || 0;
+      lanes.set(common, lane + 1);
+      Object.assign(w, { kind: 'side', a: end(a, 'r', pa), b: end(b, 'r', pb), common, lane });
+    }
+    wires.push(w);
+  }
+  // sizes, from the inside out
+  const size = (b) => {
+    b.children.forEach(size);
+    const free = (side) => b.ends[side].filter((e) => !e.via).length;
+    const slots = Math.max(free('l'), free('r'));
+    if (!b.children.length) { b.w = LEAF; b.h = HEAD + slots * SLOT + 16; return; }
+    b.head = HEAD + slots * SLOT + 8;
+    b.w = IN + Math.max(...b.children.map((c) => c.w)) + 24 + (lanes.get(b) || 0) * LANE;
+    b.h = b.head + b.children.reduce((s0, c) => s0 + c.h + GAP, 0);
+  };
+  top.children.forEach(size);
+  left.forEach(size);
+  const place = (b, x, y) => {
+    b.x = x; b.y = y;
+    let i = { l: 0, r: 0 };
+    for (const side of ['l', 'r']) for (const e of b.ends[side]) if (!e.via) e.y = y + HEAD + i[side]++ * SLOT + (b.actor ? 0 : 7);
+    let cy = y + (b.head || 0);
+    for (const c of b.children) { place(c, x + IN, cy); cy += c.h + GAP; }
+    for (const side of ['l', 'r']) for (const e of b.ends[side]) if (e.via) e.y = e.via.y;
+  };
+  const leftWidth = left.length ? LEAF + 60 + outer * LANE : 0;
+  let y = 1;
+  for (const b of top.children) { place(b, 1 + leftWidth, y); y += b.h + GAP; }
+  const height = y;
+  // each actor near what it connects to
+  const target = (b) => { const ys = wires.filter((w) => w.a.box === b && w.kind === 'in').map((w) => w.b.via?.y ?? 0); return ys.length ? Math.min(...ys) : 0; };
+  let ay = 1;
+  for (const b of left) { place(b, 1, ay); }
+  left.sort((p, q) => target(p) - target(q));
+  for (const b of left) { place(b, 1, ay); ay += b.h + GAP; }
+  for (const b of top.children) place(b, b.x, b.y);
+  // the ports for the actors in the order of the actors, and lanes that keep the lines from crossing where possible
+  const incoming = wires.filter((w) => w.kind === 'in').sort((p, q) => p.a.y - q.a.y);
+  for (const box of new Set(incoming.map((w) => w.b.box))) {
+    const mine = [...new Set(incoming.filter((w) => w.b.box === box && !w.b.via).map((w) => w.b))];
+    const ys = mine.map((e) => e.y).sort((p, q) => p - q);
+    mine.forEach((e, i) => { e.y = ys[i]; });
+  }
+  [...incoming.filter((w) => w.b.y <= w.a.y), ...incoming.filter((w) => w.b.y > w.a.y).reverse()].forEach((w, i) => { w.lane = i; });
+  const right = (b) => b.x + (b.w || 0);
+  const topRight = Math.max(0, ...top.children.map(right)) + 16;
+  const width = topRight + (lanes.get(top) || 0) * LANE + 8;
+  const total = Math.max(height, ay);
+  const path = (w) => {
+    const { a, b } = w;
+    if (w.kind === 'delegate') return `M ${a.box.x} ${a.y} H ${b.box.x}` + (a.y === b.y ? '' : ` M ${a.box.x} ${a.y} H ${a.box.x + 8 + 6 * (a.box.ends.l.indexOf(a) % 4)} V ${b.y} H ${b.box.x}`);
+    if (w.kind === 'in') return `M ${right(a.box)} ${a.y} H ${right(a.box) + 40 + w.lane * LANE} V ${b.y} H ${b.box.x}`;
+    if (w.kind === 'actors') return `M ${a.box.x} ${a.y} H 0 V ${b.y} H ${b.box.x}`;
+    const inner = w.common.children.map(right);
+    const x = (w.common === top ? topRight : Math.max(...inner) + 14) + w.lane * LANE;
+    return `M ${right(a.box)} ${a.y} H ${x} V ${b.y} H ${right(b.box)}`;
+  };
+  const boxes = [...index.values()].sort((p, q) => chain(p).length - chain(q).length);
+  const clipTo = (text, n) => (text.length > n ? text.slice(0, n - 1) + '…' : text);
+  return s('svg', { class: 'sv-tree sv-ic', viewBox: `0 0 ${width} ${total}`, width, height: total, role: 'img', 'aria-label': 'Interconnection diagram of the view ' + (view.label || view.name) },
+    boxes.map((b) => {
+      const label = b.n.name + (b.n.type ? ' : ' + b.n.type : '');
+      return s('g', {}, s('title', {}, label),
+        s('rect', { class: 'sv-tr-box', x: b.x, y: b.y, width: b.w, height: b.h, rx: 6 }),
+        s('text', { class: 'sv-tr-kw', x: b.x + b.w / 2, y: b.y + 14, 'text-anchor': 'middle' }, '«' + b.n.keywords + '»'),
+        s('text', { class: 'sv-tr-name', x: b.x + b.w / 2, y: b.y + 30, 'text-anchor': 'middle' }, clipTo(label, Math.floor(b.w / 7.2))));
+    }),
+    wires.map((w) => s('g', {}, s('title', {}, [w.c.name, w.c.type].filter(Boolean).join(' : ') || 'connection'),
+      s('path', { class: 'sv-ic-line', d: path(w) }))),
+    boxes.flatMap((b) => ['l', 'r'].flatMap((side) => b.ends[side].map((e) => {
+      const x = side === 'l' ? b.x : right(b);
+      return s('g', {}, s('title', {}, e.port || b.n.name),
+        s('rect', { class: 'sv-ic-port', x: x - 3, y: e.y - 3, width: 6, height: 6 }),
+        e.port ? s('text', { class: 'sv-ic-label', x: side === 'l' ? x + 6 : x - 6, y: e.y - 3, 'text-anchor': side === 'l' ? 'start' : 'end' }, clipTo(e.port, 18)) : null);
+    }))));
+}
+
+/** A table, textual, tree or interconnection view drawn from the model of the shown project */
 function liveOutput(view) {
   const content = aiCore.viewContent(aiModel, view.id, aiProject);
   if (!content?.rows.length) return h('p', { class: 'ui text-muted m-0' }, 'The model has no elements for this view yet.');
@@ -1053,6 +1171,7 @@ function liveOutput(view) {
   if (content.notation === 'text') {
     return h('div', {}, rows.map((r) => h('div', {}, h('p', { class: 'font-semibold m-0' }, r.name), r.doc ? h('p', { class: 'm-0' }, r.doc) : null)), note);
   }
+  if (content.notation === 'interconnection') return h('div', { class: 'sv-live' }, interconnectionDiagram(content.diagram, view));
   if (content.notation === 'tree') return h('div', { class: 'sv-live' }, treeDiagram(content, view), note);
   const spaced = (k) => { const t = k === 'name' ? 'full name' : k.replace(/(?<=[a-z0-9])(?=[A-Z])/g, ' ').toLowerCase(); return t.charAt(0).toUpperCase() + t.slice(1); };
   const column = (title, get, cls) => (rows.some(get) ? [{ title, get, cls }] : []);

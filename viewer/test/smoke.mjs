@@ -88,6 +88,10 @@ for (const mode of ["passthrough", "closure"]) {
         same(rows("PS", "problemStatementView"), ["problemStatement"], "problem statement tree");
         const tree = rows("UC", "useCasesView");
         assert(tree[0] === "deliveryDroneSpecificationContext" && tree.includes("deliverPackage") && tree.includes("operator"), "use case tree: " + tree);
+        for (const [key, name] of [["BFAC", "brownfieldSystemContextView"], ["BFAC", "brownfieldArchitectureView"], ["SC", "specificationSystemView"], ["PAC", "productArchitectureView"]]) {
+            const d = core.viewContent(M, a[key].views.find((x) => x.name === name).id, project.id)?.diagram;
+            assert(d && d.parts.length === 1 && d.actors.length === 5 && d.connections.length > 0 && d.unresolved === 0, name + ": " + JSON.stringify(d && [d.parts.map((p) => p.name), d.actors.length, d.connections.length, d.unresolved]));
+        }
         same(rows("RE", "systemRequirementsView"), ["deliveryDroneSystemRequirementsSpecification", "maxPayloadMass", "airCharging"], "requirements");
     });
     check(`${mode}: the completeness rules cover the solution space`, () => {

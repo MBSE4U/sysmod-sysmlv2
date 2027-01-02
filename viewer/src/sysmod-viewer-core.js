@@ -1073,8 +1073,13 @@ function viewRoots(M, chain, project, notation) {
   const suppliers = M.ofType('Dependency').filter((d) => M.all(d.client).some((c) => ids.has(c['@id']))).flatMap((d) => M.all(d.supplier));
   const exposed = M.all(chain[0].ownedRelationship).filter((r) => /Expose$/.test(r['@type']))
     .map((r) => M.get(r.importedElement) || M.get(M.get(r.importedMembership)?.memberElement) || M.get(r.importedNamespace)).filter(Boolean);
-  const named = suppliers.filter((s) => exposed.some((e) => nameOf(e) === nameOf(s)));
-  const roots = (named.length ? named : suppliers).flatMap((s) => {
+  const ofProject = (name) => roleOf(M, project, name, { transitive: true });
+  // what the view exposes under the name of a feature of the project (the products name the contexts of an architecture
+  // ...BlackBoxContext and ...WhiteBoxContext)
+  const named = exposed.flatMap((e) => ofProject(nameOf(e).replace('BlackBoxContext', 'Context').replace('WhiteBoxContext', 'ContextImpl')));
+  if (named.length) return [...new Set(named)];
+  if (!suppliers.length) return exposed;
+  return suppliers.flatMap((s) => {
     const qn = s.qualifiedName || '';
     if (qn === SYSMOD.project) return [project];
     if (qn === SYSMOD.useCases) {
@@ -1082,9 +1087,75 @@ function viewRoots(M, chain, project, notation) {
       // a tree shows the context with its actors and the system of interest, not only the use cases
       return notation === 'tree' ? contexts : contexts.flatMap((c) => featuresOf(M, c, 'UseCaseUsage'));
     }
-    return qn === `${SYSMOD.project}::${nameOf(s)}` ? roleOf(M, project, nameOf(s), { transitive: true }) : [];
+    return qn === `${SYSMOD.project}::${nameOf(s)}` ? ofProject(nameOf(s)) : [];
   });
-  return suppliers.length ? roots : exposed;
+}
+
+const LINKS = ['ConnectionUsage', 'InterfaceUsage', 'FlowUsage', 'SuccessionFlowUsage'];
+
+/**
+ * The content of an interconnection view: the context as { actors, parts, connections }. parts: the system of interest (in a
+ * white box context with its building blocks, nested) and further parts of the context; a node is { id, name, type, keywords,
+ * children }. connections: { name, from, to } with an end { node: id, port } resolved from the names of the connected features.
+ */
+function interconnection(M, roots) {
+  // the white box (the last of the exposed contexts) with the building blocks, else the black box
+  const contexts = roots.map((r) => selectedVariant(M, r)).filter((r) => featuresOf(M, r, 'PartUsage').some((p) => p.isLibraryElement !== true));
+  const ctx = contexts[contexts.length - 1];
+  if (!ctx) return null;
+  const soiLib = M.byQName(SYSMOD.soi), actorsLib = M.byQName(SYSMOD.actors);
+  const own = (el) => featuresOf(M, el, 'PartUsage').filter((p) => p.isLibraryElement !== true && p !== soiLib && p !== actorsLib && nameOf(p));
+  const parts = own(ctx);
+  const actors = parts.filter((p) => actorsLib && specializes(M, p, actorsLib));
+  let others = parts.filter((p) => !actors.includes(p));
+  // a white box context also inherits the black box system of interest: of several systems of interest, the one with
+  // building blocks stands for the system that is built
+  const systems = others.filter((p) => soiLib && specializes(M, p, soiLib));
+  const built = systems.filter((p) => own(p).length);
+  const aliases = built.length ? systems.filter((p) => !built.includes(p)) : [];
+  others = others.filter((p) => !aliases.includes(p));
+  const seen = new Set();
+  const node = (el, level) => {
+    seen.add(el['@id']);
+    const children = level < 3 ? own(el).filter((p) => !seen.has(p['@id']) && !(actorsLib && specializes(M, p, actorsLib))) : [];
+    return {
+      id: el['@id'], el, name: nameOf(el), type: typeNames(M, el).join(', '),
+      keywords: [...stereotypesOf(M, el)].filter((n) => n !== 'AI' && n !== 'StepStatus').join(', ') || 'part',
+      children: children.map((p) => node(p, level + 1)),
+    };
+  };
+  const top = { el: ctx, children: others.map((p) => node(p, 0)) };
+  const actorNodes = actors.map((p) => node(p, 3));
+  const inContext = [...top.children, ...actorNodes];
+  const system = top.children.find((n) => built.some((p) => p['@id'] === n.id));
+  // 'drones.radioPort' seen from a node: down the parts by name, then the port
+  const resolve = (scope, path) => {
+    const names = path.split('.');
+    let at = scope, i = 0;
+    for (; i < names.length; i++) {
+      const pool = at === top ? inContext : at.children;
+      const next = pool.find((n) => n.name === names[i]) || (at === top && aliases.some((p) => nameOf(p) === names[i]) ? system : null);
+      if (!next) break;
+      at = next;
+    }
+    return at === top ? null : { node: at.id, port: names[i] || '' };
+  };
+  const connections = [], known = new Set();
+  let unresolved = 0;
+  const collect = (scope) => {
+    for (const c of featuresOf(M, scope.el, LINKS)) {
+      if (c.isLibraryElement === true || isBaseFeature(c)) continue;
+      const ends = (M.all(c.ownedEndFeature).length ? M.all(c.ownedEndFeature) : M.all(c.connectorEnd)).map((e) => endText(M, e));
+      const [from, to] = ends.map((p) => p && resolve(scope, p));
+      if (!from || !to) { unresolved++; continue; }
+      const key = [from.node, from.port, to.node, to.port].join('|');
+      if (!known.has(key)) { known.add(key); connections.push({ name: nameOf(c), type: typeNames(M, c).join(', '), from, to }); }
+    }
+    for (const n of scope.children) collect(n);
+  };
+  collect(top);
+  const plain = ({ el, children, ...n }) => ({ ...n, children: children.map(plain) });
+  return { name: nameOf(ctx), actors: actorNodes.map(plain), parts: top.children.map(plain), connections, unresolved };
 }
 
 const ROW_LIMIT = 500;
@@ -1097,7 +1168,11 @@ const ROW_LIMIT = 500;
 export function viewContent(M, viewId, projectId) {
   const view = M.get(viewId), project = M.get(projectId);
   const notation = view && notationOf(M, view);
-  if (!project || !['table', 'text', 'tree'].includes(notation)) return null;
+  if (!project || !['table', 'text', 'tree', 'interconnection'].includes(notation)) return null;
+  if (notation === 'interconnection') {
+    const diagram = interconnection(M, viewRoots(M, viewChain(M, view), project, notation));
+    return { notation, rows: diagram ? [...diagram.parts, ...diagram.actors] : [], diagram };
+  }
   const chain = viewChain(M, view);
   const filters = chain.flatMap((e) => M.all(e.ownedRelationship)).filter((r) => r['@type'] === 'ElementFilterMembership').map((r) => firstOwned(M, r));
   const rows = [], seen = new Set();

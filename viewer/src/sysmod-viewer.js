@@ -150,7 +150,7 @@ async function elementsFromJsonFiles(files) {
 // ---------- rendering of a SYSMOD project ----------
 
 const MAP = {
-  problem: [['FEATURE'], ['STAKE', 'PS'], ['NE', 'RE', 'UC', 'SC']],
+  problem: [['FEATURE'], ['STAKE', 'PS'], ['NE'], { title: 'System Specification', keys: ['SC', 'RE', 'UC'] }],
   solution: [['BFAC'], ['SIC'], ['FUC', 'LAC', 'PAC']],
 };
 const LABEL = {
@@ -232,15 +232,24 @@ function featureCell(v) {
     h('span', { class: 'sv-cell-mark', 'aria-hidden': 'true' }, '■'), LABEL.FEATURE, h('span', { class: 'sr-only' }, ' (PLEML feature tree ' + names + ', opens the PLEML editor in a new tab)'));
 }
 
-function mapCell(v, k) {
+function mapCell(v, k, label = LABEL[k]) {
   if (k === 'FEATURE') return featureCell(v);
   const on = v.map[k];
   if (!on) {
-    return h('span', { class: 'sv-cell', title: LABEL[k] + ': not in the model' },
-      h('span', { class: 'sv-cell-mark', 'aria-hidden': 'true' }, '□'), LABEL[k], h('span', { class: 'sr-only' }, ' (not in the model)'));
+    return h('span', { class: 'sv-cell', title: label + ': not in the model' },
+      h('span', { class: 'sv-cell-mark', 'aria-hidden': 'true' }, '□'), label, h('span', { class: 'sr-only' }, ' (not in the model)'));
   }
-  return h('a', { class: 'sv-cell on', href: '#' + targetOf(k), title: 'Go to ' + LABEL[k], onclick: (e) => { if (e.currentTarget.classList.contains('sv-cell-hidden')) e.preventDefault(); } },
-    h('span', { class: 'sv-cell-mark', 'aria-hidden': 'true' }, '■'), LABEL[k], h('span', { class: 'sr-only' }, ' (in the model)'));
+  return h('a', { class: 'sv-cell on', href: '#' + targetOf(k), title: 'Go to ' + label, onclick: (e) => { if (e.currentTarget.classList.contains('sv-cell-hidden')) e.preventDefault(); } },
+    h('span', { class: 'sv-cell-mark', 'aria-hidden': 'true' }, '■'), label, h('span', { class: 'sr-only' }, ' (in the model)'));
+}
+
+/** A row of cells of the Map Navigator, or a box with a title around the cells of the parts of one artifact */
+function mapRow(v, row) {
+  if (Array.isArray(row)) return h('div', { class: 'sv-row' }, row.map((k) => mapCell(v, k)));
+  return h('div', { class: 'sv-map-box', role: 'group', 'aria-label': row.title },
+    h('p', { class: 'ui sv-map-box-h' }, row.title),
+    // inside its box the specification architecture goes without the word "System"
+    h('div', { class: 'sv-row' }, row.keys.map((k) => mapCell(v, k, k === 'SC' ? 'Specification Architecture' : LABEL[k]))));
 }
 
 function mapSection(v) {
@@ -252,7 +261,7 @@ function mapSection(v) {
       v.environment ? jump('sv-env', 'MBSE Environment', v.environment.name) : null),
     ['problem', 'solution'].map((side) => h('div', { class: 'sv-space sv-' + side },
       h('p', { class: 'stereo sv-space-h' }, side + ' space'),
-      MAP[side].map((row) => h('div', { class: 'sv-row' }, row.map((k) => mapCell(v, k)))))));
+      MAP[side].map((row) => mapRow(v, row)))));
   const passed = (c) => c.status === 'passed';
   const checks = h('ul', { class: 'sv-checks' }, v.checks.map((c) => h('li', { class: 'sv-check ' + c.status },
     h('span', { class: 'sv-check-mark', 'aria-hidden': 'true' }, passed(c) ? '✓' : '!'),

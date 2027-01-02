@@ -2,6 +2,7 @@
 
 ## v5.1.10
 
+- SYSMOD viewer: the SYSMOD Map Navigator has a box *System Specification* with the specification architecture, the requirements and the use cases.
 - SYSMOD viewer: the specification context is called *System Specification Architecture*; the System Specification consists of it together with the use cases and the system requirements.
 - SYSMOD viewer and SYSMOD checker: the texts of the completeness rules give yes/no and numbers only, no names of model elements (e.g. "1 verification case.").
 - SYSMOD viewer: a table or presentation opened in a new tab has the button *Back to the viewer*, which closes the tab.

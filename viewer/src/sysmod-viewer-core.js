@@ -26,7 +26,7 @@ export const SYSMOD = {
 export const CONTEXTS = [
   { key: 'BFAC', role: 'brownfieldContext', title: 'Brownfield Architecture', space: 'solution' },
   { key: 'SIC', role: 'systemIdeaContext', title: 'System Idea Architecture', space: 'solution' },
-  { key: 'SC', role: 'specificationContext', title: 'System Specification', space: 'problem' },
+  { key: 'SC', role: 'specificationContext', title: 'System Specification Architecture', space: 'problem' },
   { key: 'FUC', role: 'functionalContext', title: 'Functional Architecture', space: 'solution' },
   { key: 'LAC', role: 'logicalContext', title: 'Logical Architecture', space: 'solution' },
   { key: 'PAC', role: 'productContext', title: 'Product Architecture', space: 'solution' },

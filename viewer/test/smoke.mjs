@@ -80,6 +80,13 @@ for (const mode of ["passthrough", "closure"]) {
         assert(v.views.every((x) => x.doc && x.stakeholders.length), "documentation and stakeholders of the project views");
         assert(env.views.every((x) => x.doc), "documentation of the environment views");
     });
+    check(`${mode}: tables are drawn from the model (views without a picture)`, () => {
+        const a = core.readArtifacts(M, project, v);
+        const rows = (key, name) => core.viewContent(M, a[key].views.find((x) => x.name === name).id, project.id)?.rows.map((r) => r.name);
+        same(rows("STAKE", "stakeholdersView"), ["logisticCompany", "droneOperator", "recipient", "regulator"], "stakeholders");
+        same(rows("NE", "stakeholderNeedsView"), ["reliableDelivery", "safeOperation", "lowDeliveryCost"], "needs");
+        same(rows("RE", "systemRequirementsView"), ["deliveryDroneSystemRequirementsSpecification", "maxPayloadMass", "airCharging"], "requirements");
+    });
     check(`${mode}: the completeness rules cover the solution space`, () => {
         const ids = v.checks.map((c) => c.id + ":" + c.status);
         for (const id of ["SYSMOD-010", "SYSMOD-011", "SYSMOD-012", "SYSMOD-013"]) assert(ids.includes(id + ":passed"), id + " passed");

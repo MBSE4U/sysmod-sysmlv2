@@ -543,6 +543,7 @@ let renderingOf = () => null;
 
 /** The model and core module for the AI renderings of the shown project (set by render) */
 let aiModel = null, aiCore = null;
+let aiProject = null;
 
 /**
  * The AI settings of the visitor: the provider, and per provider the model, the address (custom and local servers) and the
@@ -815,6 +816,7 @@ function aiPanel(view, subjectId, card, files = []) {
   };
   /** the rendering of the example, generated in advance (examples/views/<view>.svg or .md), if there is one */
   const showExample = async () => {
+    if (live) return [liveOutput(view)];
     for (const [f, url] of files) {
       if (f.endsWith('.md')) {
         try { const r = await fetch(url); if (r.ok) { out.replaceChildren(aiOutput({ kind: 'markdown', text: await r.text() }, 'Rendering of the example, made in advance. Generate with AI makes it for the model as it is now.')); return; } } catch { /* next */ }
@@ -955,6 +957,13 @@ function viewCard(view, subjectId) {
     };
     card.addEventListener('toggle', () => { if (card.open && !loaded) { loaded = true; void tryAt(0); } });
   }
+  // without a picture (a model of one's own): tables and texts are drawn from the model
+  const live = !files.length && !view.ai && (view.notation === 'table' || view.notation === 'text');
+  if (live) {
+    const slot = h('div', { class: 'sv-view-rendering' });
+    body.append(slot);
+    card.addEventListener('toggle', () => { if (card.open && !slot.firstChild) slot.append(liveOutput(view)); });
+  }
   if (view.ai && subjectId) body.append(aiPanel(view, subjectId, card, files));
   card._view = view;
   /** What a presentation shows of the view: its AI result, else its rendering, else nothing (the presentation takes its section) */
@@ -972,6 +981,37 @@ function viewCard(view, subjectId) {
     return [];
   };
   return card;
+}
+
+/** A table or textual view drawn from the model of the shown project */
+function liveOutput(view) {
+  const content = aiCore.viewContent(aiModel, view.id, aiProject);
+  if (!content?.rows.length) return h('p', { class: 'ui text-muted m-0' }, 'The model has no elements for this view yet.');
+  const { rows } = content;
+  const note = content.truncated ? h('p', { class: 'ui text-muted m-0' }, `Only the first ${rows.length} elements are shown.`) : null;
+  if (content.notation === 'text') {
+    return h('div', {}, rows.map((r) => h('div', {}, h('p', { class: 'font-semibold m-0' }, r.name), r.doc ? h('p', { class: 'm-0' }, r.doc) : null)), note);
+  }
+  const spaced = (k) => { const t = k === 'name' ? 'full name' : k.replace(/(?<=[a-z0-9])(?=[A-Z])/g, ' ').toLowerCase(); return t.charAt(0).toUpperCase() + t.slice(1); };
+  const column = (title, get, cls) => (rows.some(get) ? [{ title, get, cls }] : []);
+  const attributes = [...new Set(rows.flatMap((r) => Object.keys(r.values)))];
+  const columns = [
+    ...column('ID', (r) => r.shortName),
+    { title: 'Name', get: (r) => r.name },
+    ...column('Type', (r) => r.type),
+    ...column('From', (r) => r.from),
+    ...column('To', (r) => r.to),
+    ...attributes.map((k) => ({ title: spaced(k), get: (r) => r.values[k] || '', cls: 'sv-text' })),
+    ...column('Stakeholders', (r) => r.stakeholders),
+    ...column('Description', (r) => r.doc, 'sv-text'),
+  ];
+  return h('div', { class: 'sv-live' },
+    h('table', { class: 'sv-table' },
+      h('thead', {}, h('tr', {}, columns.map((c) => h('th', {}, c.title)))),
+      h('tbody', {}, rows.map((r) => h('tr', {}, columns.map((c) => h('td', {
+        class: c.cls || '', style: c.title === 'Name' && r.depth ? `padding-left:${0.5 + r.depth}rem` : null,
+      }, c.get(r))))))),
+    note);
 }
 
 /** The views of an element: one card per view, without a heading; nothing if the element has no views */
@@ -1450,7 +1490,7 @@ async function start(root, cfg) {
 
   function render(projectId, ms) {
     const v = core.readProject(model, projectId);
-    aiModel = model; aiCore = core; aiJobs = [];
+    aiModel = model; aiCore = core; aiJobs = []; aiProject = projectId;
     if (source?.kind === 'server') setParams({ server: source.server, project: source.project, commit: source.commit, sysmod: projectId });
     const sections = projectSections(v);
     const holder = h('div', {}, sections);

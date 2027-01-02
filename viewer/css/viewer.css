@@ -299,6 +299,7 @@ a.sv-zz-stop:hover text, a.sv-zz-stop:focus-visible text { text-decoration: unde
 .sv-list p { margin: 0.15rem 0 0; }
 .sv-table { min-width: 44rem; }
 .sv-table td { vertical-align: top; }
+.sv-live { overflow-x: auto; }
 .sv-table .sv-text { min-width: 16rem; max-width: 28rem; }
 .sv-table .sv-text p + p { margin-top: 0.4rem; }
 .sv-tag { display: inline-block; font-family: var(--font-ui); font-size: 0.75rem; font-weight: 600; padding: 0 0.4rem; border-radius: 3px; background: var(--mark); color: var(--on-mark); }

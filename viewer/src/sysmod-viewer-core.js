@@ -964,6 +964,178 @@ export function hashText(text) {
   return a.toString(16).padStart(8, '0') + b.toString(16).padStart(8, '0');
 }
 
+// ---------- fixed notations: the content of a view as data, computed from the model (table and textual renderings) ----------
+
+/**
+ * Elements of the SysML v2 standard library are not part of the model, so the filters and renders that refer to them give only
+ * their ids. The ids are fixed by the specification (UUID version 5 of the qualified name), the same for every tool.
+ */
+const STD_METACLASS = {
+  '550f9923-23f8-5142-aa06-d7ff476876d7': 'PartUsage', '483bc97a-ef3b-5465-b121-365a53b49366': 'PortUsage',
+  '90c580be-48ce-5d15-bd46-f866e03a24f2': 'InterfaceUsage', '35cf7af8-3d00-587e-bfeb-08d47706f03c': 'ConnectionUsage',
+  'b5be2b3f-554b-5c93-8d34-6b58145996be': 'UseCaseUsage', 'e99ebe94-07da-5adb-b072-7bfffec59220': 'ConcernUsage',
+  'e4cd605b-282e-5367-9ef2-5ffa1685c67b': 'RequirementUsage', '1a729ce8-080c-5426-bddc-ac3fd5725733': 'AllocationUsage',
+  'ff6d99be-c48a-5fe1-b58b-b91a2a336a80': 'VerificationCaseUsage', '45ccd73a-4c77-5d31-b0f5-e76c62e7a6bd': 'VerificationCaseDefinition',
+  'a8dcfd64-57e5-5a49-b972-6c3cc6ec9289': 'AnalysisCaseUsage', '26f525fb-4a0d-5f00-92e2-da2ac20306ba': 'ReferenceUsage',
+  '1307dd1e-2ac7-50d8-ad81-637376255397': 'AttributeUsage', 'ed5c67f3-a39c-5592-b1ac-704008ef49c4': 'UseCaseDefinition',
+  'e8925608-c9c5-54cf-a657-ac0741d9606a': 'isLibraryElement',
+};
+const STD_RENDERING = { '2e692d4e-3ae9-501a-be88-8d4837b18d6a': 'table', 'e160c64c-e42f-5c28-aee4-4997798d6b96': 'tree', '1c853803-8234-517a-a2b4-79c16eb457bc': 'interconnection' };
+/** metaclasses that are specializations of the named one */
+const SUBCLASSES = {
+  PartUsage: ['ConnectionUsage', 'InterfaceUsage', 'AllocationUsage'],
+  ConnectionUsage: ['InterfaceUsage', 'AllocationUsage'],
+  RequirementUsage: ['ConcernUsage', 'ViewpointUsage', 'SatisfyRequirementUsage'],
+  AttributeUsage: ['EnumerationUsage'],
+};
+
+/** 'table', 'tree', 'interconnection' or 'text' for a view with a fixed notation, else null */
+export function notationOf(M, view) {
+  const u = renderingUsageOf(M, view);
+  for (const s of M.all(u?.ownedSpecialization)) {
+    if (s['@type'] !== 'ReferenceSubsetting') continue;
+    const id = ref(s.referencedFeature ?? s.general);
+    if (STD_RENDERING[id]) return STD_RENDERING[id];
+    if (M.get(id)?.qualifiedName === 'SYSMODMethodology::asText') return 'text';
+  }
+  return null;
+}
+
+/** The view, its view definitions and their general view definitions and views */
+function viewChain(M, view) {
+  const out = [], seen = new Set();
+  const visit = (el) => { if (el && !seen.has(el['@id'])) { seen.add(el['@id']); out.push(el); } };
+  visit(view);
+  for (let i = 0; i < out.length; i++) {
+    for (const d of definitionsOf(M, out[i])) visit(d);
+    for (const g of generals(M, out[i])) visit(M.get(g));
+  }
+  return out;
+}
+
+const firstOwned = (M, rel) => M.all(rel?.ownedRelatedElement)[0];
+function argumentsOf(M, expr) {
+  return M.all(expr.ownedRelationship).filter((r) => r['@type'] === 'ParameterMembership').map((r) => firstOwned(M, r)).filter(Boolean);
+}
+const valueExpression = (M, p) => M.get(M.all(p?.ownedRelationship).find((r) => r['@type'] === 'FeatureValue')?.value);
+function literalIn(M, e, depth = 0) {
+  if (!e || depth > 8) return null;
+  if (e['@type'] === 'LiteralString') return e.value;
+  for (const r of M.all(e.ownedRelationship)) for (const c of M.all(r.ownedRelatedElement)) { const v = literalIn(M, c, depth + 1); if (v != null) return v; }
+  return null;
+}
+
+/** Does the element carry the metadata def, directly or through what it specializes? */
+function hasMetadata(M, el, def) {
+  const seen = new Set(), todo = [el['@id']];
+  while (todo.length && seen.size < 60) {
+    const id = todo.pop();
+    if (seen.has(id)) continue;
+    seen.add(id);
+    if (M.metadataOf(id).some((d) => specializes(M, d, def))) return true;
+    const e = M.get(id);
+    if (e) todo.push(...generals(M, e));
+  }
+  return false;
+}
+
+/** Evaluates a filter condition for an element: and, or, not, @Type, istype and a comparison of the name. Unknown -> false. */
+function matches(M, el, expr) {
+  if (!expr) return false;
+  const args = argumentsOf(M, expr);
+  const sub = (i) => matches(M, el, valueExpression(M, args[i]));
+  switch (expr.operator) {
+    case 'and': return sub(0) && sub(1);
+    case 'or': return sub(0) || sub(1);
+    case 'not': return !sub(0);
+    case '==': return literalIn(M, valueExpression(M, args[1])) === nameOf(el);
+    case '@': case 'istype': case 'hastype': {
+      const typing = args.map((a) => M.all(a.ownedRelationship).find((r) => r['@type'] === 'FeatureTyping')).find(Boolean);
+      const id = ref(typing?.type);
+      const metaclass = STD_METACLASS[id];
+      if (metaclass === 'isLibraryElement') return el.isLibraryElement === true;
+      if (metaclass) return el['@type'] === metaclass || !!SUBCLASSES[metaclass]?.includes(el['@type']);
+      const type = M.get(id);
+      if (!type) return false;
+      return type['@type'] === 'MetadataDefinition' ? hasMetadata(M, el, type) : specializes(M, el, type);
+    }
+    default: return false;
+  }
+}
+
+/**
+ * The elements a view is about in a project: the features of the project that the #viewedArtifact dependency of its view
+ * definition names (if the view exposes some of them by name, only those), else what the view exposes.
+ */
+function viewRoots(M, chain, project) {
+  const ids = new Set(chain.map((e) => e['@id']));
+  const suppliers = M.ofType('Dependency').filter((d) => M.all(d.client).some((c) => ids.has(c['@id']))).flatMap((d) => M.all(d.supplier));
+  const exposed = M.all(chain[0].ownedRelationship).filter((r) => /Expose$/.test(r['@type']))
+    .map((r) => M.get(r.importedElement) || M.get(M.get(r.importedMembership)?.memberElement) || M.get(r.importedNamespace)).filter(Boolean);
+  const named = suppliers.filter((s) => exposed.some((e) => nameOf(e) === nameOf(s)));
+  const roots = (named.length ? named : suppliers).flatMap((s) => {
+    const qn = s.qualifiedName || '';
+    if (qn === SYSMOD.useCases) return roleOf(M, project, 'specificationContext', { transitive: true }).flatMap((c) => featuresOf(M, c, 'UseCaseUsage'));
+    return qn === `${SYSMOD.project}::${nameOf(s)}` ? roleOf(M, project, nameOf(s), { transitive: true }) : [];
+  });
+  return suppliers.length ? roots : exposed;
+}
+
+const ROW_LIMIT = 500;
+
+/**
+ * The content of a view with a table or textual rendering for a project: the elements it is about and their nested elements
+ * of the model that pass its filters. { notation, rows: [{ id, depth, name, shortName, type, doc, from, to, stakeholders,
+ * values: { attribute: value } }], truncated }, or null for another notation.
+ */
+export function viewContent(M, viewId, projectId) {
+  const view = M.get(viewId), project = M.get(projectId);
+  const notation = view && notationOf(M, view);
+  if (!project || (notation !== 'table' && notation !== 'text')) return null;
+  const chain = viewChain(M, view);
+  const filters = chain.flatMap((e) => M.all(e.ownedRelationship)).filter((r) => r['@type'] === 'ElementFilterMembership').map((r) => firstOwned(M, r));
+  const rows = [], seen = new Set();
+  let truncated = false;
+  const visit = (el, depth, level) => {
+    if (seen.has(el['@id']) || el.isLibraryElement === true) return;
+    seen.add(el['@id']);
+    const shown = filters.every((f) => matches(M, el, f));
+    if (shown) {
+      if (rows.length >= ROW_LIMIT) { truncated = true; return; }
+      const values = {};
+      for (const a of featuresOf(M, el, 'AttributeUsage')) {
+        const value = a.isLibraryElement === true ? '' : valueOf(M, a);
+        if (value !== '' && nameOf(a)) values[nameOf(a)] = value;
+      }
+      const ends = CONNECTORS.includes(el['@type']) ? (M.all(el.ownedEndFeature).length ? M.all(el.ownedEndFeature) : M.all(el.connectorEnd)).map((e) => endText(M, e)) : [];
+      rows.push({
+        id: el['@id'], depth, name: nameOf(el),
+        shortName: el.shortName || el.declaredShortName || M.all(el.definition).map((d) => d.shortName || d.declaredShortName).find(Boolean) || '',
+        type: typeNames(M, el).join(', '), doc: docOf(M, el), from: ends[0] || '', to: ends[1] || '',
+        stakeholders: subjectStakeholders(M, el).join(', '), values,
+      });
+    }
+    if (level >= 6) return;
+    for (const f of featuresOf(M, el)) {
+      if (f.isLibraryElement === true || isBaseFeature(f) || !(nameOf(f) || CONNECTORS.includes(f['@type']))) continue;
+      // frame x, subject, stakeholder, actor, objective: references and parameters, no entries of their own
+      if (/^(FramedConcern|Subject|Stakeholder|Actor|Objective)Membership$/.test(M.get(f.owningMembership)?.['@type'] || '')) continue;
+      visit(f, depth + (shown ? 1 : 0), level + 1);
+    }
+  };
+  for (const root of viewRoots(M, chain, project)) {
+    const at = rows.length;
+    visit(root, 0, 0);
+    // a container without content of its own (e.g. the list of the needs) is not a row
+    const first = rows[at];
+    if (first?.id === root['@id'] && rows.length > at + 1 && !first.doc && !Object.keys(first.values).length) {
+      rows.splice(at, 1);
+      for (const r of rows.slice(at)) r.depth = Math.max(0, r.depth - 1);
+    }
+  }
+  return { notation, rows, truncated };
+}
+
 /**
  * A view usage for the viewer: name, view definitions, documentation, what it exposes, and its stakeholders (viewpoints ->
  * concerns -> stakeholders, see viewStakeholders). renderings: file names a rendering of the view could have (the example
@@ -1010,6 +1182,8 @@ export function readView(M, view) {
     renderings: [...new Set([nameOf(view), ...defs.map((d) => lowerFirst(nameOf(d)))].filter(Boolean))].flatMap((n) => [n + '.svg', n + '.md']),
     // the AI rendering of the view (prompt), null if it renders with a fixed notation
     ai: aiRenderingOf(M, view),
+    // 'table', 'tree', 'interconnection', 'text' or null: tables and texts are drawn from the model (viewContent)
+    notation: notationOf(M, view),
   };
 }
 

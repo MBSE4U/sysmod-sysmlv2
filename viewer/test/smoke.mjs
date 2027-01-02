@@ -135,6 +135,14 @@ for (const mode of ["passthrough", "closure"]) {
         same([comp.maturity, /boilerplates/.test(comp.indicator)], ["middle", true], "maturity and indicator of a competency");
         same(cap("droneVerificationCapability").maturity, "low", "maturity as literal name, without the qualification");
     });
+    check(`${mode}: AI content: relationships of the project, and features only the library declares are marked`, () => {
+        const relationships = core.relationshipsOf(M, M.get(project.id));
+        same(relationships.filter((l) => l.startsWith("#refinement ")).length, 6, "refinement dependencies");
+        assert(relationships.some((l) => /^satisfy .*problemStatement by .*SystemIdeaContextImpl$/.test(l)), "satisfy relationship");
+        const outline = core.outlineOf(M, M.get(project.id));
+        assert(/action defaultProcess : SYSMODDefaultProcess \(library only/.test(outline), "inherited feature is marked");
+        assert(!/johnFinch[^\n]*library only/.test(outline), "own feature is not marked");
+    });
     check(`${mode}: AI renderings: prompts of the AI views and the request with the model content`, () => {
         const envAI = env.views.find((x) => x.name === "mbseEnvironmentAIView"), projAI = v.views.find((x) => x.name === "projectAIView");
         same([envAI?.ai?.rendering, projAI?.ai?.rendering], ["asEnvironmentMap", "asProjectOverview"], "AI renderings");

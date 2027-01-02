@@ -799,7 +799,9 @@ export function outlineOf(M, el, depth = 3, budget = 5000) {
     const doc = docOf(M, x, false);
     if (doc) lines.push(`${ind}  doc: ${doc.replace(/\s+/g, ' ').slice(0, 600)}`);
     if (d >= depth) return lines;
-    for (const f of featuresOf(M, x)) {
+    const features = featuresOf(M, x);
+    const filled = subsettedByModel(M, features);
+    for (const f of features) {
       // without the standard library and the generic features of MBSEMethodology (tools, roles, views, ...)
       if (isStandard(M, f) || isBaseFeature(f) || seen.has(f['@id'])) continue;
       if (CONNECTORS.includes(f['@type'])) {
@@ -811,7 +813,9 @@ export function outlineOf(M, el, depth = 3, budget = 5000) {
       }
       if (!nameOf(f) || /^(BindingConnectorAsUsage|Expression|ConstraintUsage)$/.test(f['@type'])) continue;
       // deeper only into what the model itself declares; what a library brings is listed, not unfolded
-      let sub = [`${ind}  ${head(f)}`, ...(f.isLibraryElement !== true ? walk(f, ind + '  ', d + 1, new Set([...seen, f['@id']])) : [])];
+      // a feature that only the library declares (e.g. a context that every SYSMOD project inherits) is not content of the model
+      const empty = f.isLibraryElement === true && !filled.has(f['@id']) && !valueOf(M, f) ? ` ${UNFILLED}` : '';
+      let sub = [`${ind}  ${head(f)}${empty}`, ...(f.isLibraryElement !== true ? walk(f, ind + '  ', d + 1, new Set([...seen, f['@id']])) : [])];
       if (d === 0) {
         let n = 0;
         const cut = sub.findIndex((l) => (n += l.length + 1) > budget);
@@ -822,6 +826,63 @@ export function outlineOf(M, el, depth = 3, budget = 5000) {
     return lines;
   };
   return [head(el) + (el.qualifiedName ? `  (${el.qualifiedName})` : ''), ...walk(el, '', 0, new Set([el['@id']]))].join('\n');
+}
+
+/** Marks a feature in the outline that the model inherits from a library and does not fill */
+const UNFILLED = '(library only, not filled by the model)';
+
+/** The ids of the features that a feature the model declares subsets or redefines, also indirectly */
+function subsettedByModel(M, features) {
+  const ids = new Set();
+  const add = (x, depth) => {
+    for (const r of M.all(x.ownedSpecialization)) {
+      const t = M.get(r.redefinedFeature ?? r.subsettedFeature ?? r.referencedFeature ?? r.general);
+      if (!t || ids.has(t['@id']) || depth > 8) continue;
+      ids.add(t['@id']);
+      add(t, depth + 1);
+    }
+  };
+  for (const f of features) if (f.isLibraryElement !== true) add(f, 0);
+  return ids;
+}
+
+/**
+ * The #refinement dependencies and satisfy relationships of a project, one line each: they are no features, so the outline
+ * does not show them. Those count whose source lies in the project, in one of its features or in the type of one.
+ */
+export function relationshipsOf(M, project, limit = 150) {
+  const inside = new Set();
+  const collect = (x, depth) => {
+    if (!x || inside.has(x['@id']) || x.isLibraryElement === true) return;
+    inside.add(x['@id']);
+    if (depth >= 5) return;
+    for (const f of featuresOf(M, x)) collect(f, depth + 1);
+    for (const t of definitionsOf(M, x)) collect(t, depth + 1);
+  };
+  collect(project, 0);
+  const belongs = (x) => {
+    for (let i = 0; x && i < 12; i++, x = M.get(x.owner)) if (inside.has(x['@id'])) return true;
+    return false;
+  };
+  const path = (x) => (x?.qualifiedName ? x.qualifiedName.split('::').slice(-2).join('.') : nameOf(x) || '');
+  // #refinement is ModelingMetadata::Refinement of the standard library, which a model does not bring along: its fixed id
+  const REFINEMENT = '58f9c6ee-0dbe-530f-b7ee-800c71866e29';
+  const isRefinement = (d) => M.all(d.ownedElement).some((m) => m['@type'] === 'MetadataUsage'
+    && (m.metadataDefinition?.['@id'] ?? m.metadataDefinition) === REFINEMENT);
+  const lines = [];
+  for (const d of M.ofType('Dependency')) {
+    const clients = M.all(d.client);
+    if (d.isLibraryElement === true || !clients.some(belongs) || !isRefinement(d)) continue;
+    lines.push(`#refinement dependency ${clients.map(path).join(', ')} -> ${M.all(d.supplier).map(path).join(', ')}`);
+  }
+  for (const s of M.ofType('SatisfyRequirementUsage')) {
+    if (s.isLibraryElement === true) continue;
+    const subject = M.get(s.satisfyingFeature);
+    const by = subject && nameOf(subject) && subject['@type'] !== 'SatisfyRequirementUsage' ? subject : M.get(s.owner);
+    const requirement = M.get(s.satisfiedRequirement);
+    if (requirement && belongs(by)) lines.push(`satisfy ${path(requirement)} by ${path(by)}`);
+  }
+  return lines.length > limit ? [...lines.slice(0, limit), `… ${lines.length - limit} more`] : lines;
 }
 
 /** The limit of the model content in a request for an AI rendering (characters) */
@@ -925,6 +986,7 @@ export function aiRequest(M, view, subjectId) {
   const subject = M.get(subjectId);
   let outline = subject ? outlineOf(M, subject) : '';
   if (outline.length > AI_CONTENT_LIMIT) outline = outline.slice(0, AI_CONTENT_LIMIT) + '\n…';
+  const relationships = subject ? relationshipsOf(M, subject) : [];
   const system = 'You render views of SysML v2 models that follow the SYSMOD methodology. You get a view, the instruction of its AI '
     + 'rendering, and the model content the view shows, as a plain outline of the model. Follow the instruction exactly and use only '
     + 'facts from the model content; do not invent elements. Answer with the result only: markdown text if the instruction asks for '
@@ -941,6 +1003,7 @@ export function aiRequest(M, view, subjectId) {
     '',
     'Model content:',
     outline,
+    relationships.length ? '\nRelationships of the model (#refinement dependencies and satisfy):\n' + relationships.join('\n') : '',
   ].filter((x, i, all) => x !== '' || all[i - 1] !== '').join('\n');
   return { system, user, key: hashText(system + '\n' + user) };
 }

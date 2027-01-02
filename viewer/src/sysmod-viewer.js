@@ -151,7 +151,7 @@ async function elementsFromJsonFiles(files) {
 
 const MAP = {
   problem: [['FEATURE'], ['STAKE', 'PS'], ['NE'], { title: 'System Specification', rows: [['SC'], ['UC', 'RE']] }],
-  solution: [['BFAC'], ['SIC'], ['FUC', 'LAC', 'PAC']],
+  solution: [['BFAC'], ['SIC'], { title: 'Solution Architectures', rows: [['FUC', 'LAC'], ['PAC']] }],
 };
 const LABEL = {
   FEATURE: 'Features', STAKE: 'Stakeholders', PS: 'Problem Statement', NE: 'Needs', RE: 'Requirements', UC: 'Use Cases',
@@ -243,7 +243,7 @@ function mapCell(v, k, label = LABEL[k]) {
     label, h('span', { class: 'sr-only' }, ' (in the model)'));
 }
 
-/** A row of cells of the Map Navigator, or a box with a title around the cells of the parts of one artifact */
+/** A row of cells of the Map Navigator, or a box with a title around the cells that belong together */
 function mapRow(v, row) {
   if (Array.isArray(row)) return h('div', { class: 'sv-row' }, row.map((k) => mapCell(v, k)));
   return h('div', { class: 'sv-map-box', role: 'group', 'aria-label': row.title },

@@ -2,6 +2,7 @@
 
 ## v5.1.10
 
+- SYSMOD viewer: functional, logical and product architecture are in a box *Solution Architectures*; the cells of the solution space are aligned to the bottom.
 - SYSMOD viewer: the cells of the SYSMOD Map Navigator have no bullets; in the box *System Specification* the specification architecture spans the width, with use cases and requirements side by side below.
 - SYSMOD viewer: the SYSMOD Map Navigator has a box *System Specification* with the specification architecture, the requirements and the use cases.
 - SYSMOD viewer: the specification context is called *System Specification Architecture*; the System Specification consists of it together with the use cases and the system requirements.

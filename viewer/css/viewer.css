@@ -255,6 +255,9 @@ button, input, select { font: inherit; color: inherit; }
 }
 .sv-space { border: 1.5px solid var(--line); border-radius: 10px; padding: 0.75rem; display: grid; gap: 0.6rem; align-content: start; background: var(--surface); }
 .sv-space-h { margin: 0; }
+/* the cells of the solution space are aligned to the bottom, level with the System Specification */
+.sv-space.sv-solution { display: flex; flex-direction: column; }
+.sv-solution > .sv-space-h + * { margin-top: auto; }
 .sv-row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .sv-map-box { border: 1.5px solid var(--line); border-radius: 8px; padding: 0.6rem; display: grid; gap: 0.5rem; }
 .sv-map-box-h { margin: 0; font-size: 0.9375rem; font-weight: 600; }

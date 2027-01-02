@@ -2,7 +2,7 @@
 
 ## v5.1.10
 
-- SYSMOD viewer: views with a table, tree, interconnection, or textual rendering are drawn from the model when there is no picture of them, so that they also show for your own model and not only for the example.
+- SYSMOD viewer: views with a table, tree, interconnection, or textual rendering are drawn from the model when there is no picture of them, so that they also show for your own model and not only for the example. The boxes of a tree diagram show their attributes, items, states, actions, and parts in compartments.
 - SYSMOD: new step `implementVerificationCases` (`Methods::ImplementVerificationCases`, test engineer) between `specifyVerificationContext` and `performVerification`. It binds the verification cases to the system under verification and elaborates them; `specifyVerificationContext` now only specifies the context with the system under verification and the test systems. The SYSMOD Map shows it in cell A7.
 - SYSMOD viewer: the SYSMOD Map Navigator has a switch between the *Grid* view and a new *ZigZag* view, a path through the problem space and the solution space in the order of the SYSMOD steps.
 - SYSMOD viewer: functional, logical and product architecture are in a box *Solution Architectures*; the cells of the solution space are aligned to the bottom.

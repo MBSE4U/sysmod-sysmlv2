@@ -999,7 +999,7 @@ function wrapLines(text, width, max) {
 
 /** A tree diagram from left to right: the rows (in tree order, with their depth) as boxes connected to their parents */
 function treeDiagram({ rows, title }, view) {
-  const W = 270, GAP = 44, ROW = 15, PAD = 8, CHARS = 40;
+  const W = 270, GAP = 44, ROW = 15, PAD = 8, RULE = 6, CHARS = 40;
   const roots = [], stack = [];
   for (const r of rows) {
     const node = { r, children: [] };
@@ -1013,13 +1013,20 @@ function treeDiagram({ rows, title }, view) {
   const nodes = [];
   const place = (node, depth) => {
     const { r } = node;
-    const about = r.value || r.values?.name || r.doc || '';
+    const about = r.value || r.doc || '';
     node.lines = [
       { text: '«' + r.keywords + '»', cls: 'sv-tr-kw' },
       ...wrapLines(r.name + (r.type ? ' : ' + r.type : ''), CHARS - 4, 2).map((text) => ({ text, cls: 'sv-tr-name' })),
       ...wrapLines(about, CHARS, 3).map((text) => ({ text, cls: 'sv-tr-text' })),
     ];
-    node.h = node.lines.length * ROW + 2 * PAD;
+    // the compartments below, each with its title and a line above it
+    node.rules = [];
+    for (const c of r.compartments || []) {
+      node.rules.push(node.lines.length);
+      node.lines.push({ text: c.title, cls: 'sv-tr-kw', middle: true },
+        ...c.entries.map((e) => ({ text: e.length > CHARS ? e.slice(0, CHARS - 1) + '…' : e, cls: 'sv-tr-text', full: e })));
+    }
+    node.h = node.lines.length * ROW + 2 * PAD + node.rules.length * RULE;
     node.x = depth * (W + GAP) + 1;
     deepest = Math.max(deepest, depth);
     const top = bottom;
@@ -1041,7 +1048,13 @@ function treeDiagram({ rows, title }, view) {
     nodes.map((n) => s('g', {},
       s('title', {}, [n.r.name, n.r.value || n.r.doc].filter(Boolean).join('\n')),
       s('rect', { class: 'sv-tr-box', x: n.x, y: n.y, width: W, height: n.h, rx: 4 }),
-      n.lines.map((l, i) => s('text', { class: l.cls, x: n.x + PAD, y: n.y + PAD + (i + 1) * ROW - 4 }, l.text)))));
+      n.rules.map((at, k) => s('path', { class: 'sv-tr-line', d: `M ${n.x} ${n.y + PAD + at * ROW + k * RULE + 2} h ${W}` })),
+      n.lines.map((l, i) => {
+        const y = n.y + PAD + (i + 1) * ROW - 4 + n.rules.filter((at) => at <= i).length * RULE;
+        // an entry that is cut shows in full in its tooltip
+        return s('text', { class: l.cls, x: l.middle ? n.x + W / 2 : n.x + PAD, y, 'text-anchor': l.middle ? 'middle' : 'start' },
+          l.full && l.full !== l.text ? s('title', {}, l.full) : null, l.text);
+      }))));
 }
 
 /**

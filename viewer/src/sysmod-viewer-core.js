@@ -1160,6 +1160,27 @@ function interconnection(M, roots) {
 
 const ROW_LIMIT = 500;
 
+/** The compartments of a box in a tree diagram: the features of an element by their kind, in this order */
+const COMPARTMENTS = [
+  ['attributes', ['AttributeUsage', 'EnumerationUsage']],
+  ['items', ['ItemUsage']],
+  ['states', ['StateUsage', 'ExhibitStateUsage']],
+  ['actions', ['ActionUsage', 'PerformActionUsage']],
+  ['parts', ['PartUsage']],
+];
+
+/** [{ title, entries: ['name : Type [multiplicity] = value'] }] of the features the model declares; empty kinds are left out */
+function compartmentsOf(M, el) {
+  const own = featuresOf(M, el).filter((f) => f.isLibraryElement !== true && !isBaseFeature(f) && nameOf(f));
+  return COMPARTMENTS.map(([title, types]) => ({
+    title,
+    entries: own.filter((f) => types.includes(f['@type'])).map((f) => {
+      const type = typeNames(M, f).join(', '), multiplicity = multiplicityOf(M, f), value = valueOf(M, f);
+      return nameOf(f) + (type ? ' : ' + type : '') + (multiplicity ? ` [${multiplicity}]` : '') + (value !== '' ? ' = ' + value : '');
+    }),
+  })).filter((x) => x.entries.length);
+}
+
 /**
  * The content of a view with a table or textual rendering for a project: the elements it is about and their nested elements
  * of the model that pass its filters. { notation, rows: [{ id, depth, name, shortName, type, doc, from, to, stakeholders,
@@ -1196,6 +1217,7 @@ export function viewContent(M, viewId, projectId) {
         type: typeNames(M, el).join(', '), doc: docOf(M, el), from: ends[0] || '', to: ends[1] || '',
         stakeholders: subjectStakeholders(M, el).join(', '), values,
         value: valueOf(M, el),
+        compartments: notation === 'tree' ? compartmentsOf(M, el) : [],
         // what the node of a tree says about the element: its SYSMOD keywords, else its kind
         // (metadata about the model, not a keyword of the element: AI, StepStatus)
         keywords: [...stereotypesOf(M, el)].filter((n) => n !== 'AI' && n !== 'StepStatus').join(', ') || (el['@type'] || '').replace(/Usage$/, '').replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase(),

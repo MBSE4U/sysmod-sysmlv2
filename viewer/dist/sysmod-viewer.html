@@ -5921,7 +5921,7 @@ function zigzagView(v) {
       space('problem', 'Problem space'), space('solution', 'Solution space'), lines, stops.map(node)));
 }
 
-/** The Grid view and the ZigZag view with the switch between them; the choice is remembered in this browser */
+/** The Grid view and the ZigZag view with the switch between them; a project opens in the Grid view */
 function mapViews(v, grid) {
   const views = [['grid', 'Grid', grid], ['zigzag', 'ZigZag', zigzagView(v)]];
   const buttons = views.map(([id, title]) => h('button', { type: 'button', class: 'ui sv-switch-btn', onclick: () => show(id) }, title));
@@ -5930,9 +5930,8 @@ function mapViews(v, grid) {
       el.hidden = other !== id;
       buttons[i].setAttribute('aria-pressed', String(other === id));
     });
-    store.set('sv.mapview', id === 'grid' ? '' : id);
   }
-  show(store.get('sv.mapview') === 'zigzag' ? 'zigzag' : 'grid');
+  show('grid');
   return [h('div', { class: 'sv-switch', role: 'group', 'aria-label': 'View of the map' }, buttons), ...views.map(([, , el]) => el)];
 }
 

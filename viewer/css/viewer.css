@@ -255,6 +255,29 @@ button, input, select { font: inherit; color: inherit; }
 }
 .sv-space { border: 1.5px solid var(--line); border-radius: 10px; padding: 0.75rem; display: grid; gap: 0.6rem; align-content: start; background: var(--surface); }
 .sv-space-h { margin: 0; }
+/* switch between the Grid view and the ZigZag view of the map */
+.sv-map[hidden], .sv-zz[hidden] { display: none; }
+.sv-switch { display: inline-flex; margin-bottom: 0.75rem; border: 1.5px solid var(--line); border-radius: 6px; overflow: hidden; }
+.sv-switch-btn { border: 0; background: var(--surface); color: var(--ink); padding: 0.35rem 0.9rem; cursor: pointer; font-size: 0.875rem; }
+.sv-switch-btn[aria-pressed="true"] { background: var(--line); color: var(--surface); font-weight: 600; }
+.sv-zz { max-width: 52rem; overflow-x: auto; }
+.sv-zz svg { display: block; width: 100%; min-width: 36rem; font-family: var(--font-ui); font-size: 15px; }
+.sv-zz text { fill: var(--ink); }
+.sv-zz .sv-zz-hit { fill: transparent; stroke: none; }
+.sv-zz-head { text-anchor: middle; font-weight: 700; }
+.sv-zz-space { stroke-width: 2; }
+.sv-zz-space-problem { fill: rgb(74 91 255 / 0.06); stroke: #4A5BFF; stroke-dasharray: 8 5; }
+.sv-zz-space-solution { fill: rgb(216 27 96 / 0.06); stroke: #D81B60; }
+.sv-zz-line { stroke: var(--muted); stroke-width: 2.5; stroke-dasharray: 3 6; }
+.sv-zz-back { stroke: #D81B60; stroke-width: 3.5; }
+.sv-zz-mark { fill: var(--surface); stroke: var(--ink); stroke-width: 3; }
+.sv-zz-problem .sv-zz-mark { stroke: #4A5BFF; stroke-dasharray: 3 3; }
+.sv-zz-solution .sv-zz-mark { stroke: #D81B60; }
+.sv-zz-start .sv-zz-mark { fill: var(--ink); }
+.sv-zz-off { opacity: 0.45; }
+a.sv-zz-stop text { font-weight: 600; }
+a.sv-zz-stop:hover text, a.sv-zz-stop:focus-visible text { text-decoration: underline; }
+.sv-zz a.sv-cell-hidden { opacity: 0.45; }
 /* the cells of the solution space are aligned to the bottom, level with the System Specification */
 .sv-space.sv-solution { display: flex; flex-direction: column; }
 .sv-solution > .sv-space-h + * { margin-top: auto; }

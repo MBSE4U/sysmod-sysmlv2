@@ -1003,7 +1003,7 @@ rendering asProblemStatementCard : AIRendering :> Views::renderings {
             * defines the layout: the problem as a large quote, the pain points of today, a card with the project owner who has
             * the problem, a card with today's (brownfield) system, and the priority as a badge; no solution.
             */
-    :>> create_prompt = "Create an attractive one-page card of the exposed problem statement for readers who do not know SysML, like a slide that opens a project kick-off. Use only the information of the exposed elements and their documentation; add nothing, invent no figures, and suggest no solution, since a problem statement is solution-free. Layout: (1) A headline 'The problem' and the core question or problem of the documentation as a large, highlighted quote in plain words. (2) If the documentation describes the limitations of today, a short list 'Today' with one warning icon per limitation (e.g., 'Drones must return to a ground dock to recharge'). (3) A card 'Who has the problem' with a person icon, the name of the project owner (the stakeholder of the problem statement), and the role in everyday words. (4) A card 'Today's system' with a simple icon, the name of the brownfield system (the subject) in everyday words (e.g., 'Delivery drone system' instead of 'deliveryDroneSystemImpl'), and one sentence from its documentation. (5) The priority of the problem statement as a colored badge (e.g., 'Priority: critical'). Use a calm color scheme with one accent color for the quote, rounded cards, simple icons, and generous white space. Use no SysML notation, no keywords, no stereotypes, and no technical identifiers.";
+    :>> create_prompt = "Create an attractive one-page card of the exposed problem statement for readers who do not know SysML, like a slide that opens a project kick-off. Use only the information of the exposed elements and their documentation; add nothing, invent no figures, and suggest no solution, since a problem statement is solution-free. Layout: (1) A headline 'The problem' and the core question or problem of the documentation as a large, highlighted quote in plain words. (2) If the documentation describes the limitations of today, a short list 'Today' with one warning icon per limitation (e.g., 'yourSystem must be operated manually'). (3) A card 'Who has the problem' with a person icon, the name of the project owner (the stakeholder of the problem statement), and the role in everyday words. (4) A card 'Today's system' with a simple icon, the name of the brownfield system (the subject) in everyday words (e.g., 'Your system' instead of 'yourSystemImpl'), and one sentence from its documentation. (5) The priority of the problem statement as a colored badge (e.g., 'Priority: critical'). Use a calm color scheme with one accent color for the quote, rounded cards, simple icons, and generous white space. Use no SysML notation, no keywords, no stereotypes, and no technical identifiers.";
 }
 ```
 
@@ -1739,13 +1739,27 @@ rendering asArchitecturePicture : AIRendering :> Views::renderings {
             * center, its building blocks inside as boxes with icons that match their kind, the actors outside as people or
             * device icons, and labeled arrows for what flows between them, with a legend and a one-sentence caption.
             */
-    :>> create_prompt = "Create a clear, attractive one-page architecture picture of the exposed system context for readers who do not know SysML. Draw the system of interest as a large rounded container in the center with its name in everyday words (e.g., 'Delivery Drone' instead of 'deliveryDroneProductSystem'). If a white box context is exposed, show its building blocks inside the container as rounded boxes, each with a simple icon that matches its kind (e.g., battery, motor, camera, computer, software, radio) and a short label; group closely related blocks and nest sub-blocks only one level deep. If only a black box context is exposed, show the system as one closed box. Place the actors outside the container: people as person icons, other systems and the environment as device or landscape icons. Draw the connections as arrows labeled with what flows in plain words (e.g., 'power', 'flight commands', 'video', 'parcel'), with the arrow direction of the flow; draw a connection that crosses the system boundary to the building block that handles it. Use one calm color per kind of element (system, building blocks, actors) and explain the colors and icons in a small legend. If the context belongs to an existing (brownfield) system, title the picture 'Today: <system>'; otherwise name the kind of architecture in the title, e.g., 'Functional architecture of <system>', 'Logical architecture of <system>', or 'Product architecture of <system>'. Use no SysML notation, no stereotypes, no multiplicities, and no technical identifiers; add a one-sentence caption that explains what the picture shows.";
+    :>> create_prompt = "Create a clear, attractive one-page architecture picture of the exposed system context for readers who do not know SysML. Draw the system of interest as a large rounded container in the center with its name in everyday words (e.g., 'Your System' instead of 'yourSystemProductSystem'). If a white box context is exposed, show its building blocks inside the container as rounded boxes, each with a simple icon that matches its kind (e.g., power supply, actuator, sensor, computer, software, radio) and a short label; group closely related blocks and nest sub-blocks only one level deep. If only a black box context is exposed, show the system as one closed box. Place the actors outside the container: people as person icons, other systems and the environment as device or landscape icons. Draw the connections as arrows labeled with what flows in plain words (e.g., 'power', 'commands', 'data', 'material'), with the arrow direction of the flow; draw a connection that crosses the system boundary to the building block that handles it. Use one calm color per kind of element (system, building blocks, actors) and explain the colors and icons in a small legend. If the context belongs to an existing (brownfield) system, title the picture 'Today: <system>'; otherwise name the kind of architecture in the title, e.g., 'Functional architecture of <system>', 'Logical architecture of <system>', or 'Product architecture of <system>'. Use no SysML notation, no stereotypes, no multiplicities, and no technical identifiers; add a one-sentence caption that explains what the picture shows.";
 }
 ```
 
 **Example**
 
-_No example yet._
+![ArchitectureAIView example](examples/views/brownfieldArchitectureAIView.svg)
+
+_Illustrative example based on the Delivery Drone example model ([brownfieldArchitectureAIView.svg](examples/views/brownfieldArchitectureAIView.svg))._
+
+![ArchitectureAIView example](examples/views/functionalArchitectureAIView.svg)
+
+_Illustrative example based on the Delivery Drone example model ([functionalArchitectureAIView.svg](examples/views/functionalArchitectureAIView.svg))._
+
+![ArchitectureAIView example](examples/views/logicalArchitectureAIView.svg)
+
+_Illustrative example based on the Delivery Drone example model ([logicalArchitectureAIView.svg](examples/views/logicalArchitectureAIView.svg))._
+
+![ArchitectureAIView example](examples/views/productArchitectureAIView.svg)
+
+_Illustrative example based on the Delivery Drone example model ([productArchitectureAIView.svg](examples/views/productArchitectureAIView.svg))._
 
 <a id="view-architectureallocationview"></a>
 

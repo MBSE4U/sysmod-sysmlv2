@@ -10,7 +10,12 @@
 - SYSMOD viewer: the SYSMOD Map Navigator has a box *System Specification* with the specification architecture, the requirements and the use cases.
 - SYSMOD viewer: the specification context is called *System Specification Architecture*; the System Specification consists of it together with the use cases and the system requirements.
 - SYSMOD viewer and SYSMOD checker: the texts of the completeness rules give yes/no and numbers only, no names of model elements (e.g. "1 verification case.").
+- SYSMOD viewer: the Delivery Drone example shows its AI renderings made in advance, without *Generate with AI*, *Generate all AI views* and the AI settings.
+- `SYSMODViews`: the `create_prompt` of the problem statement card and the architecture picture use neutral examples (`yourSystem`) instead of the delivery drone.
+- Viewer: readable in dark mode (documentation bar, AI texts and the presentation had a white background).
 - SYSMOD viewer: a table or presentation opened in a new tab has the button *Back to the viewer*, which closes the tab.
+- SYSMOD viewer, presentation of views: the headline of a page is the name of the view; the contents on the title page are links, each page links back to them; a view without an AI view or content says so instead of showing an empty page.
+- Delivery Drone example: AI renderings of the brownfield, functional, logical and product architecture views (`examples/views/*ArchitectureAIView.svg`), so that all AI views of the Delivery Drone project are there without an AI provider. They are not shown for the other projects and MicroStory models.
 
 ## v5.1.9
 

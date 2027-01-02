@@ -538,6 +538,11 @@ function diagram(c) {
 /** The address of a rendering of a view (e.g. 'problemStatementView.svg'), or null: the example model has them (cfg.example.views,
  * default <example dir>views/, or the map cfg.example.renderings of a single-file build); other models have none */
 let renderingOf = () => null;
+/** Whether the AI renderings made in advance belong to what is shown for an element: they show the Delivery Drone project and
+ * its environment, not the other projects of the example nor the MicroStory models */
+let hasExampleAI = () => false;
+/** Whether AI views can be generated: not for the Delivery Drone example, which comes with renderings made in advance */
+let aiGenerate = true;
 
 // ---------- AI renderings: generated in the browser with the visitor's own Anthropic API key ----------
 
@@ -704,6 +709,9 @@ function markdownNodes(md) {
   return out;
 }
 
+/** The note below a rendering of the example that was made in advance */
+const exampleNote = () => 'Rendering of the example, made in advance.' + (aiGenerate ? ' Generate with AI makes it for the model as it is now.' : '');
+
 /** The result of an AI rendering in a card: an SVG as image, markdown as text */
 function aiOutput(result, note) {
   return h('div', { class: 'sv-ai-out' },
@@ -805,11 +813,12 @@ function aiPanel(view, subjectId, card, files = []) {
 
   panel.append(h('p', { class: 'ui m-0' }, h('span', { class: 'font-semibold' }, 'AI rendering '), h('span', { class: 'notation text-muted' }, view.ai.rendering)),
     h('details', { class: 'sv-ai-prompt ui' }, h('summary', {}, 'Prompt'), h('p', { class: 'm-0' }, view.ai.prompt)),
-    out, form, h('div', { class: 'sv-ai-actions' }, btn, settingsLink), status);
+    out, ...(aiGenerate ? [form, h('div', { class: 'sv-ai-actions' }, btn, settingsLink), status]
+      : files.length ? [] : [h('p', { class: 'ui text-muted sv-ai-note m-0' }, 'No rendering was made in advance for this view. Open your own files to generate one.')]));
 
   let req = null;
   const request = () => (req ||= aiCore.aiRequest(aiModel, view, subjectId));
-  const cached = () => { try { return JSON.parse(store.get(AI_CACHE + request().key) || 'null'); } catch { return null; } };
+  const cached = () => { if (!aiGenerate) return null; try { return JSON.parse(store.get(AI_CACHE + request().key) || 'null'); } catch { return null; } };
   const show = (c) => {
     out.replaceChildren(aiOutput(c.result, `Generated with ${c.model}${c.provider ? ' (' + c.provider + ')' : ''} on ${new Date(c.at).toLocaleString()} in this browser.`));
     btn.textContent = 'Generate again';
@@ -819,11 +828,11 @@ function aiPanel(view, subjectId, card, files = []) {
     if (live) return [liveOutput(view)];
     for (const [f, url] of files) {
       if (f.endsWith('.md')) {
-        try { const r = await fetch(url); if (r.ok) { out.replaceChildren(aiOutput({ kind: 'markdown', text: await r.text() }, 'Rendering of the example, made in advance. Generate with AI makes it for the model as it is now.')); return; } } catch { /* next */ }
+        try { const r = await fetch(url); if (r.ok) { out.replaceChildren(aiOutput({ kind: 'markdown', text: await r.text() }, exampleNote())); return; } } catch { /* next */ }
         continue;
       }
       const ok = await new Promise((res) => { const i = new Image(); i.onload = () => res(true); i.onerror = () => res(false); i.src = url; });
-      if (ok) { out.replaceChildren(h('div', { class: 'sv-ai-out' }, h('img', { class: 'sv-view-img', src: url, alt: 'Rendering of the view ' + (view.label || view.name) }), h('p', { class: 'ui text-muted sv-ai-note m-0' }, 'Rendering of the example, made in advance. Generate with AI makes it for the model as it is now.'))); return; }
+      if (ok) { out.replaceChildren(h('div', { class: 'sv-ai-out' }, h('img', { class: 'sv-view-img', src: url, alt: 'Rendering of the view ' + (view.label || view.name) }), h('p', { class: 'ui text-muted sv-ai-note m-0' }, exampleNote()))); return; }
     }
   };
   card.addEventListener('toggle', () => {
@@ -905,7 +914,7 @@ function aiPanel(view, subjectId, card, files = []) {
     try { await generate(st); } catch { /* the message is shown */ }
   });
 
-  aiJobs.push({
+  if (aiGenerate) aiJobs.push({
     card, view,
     has: () => !!cached(),
     ready: () => ready(aiSettings()),
@@ -932,7 +941,7 @@ function viewCard(view, subjectId) {
       h('p', { class: 'notation text-muted m-0' }, view.qualifiedName)));
   const body = card.querySelector('.sv-view-body');
   // a rendering of the example (examples/views/<name>.svg or .md), loaded when the view is opened; the next candidate if one is missing
-  const files = view.renderings.map((f) => [f, renderingOf(f)]).filter(([, u]) => u);
+  const files = view.ai && !hasExampleAI(subjectId) ? [] : view.renderings.map((f) => [f, renderingOf(f)]).filter(([, u]) => u);
   // an AI view shows one rendering, in its AI part: the result made in this browser, else the one of the example
   if (files.length && !(view.ai && subjectId)) {
     const slot = h('div', { class: 'sv-view-rendering' });
@@ -1413,35 +1422,45 @@ async function presentViews(cards, v, audience, root) {
   const contentOf = async (card) => {
     const shown = await card._present();
     if (shown.length) return shown;
-    const host = sectionOf(card._view) || card.closest('section, header');
-    if (!host) return [];
+    const view = card._view;
+    const hint = (text) => h('p', { class: 'ui sv-slide-hint' }, text);
+    const noAI = view.ai ? [hint(aiGenerate ? 'There is no AI view yet. Generate it in the viewer (open the view, then "Generate with AI") and present the views again.' : 'No rendering was made in advance for this view.')] : [];
+    const nothing = view.ai ? noAI : [hint('There is nothing to show for this view: the viewer has no rendering and no content for it.')];
+    const host = sectionOf(view) || card.closest('section, header');
+    if (!host) return nothing;
     const clone = host.cloneNode(true);
     clone.querySelectorAll('.sv-views, .sv-for, h2, h3, .sv-origin, .sv-filter, details.sv-details, .sv-doc, p.mb-3').forEach((n) => n.remove());
     clone.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id'));
     clone.querySelectorAll('[hidden]').forEach((n) => n.removeAttribute('hidden'));
     clone.querySelectorAll('details').forEach((n) => { n.open = true; });
-    return [...clone.childNodes];
+    if (!clone.textContent.trim() && !clone.querySelector('img, svg, table')) return nothing;
+    return [...noAI, ...clone.childNodes];
   };
 
   const date = new Date().toLocaleDateString(undefined, { dateStyle: 'long' });
-  const slides = [h('section', { class: 'sv-slide sv-slide-title' },
+  const slides = [h('section', { class: 'sv-slide sv-slide-title', id: 'sv-slide-0' },
     h('p', { class: 'stereo m-0' }, 'SYSMOD project'),
     h('h1', { class: 'display' }, project),
     audience ? h('p', { class: 'sv-slide-for' }, 'Views for ' + audience) : null,
-    h('ol', { class: 'sv-slide-agenda' }, cards.map((c) => h('li', {}, c._view.label || c._view.name))),
+    h('ol', { class: 'sv-slide-agenda' }, cards.map((c, i) => h('li', {}, h('a', { href: '#sv-slide-' + (i + 1) }, c._view.name)))),
     h('p', { class: 'ui text-muted' }, `${date} · from the SYSMOD viewer`))];
   for (const [i, c] of cards.entries()) {
     const view = c._view;
-    slides.push(h('section', { class: 'sv-slide' },
+    slides.push(h('section', { class: 'sv-slide', id: 'sv-slide-' + (i + 1) },
       h('header', { class: 'sv-slide-head' },
-        h('p', { class: 'ui text-muted m-0' }, `${i + 1} / ${cards.length}`),
-        h('h2', { class: 'display m-0' }, view.label || view.name),
-        h('p', { class: 'notation text-muted m-0' }, view.name + typesText(view.definitions)
+        h('p', { class: 'ui text-muted m-0' }, `${i + 1} / ${cards.length} · `, h('a', { href: '#sv-slide-0' }, '↑ Contents')),
+        h('h2', { class: 'display m-0' }, view.name),
+        h('p', { class: 'notation text-muted m-0' }, when(view.label && view.label !== view.name, view.label) + typesText(view.definitions)
           + (view.stakeholders.length ? ' · for ' + view.stakeholders.map((x) => x.label).join(', ') : ''))),
       view.doc ? h('p', { class: 'sv-slide-doc' }, view.doc) : null,
       h('div', { class: 'sv-slide-body' }, await contentOf(c))));
   }
   d.body.replaceChildren(backButton(w), ...slides.map((n) => d.importNode(n, true)));
+  // the contents and "↑ Contents" scroll within the tab: the address of the tab is that of the viewer, so following the
+  // link would load the viewer
+  for (const a of d.querySelectorAll('a[href^="#sv-slide-"]')) {
+    a.addEventListener('click', (e) => { e.preventDefault(); d.getElementById(a.getAttribute('href').slice(1))?.scrollIntoView({ block: 'start' }); });
+  }
   // move between the pages with the keyboard
   const pages = () => [...d.querySelectorAll('.sv-slide')];
   const current = () => { const y = w.scrollY + 10; let k = 0; pages().forEach((p, i) => { if (p.offsetTop <= y) k = i; }); return k; };
@@ -1685,6 +1704,7 @@ async function start(root, cfg) {
   function render(projectId, ms) {
     const v = core.readProject(model, projectId);
     aiModel = model; aiCore = core; aiJobs = []; aiProject = projectId;
+    aiGenerate = !(source?.kind === 'example' && source.main);
     if (source?.kind === 'server') setParams({ server: source.server, project: source.project, commit: source.commit, sysmod: projectId });
     const sections = projectSections(v);
     const holder = h('div', {}, sections);
@@ -1693,6 +1713,8 @@ async function start(root, cfg) {
     renderingOf = source?.kind !== 'example' || !ex ? () => null
       : ex.renderings ? (f) => ex.renderings[f] || null
         : (f) => (ex.views ?? ex.dir + 'views/') + f;
+    const mainProject = projectId === pickSel.options[0]?.value;
+    hasExampleAI = (id) => !!source?.main && (mainProject || id === v.environment?.id);
     // the views of the artifacts (the products of the SYSMOD steps) in the sections the SYSMOD Map Navigator leads to
     for (const [k, a] of Object.entries(v.artifacts || {})) {
       const sec = holder.querySelector('#' + targetOf(k));
@@ -1898,7 +1920,7 @@ async function start(root, cfg) {
       const elements = await elementsFromSources(cfg.engine, sources, ex.st);
       setStatus(ex.st, nf.format(elements.length) + ' elements', 'ok');
       setParams({ example: story ? `microstory-${story}` : 'drone' });
-      useElements(elements, { kind: 'example', label: story ? `SYSMOD MicroStory model: ${story}` : 'SYSMOD Delivery Drone example' });
+      useElements(elements, { kind: 'example', main: !story, label: story ? `SYSMOD MicroStory model: ${story}` : 'SYSMOD Delivery Drone example' });
     } catch (e) {
       setStatus(ex.st, '');
       showError(ex.err, e);

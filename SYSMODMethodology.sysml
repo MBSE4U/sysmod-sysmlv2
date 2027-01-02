@@ -44,7 +44,7 @@ library package SYSMODMethodology {
      * | 2     | identify | Named elements with a short text, optionally traced or classified                              | Is it about what exists, not how it is structured?                         | IdentifyStakeholders, IdentifyStakeholderNeeds, identifyUseCases |
      * | 3     | define   | Elements with fixed attributes and clear boundaries                                            | Must ambiguity be ruled out, without needing structure yet?                | DefineSystemObjectives |
      * | 4     | model    | Structure: contexts, parts, connections, allocations, and refinements                          | Does the result connect to other model elements as structure?              | ModelBrownfieldSystem, modelSpecificationContext, ModelSolutionArchitecture, modelFunctionalArchitecture, modelLogicalArchitecture, modelProductArchitecture, ModelSubProject |
-     * | 5     | specify  | Verifiable or executable content: measurable requirements, constraints, and verification cases | Can a tool or test evaluate the result?                                    | SpecifySystem, specifySystemRequirements, specifyVerificationCases, SpecifyVerificationContext, SpecifyTradeStudy |
+     * | 5     | specify  | Verifiable or executable content: measurable requirements, constraints, and verification cases | Can a tool or test evaluate the result?                                    | SpecifySystem, specifySystemRequirements, specifyVerificationCases, SpecifyVerificationContext, ImplementVerificationCases, SpecifyTradeStudy |
      *
      * SetupProject (with its nested step setupMBSEInfrastructure), IntegrateSubProjects, and PerformVerification are outside the scale: SetupProject organizes the project rather
      * than producing a product, IntegrateSubProjects combines the products of the sub-projects into the architecture of the parent
@@ -152,6 +152,7 @@ library package SYSMODMethodology {
         connection : MBSEMethodology::FacilitatesConnection connect modelingTool to sysmod.defaultProcess.modelSubProject;
         connection : MBSEMethodology::FacilitatesConnection connect modelingTool to sysmod.defaultProcess.integrateSubProjects;
         connection : MBSEMethodology::FacilitatesConnection connect modelingTool to sysmod.defaultProcess.specifyVerificationContext;
+        connection : MBSEMethodology::FacilitatesConnection connect modelingTool to sysmod.defaultProcess.implementVerificationCases;
         connection : MBSEMethodology::FacilitatesConnection connect modelingTool to sysmod.defaultProcess.performVerification;
         connection : MBSEMethodology::FacilitatesConnection connect modelingTool to sysmod.defaultProcess.specifyTradeStudy;
 
@@ -172,6 +173,7 @@ library package SYSMODMethodology {
         connection :> toolProductConnections connect modelingTool to sysmod.defaultProcess.modelSubProject.requirementFlowDown;
         connection :> toolProductConnections connect modelingTool to sysmod.defaultProcess.integrateSubProjects.productArchitecture;
         connection :> toolProductConnections connect modelingTool to sysmod.defaultProcess.specifyVerificationContext.verificationSpecification;
+        connection :> toolProductConnections connect modelingTool to sysmod.defaultProcess.implementVerificationCases.verificationSpecification;
         connection :> toolProductConnections connect modelingTool to sysmod.defaultProcess.performVerification.verificationReports;
         connection :> toolProductConnections connect modelingTool to sysmod.defaultProcess.specifyTradeStudy.tradeStudyReport;
 
@@ -336,13 +338,13 @@ library package SYSMODMethodology {
             * The default SYSMOD process: setupProject (with the nested step setupMBSEInfrastructure), modelBrownfieldSystem, describeProblemStatement, identifyStakeholders,
             * identifyStakeholderNeeds, describeSystemIdea, defineSystemObjectives, specifySystem, modelSolutionArchitecture (with the nested steps
             * modelFunctionalArchitecture, modelLogicalArchitecture, and modelProductArchitecture), modelSubProject, integrateSubProjects,
-            * specifyVerificationContext, and performVerification, in this order. Between modelSubProject and integrateSubProjects, each
+            * specifyVerificationContext, implementVerificationCases, and performVerification, in this order. Between modelSubProject and integrateSubProjects, each
             * sub-project performs its own process. specifyTradeStudy has no succession: it is performed for any architecture decision
             * with alternatives.
             * Verification is split into two parts: specifySystem specifies the verification cases against the black box specification system
             * (nested step specifyVerificationCases) before any solution architecture is modeled and returns the verification context with them,
-            * and specifyVerificationContext completes the verification context with the test systems and the system of interest, which can be
-            * any specialization of the specification system, e.g., a simulation model, a prototype, and finally the product system. Verification engineers thus take part from the specification on.
+            * specifyVerificationContext completes the verification context with the test systems and the system of interest, which can be
+            * any specialization of the specification system, e.g., a simulation model, a prototype, and finally the product system, and implementVerificationCases binds the verification cases to it. Verification engineers thus take part from the specification on.
             * The project that performs the process is referenced by thisProject. The project manager is the primary performer,
             * and the other roles are additional performers. Each step has a responsible role (responsibleFor), supporting roles
             * (supports), and owners of its output products (productOwnership), derived from the ISO/IEC/IEEE 15288 processes
@@ -453,7 +455,8 @@ library package SYSMODMethodology {
         first [0..1]modelSolutionArchitecture then [0..1]modelSubProject;
         first [0..1]modelSubProject then [0..1]integrateSubProjects;
         first [0..1]integrateSubProjects then [0..1]specifyVerificationContext;
-        first [0..1]specifyVerificationContext then [0..1]performVerification;
+        first [0..1]specifyVerificationContext then [0..1]implementVerificationCases;
+        first [0..1]implementVerificationCases then [0..1]performVerification;
         first [0..1]performVerification then done;
 
         // Flows for information coming from the outside or created by steps for project features.
@@ -642,13 +645,14 @@ library package SYSMODMethodology {
         flow from specifyVerificationContext.verificationSpecification to forkSpecifyVerificationContext.in_verificationSpecificationProduct;
         fork forkSpecifyVerificationContext {
             in item in_verificationSpecificationProduct : Products::VerificationSpecification;
-            out item out_verificationSpecificationProduct_PerformVerification : Products::VerificationSpecification = in_verificationSpecificationProduct;
+            out item out_verificationSpecificationProduct_ImplementVerificationCases : Products::VerificationSpecification = in_verificationSpecificationProduct;
             out part verificationContext : SYSMOD::SystemContext = in_verificationSpecificationProduct.verificationContext;
         }
         flow from forkSpecifyVerificationContext.verificationContext to thisProject.verificationContext;
 
-        // Perform Verification
-        flow from forkSpecifyVerificationContext.out_verificationSpecificationProduct_PerformVerification to performVerification.verificationSpecification;
+        // Implement Verification Cases
+        flow from forkSpecifyVerificationContext.out_verificationSpecificationProduct_ImplementVerificationCases to implementVerificationCases.verificationSpecification;
+        flow from implementVerificationCases.verificationSpecification to performVerification.verificationSpecification;
         flow from performVerification.verificationReports to thisProject.verificationContext.verificationReports;
 
         // Specify Trade Study: the decision context comes from the step that faces the architecture decision.
@@ -739,6 +743,12 @@ library package SYSMODMethodology {
         action specifyVerificationContext : Methods::SpecifyVerificationContext :> submethods { @StepStatus; }
         bind specifyVerificationContext.systemArchitect = systemArchitect;
         bind specifyVerificationContext.testEngineer = testEngineer;
+
+        connection :> responsibleFor connect testEngineer to implementVerificationCases;
+        connection :> supports connect verificationEngineer to implementVerificationCases;
+        connection :> productOwnership connect testEngineer to implementVerificationCases.verificationSpecification;
+        action implementVerificationCases : Methods::ImplementVerificationCases :> submethods { @StepStatus; }
+        bind implementVerificationCases.verificationEngineer = verificationEngineer;
 
         connection :> responsibleFor connect testEngineer to performVerification;
         connection :> supports connect verificationEngineer to performVerification;
@@ -1407,7 +1417,7 @@ library package SYSMODMethodology {
 
         action def SpecifyVerificationContext :> MBSEMethodology::Method {
             doc
-            /* Specifies the verification context returned by SpecifySystem: types it by a system context definition whose system of interest is the system under verification, which can be any specialization of the black box specification system, e.g., a simulation model, a prototype, or finally the integrated product system, since the verification context specializes the specification context, and adds the test systems, e.g., test benches or a wind tunnel, as actors. The verification cases of the context, specified in SpecifySystem, are bound to the system under verification and not changed. Refines the ISO 15288 Verification and Validation processes. */
+            /* Specifies the verification context returned by SpecifySystem: types it by a system context definition whose system of interest is the system under verification, which can be any specialization of the black box specification system, e.g., a simulation model, a prototype, or finally the integrated product system, since the verification context specializes the specification context, and adds the test systems, e.g., test benches or a wind tunnel, as actors. The verification cases of the context, specified in SpecifySystem, are not changed; ImplementVerificationCases binds them to the system under verification. Refines the ISO 15288 Verification and Validation processes. */
             item verificationPreparationCapability : SECapability::Capabilities::VerificationPreparationCapability :> providedCapabilities;
             item systemValidationCapability : SECapability::Capabilities::SystemValidationCapability :> providedCapabilities;
             ref part :>> primaryPerformer : Roles::VerificationEngineer {
@@ -1426,7 +1436,28 @@ library package SYSMODMethodology {
                 doc /* The verification context with the verification cases, completed by the step with the test systems and the system of interest. */
             }
             view verificationAndValidationView :> views, verificationSpecification.verificationAndValidationView {
-                doc /* The verification context that the step completes as tree diagram: the verification cases with the system under verification and the system requirements, stakeholder needs, and problem statement they verify and validate. */
+                doc /* The verification context that the step completes as tree diagram: the verification cases, the system under verification, and the system requirements, stakeholder needs, and problem statement they verify and validate. */
+            }
+            view verificationMatrixView :> views, verificationSpecification.verificationMatrixView {
+                doc /* The verification cases and the system requirements they verify as matrix. */
+            }
+        }
+
+        action def ImplementVerificationCases :> MBSEMethodology::Method {
+            doc
+            /* Implements the verification cases of the verification context for the system under verification: binds their subjects to the system of interest of the context and its elements, and elaborates the test procedures and what they need from the test systems, so that the cases can be performed. The objectives and verdicts specified in SpecifySystem are not changed. Refines the ISO 15288 Verification process. */
+            item verificationPreparationCapability : SECapability::Capabilities::VerificationPreparationCapability :> providedCapabilities;
+            ref part :>> primaryPerformer : Roles::TestEngineer {
+                doc /* The test engineer, who is responsible for the step. */
+            }
+            ref part verificationEngineer : ISO15288::Roles::VerificationEngineer :> additionalPerformers {
+                doc /* The verification engineer, who supports the implementation and checks it against the specified verification cases. */
+            }
+            inout item verificationSpecification : Products::VerificationSpecification :> inputs, outputs {
+                doc /* The verification context with the test systems and the system of interest; the step binds the verification cases to the system of interest and elaborates them. */
+            }
+            view verificationAndValidationView :> views, verificationSpecification.verificationAndValidationView {
+                doc /* The implemented verification cases as tree diagram with the system under verification and the requirements they verify. */
             }
             view verificationMatrixView :> views, verificationSpecification.verificationMatrixView {
                 doc /* The verification cases and the system requirements they verify as matrix, now bound to the system under verification. */
@@ -1444,7 +1475,7 @@ library package SYSMODMethodology {
                 doc /* The verification engineer, who supports the verification and assesses its results. */
             }
             in item verificationSpecification : Products::VerificationSpecification :> inputs {
-                doc /* The verification context completed by SpecifyVerificationContext: the verification cases, the test systems, and the system of interest. */
+                doc /* The verification context with the test systems, the system of interest, and the verification cases implemented by ImplementVerificationCases. */
             }
             out item verificationReports[*] : Products::VerificationReport :> outputs {
                 doc /* The verification reports with the results of the verification cases. */
@@ -1743,7 +1774,7 @@ library package SYSMODMethodology {
 
         item def VerificationSpecification :> ISO15288::Products::VerificationProcedures {
             doc /* The verification context with the verification cases, the test systems, and the system of interest.
-                 * Output of SpecifySystem, completed by SpecifyVerificationContext. */
+                 * Output of SpecifySystem, completed by SpecifyVerificationContext and ImplementVerificationCases. */
             ref part verificationContext : SYSMOD::SystemContext :> modelElements {
                 doc /* The verification context (Project::verificationContext). */
             }
@@ -1923,6 +1954,7 @@ library package SYSMODMethodology {
                     or e istype Methods::DescribeProblemStatement or e istype Methods::IdentifyStakeholders or e istype Methods::IdentifyStakeholderNeeds
                     or e istype Methods::DescribeSystemIdea or e istype Methods::DefineSystemObjectives or e istype Methods::SpecifySystem or e istype Methods::ModelSolutionArchitecture
                     or e istype Methods::ModelSubProject or e istype Methods::IntegrateSubProjects or e istype Methods::SpecifyVerificationContext
+                    or e istype Methods::ImplementVerificationCases
                     or e istype Methods::PerformVerification or e istype Methods::SpecifyTradeStudy
             }
         }
@@ -2219,7 +2251,7 @@ library package SYSMODMethodology {
                     * A4: #refinement dependencies from the functional elements to the system requirements (modelSolutionArchitecture, nested step modelFunctionalArchitecture).
                     * A5: #refinement dependencies from the logical elements to the system requirements (modelSolutionArchitecture, nested step modelLogicalArchitecture).
                     * A6: productSystemImpl satisfies systemRequirementSpecification (modelSolutionArchitecture, nested step modelProductArchitecture).
-                    * A7: verificationContext.verificationCases, i.e., the verification cases of A3 bound to the system under verification (specifyVerificationContext).
+                    * A7: verificationContext.verificationCases, i.e., the verification cases of A3 bound to the system under verification (implementVerificationCases).
                     * B1: brownfieldContext; C1: brownfieldContextImpl (modelBrownfieldSystem).
                     * B2: systemIdeaContext; C2: systemIdeaContextImpl (describeSystemIdea).
                     * B3: specificationContext with the system use cases; C3: specificationContextImpl (specifySystem).
@@ -2578,6 +2610,7 @@ library package SYSMODMethodology {
     #refinement dependency Methods::IntegrateSubProjects to ISO15288::Processes::Integration;
     #refinement dependency Methods::SpecifyVerificationContext to ISO15288::Processes::Verification;
     #refinement dependency Methods::SpecifyVerificationContext to ISO15288::Processes::Validation;
+    #refinement dependency Methods::ImplementVerificationCases to ISO15288::Processes::Verification;
     #refinement dependency Methods::PerformVerification to ISO15288::Processes::Verification;
     #refinement dependency Methods::SpecifyTradeStudy to ISO15288::Processes::DecisionManagement;
     #refinement dependency Methods::SpecifyTradeStudy to ISO15288::Processes::SystemAnalysis;

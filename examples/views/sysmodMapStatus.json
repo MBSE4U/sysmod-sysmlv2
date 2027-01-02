@@ -109,6 +109,11 @@
       "parent": ""
     },
     {
+      "name": "implementVerificationCases",
+      "type": "ImplementVerificationCases",
+      "parent": ""
+    },
+    {
       "name": "performVerification",
       "type": "PerformVerification",
       "parent": ""
@@ -220,6 +225,11 @@
           "source": "default"
         },
         "specifyVerificationContext": {
+          "status": "open",
+          "percentage": 0.0,
+          "source": "default"
+        },
+        "implementVerificationCases": {
           "status": "open",
           "percentage": 0.0,
           "source": "default"
@@ -336,6 +346,11 @@
           "source": "default"
         },
         "specifyVerificationContext": {
+          "status": "open",
+          "percentage": 0.0,
+          "source": "default"
+        },
+        "implementVerificationCases": {
           "status": "open",
           "percentage": 0.0,
           "source": "default"

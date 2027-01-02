@@ -515,7 +515,7 @@ check("overview for management: stages, sub-projects, on demand, who does what, 
     assert.ok(o.environmentId, "performed in the drone environment");
     assert.deepEqual(o.stages.map(s => s.title), ["Set up project", "Model brownfield system", "Describe problem statement", "Identify stakeholders",
         "Identify stakeholder needs", "Describe system idea", "Define system objectives", "Specify system", "Model solution architecture",
-        "Model sub-project", "Integrate sub-projects", "Specify verification context", "Perform verification"], "the stages in the order of the successions");
+        "Model sub-project", "Integrate sub-projects", "Specify verification context", "Implement verification cases", "Perform verification"], "the stages in the order of the successions");
     assert.deepEqual(o.onDemand.map(s => s.title), ["Specify trade study"], "on demand: the trade study");
     assert.equal(o.subProjects.from.name, "modelSubProject");
     assert.equal(o.subProjects.to.name, "integrateSubProjects");

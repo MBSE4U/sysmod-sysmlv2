@@ -2,6 +2,7 @@
 
 ## v5.1.10
 
+- SYSMOD: new step `implementVerificationCases` (`Methods::ImplementVerificationCases`, test engineer) between `specifyVerificationContext` and `performVerification`. It binds the verification cases to the system under verification and elaborates them; `specifyVerificationContext` now only specifies the context with the system under verification and the test systems. The SYSMOD Map shows it in cell A7.
 - SYSMOD viewer: the SYSMOD Map Navigator has a switch between the *Grid* view and a new *ZigZag* view, a path through the problem space and the solution space in the order of the SYSMOD steps.
 - SYSMOD viewer: functional, logical and product architecture are in a box *Solution Architectures*; the cells of the solution space are aligned to the bottom.
 - SYSMOD viewer: the cells of the SYSMOD Map Navigator have no bullets; in the box *System Specification* the specification architecture spans the width, with use cases and requirements side by side below.

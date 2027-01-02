@@ -31,7 +31,7 @@ The SYSMOD steps contribute to them, and so do the ISO/IEC/IEEE 15288 processes 
 | Problem | System Idea Development | DescribeSystemIdea | Business Or Mission Analysis |
 | Problem | Objective Setting | DefineSystemObjectives | Business Or Mission Analysis |
 | Specification | System Specification | SpecifySystem | System Requirements Definition |
-| Specification | Verification Preparation | SpecifySystem, SpecifyVerificationContext | Verification |
+| Specification | Verification Preparation | SpecifySystem, SpecifyVerificationContext, ImplementVerificationCases | Verification |
 | Solution | Architecture Development | ModelSolutionArchitecture | System Architecture Definition |
 | Solution | Architecture Decision | SpecifyTradeStudy | Decision Management, System Analysis |
 | Solution | Sub Project Collaboration | ModelSubProject | System Architecture Definition |

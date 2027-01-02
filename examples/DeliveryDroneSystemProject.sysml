@@ -102,7 +102,7 @@ package <DD> DeliveryDrone {
                 * scripts/generate_map_status.py. The charging concept trade study is done, the control
                 * station sub-project is modeled and its product architecture integrated. Verification has
                 * only started: MaxPayloadTest is the first verification case of the verification context;
-                * it is specified in specifySystem and bound to the product system in specifyVerificationContext. */
+                * it is specified in specifySystem and bound to the product system in implementVerificationCases. */
                 action :>> setupProject {
                     @StepStatus { status = StepStatusKind::done; percentage = 1.0 as Percentage; }
                     action :>> setupMBSEInfrastructure { @StepStatus { status = StepStatusKind::done; percentage = 1.0 as Percentage; } }
@@ -129,6 +129,7 @@ package <DD> DeliveryDrone {
                 action :>> modelSubProject { @StepStatus { status = StepStatusKind::done; percentage = 1.0 as Percentage; } }
                 action :>> integrateSubProjects { @StepStatus { status = StepStatusKind::done; percentage = 1.0 as Percentage; } }
                 action :>> specifyVerificationContext { @StepStatus { status = StepStatusKind::inProgress; percentage = 0.2 as Percentage; } }
+                action :>> implementVerificationCases { @StepStatus { status = StepStatusKind::inProgress; percentage = 0.1 as Percentage; } }
                 action :>> performVerification { @StepStatus { status = StepStatusKind::open; percentage = 0.0 as Percentage; } }
                 action :>> specifyTradeStudy { @StepStatus { status = StepStatusKind::done; percentage = 1.0 as Percentage; } }
             }
@@ -346,7 +347,8 @@ package <DD> DeliveryDrone {
             doc /* The verification context holds the verification cases specified with the
                    system requirements (step specifySystem), adds the wind tunnel as test system,
                    and binds the verification cases to the product system as system of
-                   interest (step specifyVerificationContext). */
+                   interest (steps specifyVerificationContext and
+                   implementVerificationCases). */
             verification maxPayloadTest : DD_SPECIFICATION::Verification::MaxPayloadTest :> verificationCases {
                 doc /* Specified together with the system requirements, before the solution
                        architecture: the flightTestTeam (VerificationEngineer) and the systems

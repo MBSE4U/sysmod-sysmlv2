@@ -4715,6 +4715,7 @@ const SUBCLASSES = {
   ConnectionUsage: ['InterfaceUsage', 'AllocationUsage'],
   RequirementUsage: ['ConcernUsage', 'ViewpointUsage', 'SatisfyRequirementUsage'],
   AttributeUsage: ['EnumerationUsage'],
+  UseCaseUsage: ['IncludeUseCaseUsage'],
 };
 
 /** 'table', 'tree', 'interconnection' or 'text' for a view with a fixed notation, else null */
@@ -4795,7 +4796,7 @@ function matches(M, el, expr) {
  * The elements a view is about in a project: the features of the project that the #viewedArtifact dependency of its view
  * definition names (if the view exposes some of them by name, only those), else what the view exposes.
  */
-function viewRoots(M, chain, project) {
+function viewRoots(M, chain, project, notation) {
   const ids = new Set(chain.map((e) => e['@id']));
   const suppliers = M.ofType('Dependency').filter((d) => M.all(d.client).some((c) => ids.has(c['@id']))).flatMap((d) => M.all(d.supplier));
   const exposed = M.all(chain[0].ownedRelationship).filter((r) => /Expose$/.test(r['@type']))
@@ -4803,7 +4804,12 @@ function viewRoots(M, chain, project) {
   const named = suppliers.filter((s) => exposed.some((e) => nameOf(e) === nameOf(s)));
   const roots = (named.length ? named : suppliers).flatMap((s) => {
     const qn = s.qualifiedName || '';
-    if (qn === SYSMOD.useCases) return roleOf(M, project, 'specificationContext', { transitive: true }).flatMap((c) => featuresOf(M, c, 'UseCaseUsage'));
+    if (qn === SYSMOD.project) return [project];
+    if (qn === SYSMOD.useCases) {
+      const contexts = roleOf(M, project, 'specificationContext', { transitive: true });
+      // a tree shows the context with its actors and the system of interest, not only the use cases
+      return notation === 'tree' ? contexts : contexts.flatMap((c) => featuresOf(M, c, 'UseCaseUsage'));
+    }
     return qn === `${SYSMOD.project}::${nameOf(s)}` ? roleOf(M, project, nameOf(s), { transitive: true }) : [];
   });
   return suppliers.length ? roots : exposed;
@@ -4819,7 +4825,7 @@ const ROW_LIMIT = 500;
 function viewContent(M, viewId, projectId) {
   const view = M.get(viewId), project = M.get(projectId);
   const notation = view && notationOf(M, view);
-  if (!project || (notation !== 'table' && notation !== 'text')) return null;
+  if (!project || !['table', 'text', 'tree'].includes(notation)) return null;
   const chain = viewChain(M, view);
   const filters = chain.flatMap((e) => M.all(e.ownedRelationship)).filter((r) => r['@type'] === 'ElementFilterMembership').map((r) => firstOwned(M, r));
   const rows = [], seen = new Set();
@@ -4827,7 +4833,8 @@ function viewContent(M, viewId, projectId) {
   const visit = (el, depth, level) => {
     if (seen.has(el['@id']) || el.isLibraryElement === true) return;
     seen.add(el['@id']);
-    const shown = filters.every((f) => matches(M, el, f));
+    // a tree starts at the element the view is about, also if that element itself does not pass the filters
+    const shown = (notation === 'tree' && level === 0) || filters.every((f) => matches(M, el, f));
     if (shown) {
       if (rows.length >= ROW_LIMIT) { truncated = true; return; }
       const values = {};
@@ -4841,6 +4848,10 @@ function viewContent(M, viewId, projectId) {
         shortName: el.shortName || el.declaredShortName || M.all(el.definition).map((d) => d.shortName || d.declaredShortName).find(Boolean) || '',
         type: typeNames(M, el).join(', '), doc: docOf(M, el), from: ends[0] || '', to: ends[1] || '',
         stakeholders: subjectStakeholders(M, el).join(', '), values,
+        value: valueOf(M, el),
+        // what the node of a tree says about the element: its SYSMOD keywords, else its kind
+        // (metadata about the model, not a keyword of the element: AI, StepStatus)
+        keywords: [...stereotypesOf(M, el)].filter((n) => n !== 'AI' && n !== 'StepStatus').join(', ') || (el['@type'] || '').replace(/Usage$/, '').replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase(),
       });
     }
     if (level >= 6) return;
@@ -4851,17 +4862,17 @@ function viewContent(M, viewId, projectId) {
       visit(f, depth + (shown ? 1 : 0), level + 1);
     }
   };
-  for (const root of viewRoots(M, chain, project)) {
+  for (const root of viewRoots(M, chain, project, notation)) {
     const at = rows.length;
     visit(root, 0, 0);
     // a container without content of its own (e.g. the list of the needs) is not a row
     const first = rows[at];
-    if (first?.id === root['@id'] && rows.length > at + 1 && !first.doc && !Object.keys(first.values).length) {
+    if (notation === 'table' && first?.id === root['@id'] && rows.length > at + 1 && !first.doc && !Object.keys(first.values).length) {
       rows.splice(at, 1);
       for (const r of rows.slice(at)) r.depth = Math.max(0, r.depth - 1);
     }
   }
-  return { notation, rows, truncated };
+  return { notation, rows, truncated, title: nameOf(project) };
 }
 
 /**

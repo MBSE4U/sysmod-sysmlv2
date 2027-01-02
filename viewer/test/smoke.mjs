@@ -85,6 +85,9 @@ for (const mode of ["passthrough", "closure"]) {
         const rows = (key, name) => core.viewContent(M, a[key].views.find((x) => x.name === name).id, project.id)?.rows.map((r) => r.name);
         same(rows("STAKE", "stakeholdersView"), ["logisticCompany", "droneOperator", "recipient", "regulator"], "stakeholders");
         same(rows("NE", "stakeholderNeedsView"), ["reliableDelivery", "safeOperation", "lowDeliveryCost"], "needs");
+        same(rows("PS", "problemStatementView"), ["problemStatement"], "problem statement tree");
+        const tree = rows("UC", "useCasesView");
+        assert(tree[0] === "deliveryDroneSpecificationContext" && tree.includes("deliverPackage") && tree.includes("operator"), "use case tree: " + tree);
         same(rows("RE", "systemRequirementsView"), ["deliveryDroneSystemRequirementsSpecification", "maxPayloadMass", "airCharging"], "requirements");
     });
     check(`${mode}: the completeness rules cover the solution space`, () => {

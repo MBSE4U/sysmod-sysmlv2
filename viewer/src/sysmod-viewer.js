@@ -958,7 +958,7 @@ function viewCard(view, subjectId) {
     card.addEventListener('toggle', () => { if (card.open && !loaded) { loaded = true; void tryAt(0); } });
   }
   // without a picture (a model of one's own): tables and texts are drawn from the model
-  const live = !files.length && !view.ai && (view.notation === 'table' || view.notation === 'text');
+  const live = !files.length && !view.ai && ['table', 'text', 'tree'].includes(view.notation);
   if (live) {
     const slot = h('div', { class: 'sv-view-rendering' });
     body.append(slot);
@@ -983,7 +983,68 @@ function viewCard(view, subjectId) {
   return card;
 }
 
-/** A table or textual view drawn from the model of the shown project */
+/** The lines of a text in a box: at most max lines of width characters, the rest cut with an ellipsis */
+function wrapLines(text, width, max) {
+  const lines = [''];
+  for (const word of String(text || '').split(/\s+/).filter(Boolean)) {
+    const w = word.length > width ? word.slice(0, width - 1) + '…' : word;
+    const line = lines[lines.length - 1];
+    if (!line) lines[lines.length - 1] = w;
+    else if (line.length + w.length < width) lines[lines.length - 1] = line + ' ' + w;
+    else lines.push(w);
+  }
+  if (lines.length > max) { lines.length = max; lines[max - 1] = lines[max - 1].slice(0, width - 2) + ' …'; }
+  return lines.filter(Boolean);
+}
+
+/** A tree diagram from left to right: the rows (in tree order, with their depth) as boxes connected to their parents */
+function treeDiagram({ rows, title }, view) {
+  const W = 270, GAP = 44, ROW = 15, PAD = 8, CHARS = 40;
+  const roots = [], stack = [];
+  for (const r of rows) {
+    const node = { r, children: [] };
+    stack.length = Math.min(stack.length, r.depth);
+    (stack.length ? stack[stack.length - 1].children : roots).push(node);
+    stack.push(node);
+  }
+  // several trees hang below the project
+  const root = roots.length === 1 ? roots[0] : { r: { name: title, keywords: 'project' }, children: roots };
+  let bottom = 0, deepest = 0;
+  const nodes = [];
+  const place = (node, depth) => {
+    const { r } = node;
+    const about = r.value || r.values?.name || r.doc || '';
+    node.lines = [
+      { text: '«' + r.keywords + '»', cls: 'sv-tr-kw' },
+      ...wrapLines(r.name + (r.type ? ' : ' + r.type : ''), CHARS - 4, 2).map((text) => ({ text, cls: 'sv-tr-name' })),
+      ...wrapLines(about, CHARS, 3).map((text) => ({ text, cls: 'sv-tr-text' })),
+    ];
+    node.h = node.lines.length * ROW + 2 * PAD;
+    node.x = depth * (W + GAP) + 1;
+    deepest = Math.max(deepest, depth);
+    const top = bottom;
+    for (const c of node.children) place(c, depth + 1);
+    if (node.children.length) {
+      const first = node.children[0], last = node.children[node.children.length - 1];
+      node.y = Math.max(top, (first.y + first.h / 2 + last.y + last.h / 2) / 2 - node.h / 2);
+    } else node.y = top + 1;
+    bottom = Math.max(bottom, node.y + node.h + 12);
+    nodes.push(node);
+  };
+  place(root, 0);
+  const width = (deepest + 1) * (W + GAP) - GAP + 2;
+  return s('svg', { class: 'sv-tree', viewBox: `0 0 ${width} ${bottom}`, width, height: bottom, role: 'img', 'aria-label': 'Tree diagram of the view ' + (view.label || view.name) },
+    nodes.flatMap((n) => n.children.map((c) => {
+      const y1 = n.y + n.h / 2, y2 = c.y + c.h / 2, mid = n.x + W + GAP / 2;
+      return s('path', { class: 'sv-tr-line', d: `M ${n.x + W} ${y1} H ${mid} V ${y2} H ${c.x}` });
+    })),
+    nodes.map((n) => s('g', {},
+      s('title', {}, [n.r.name, n.r.value || n.r.doc].filter(Boolean).join('\n')),
+      s('rect', { class: 'sv-tr-box', x: n.x, y: n.y, width: W, height: n.h, rx: 4 }),
+      n.lines.map((l, i) => s('text', { class: l.cls, x: n.x + PAD, y: n.y + PAD + (i + 1) * ROW - 4 }, l.text)))));
+}
+
+/** A table, textual or tree view drawn from the model of the shown project */
 function liveOutput(view) {
   const content = aiCore.viewContent(aiModel, view.id, aiProject);
   if (!content?.rows.length) return h('p', { class: 'ui text-muted m-0' }, 'The model has no elements for this view yet.');
@@ -992,6 +1053,7 @@ function liveOutput(view) {
   if (content.notation === 'text') {
     return h('div', {}, rows.map((r) => h('div', {}, h('p', { class: 'font-semibold m-0' }, r.name), r.doc ? h('p', { class: 'm-0' }, r.doc) : null)), note);
   }
+  if (content.notation === 'tree') return h('div', { class: 'sv-live' }, treeDiagram(content, view), note);
   const spaced = (k) => { const t = k === 'name' ? 'full name' : k.replace(/(?<=[a-z0-9])(?=[A-Z])/g, ' ').toLowerCase(); return t.charAt(0).toUpperCase() + t.slice(1); };
   const column = (title, get, cls) => (rows.some(get) ? [{ title, get, cls }] : []);
   const attributes = [...new Set(rows.flatMap((r) => Object.keys(r.values)))];

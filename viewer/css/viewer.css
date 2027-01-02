@@ -261,7 +261,6 @@ button, input, select { font: inherit; color: inherit; }
 .sv-cell { flex: 1 1 9rem; display: flex; gap: 0.45rem; align-items: baseline; font-family: var(--font-ui); font-size: 0.9375rem; padding: 0.55rem 0.7rem; border: 1.5px dashed color-mix(in oklab, var(--line) 50%, transparent); border-radius: 6px; color: var(--muted); text-decoration: none; }
 .sv-cell.on { border-style: solid; border-color: var(--c-methods); color: var(--ink); font-weight: 600; background: color-mix(in oklab, var(--c-methods) 9%, var(--surface)); }
 .sv-cell.on:hover { background: var(--mark); color: var(--on-mark); }
-.sv-cell-mark { color: var(--c-methods); font-size: 0.75rem; }
 .sv-checks { list-style: none; margin: 0.75rem 0 0; padding: 0; display: grid; gap: 0.4rem; max-width: 52rem; font-family: var(--font-ui); font-size: 0.9375rem; }
 .sv-check { display: flex; gap: 0.6rem; align-items: baseline; }
 .sv-check-mark { flex: none; width: 1.25rem; text-align: center; font-weight: 700; }

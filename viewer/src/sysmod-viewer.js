@@ -150,7 +150,7 @@ async function elementsFromJsonFiles(files) {
 // ---------- rendering of a SYSMOD project ----------
 
 const MAP = {
-  problem: [['FEATURE'], ['STAKE', 'PS'], ['NE'], { title: 'System Specification', keys: ['SC', 'RE', 'UC'] }],
+  problem: [['FEATURE'], ['STAKE', 'PS'], ['NE'], { title: 'System Specification', rows: [['SC'], ['UC', 'RE']] }],
   solution: [['BFAC'], ['SIC'], ['FUC', 'LAC', 'PAC']],
 };
 const LABEL = {
@@ -225,11 +225,11 @@ let plemlEditor = '/tools/pleml-editor/';
 function featureCell(v) {
   if (!v.map.FEATURE) {
     return h('span', { class: 'sv-cell', title: 'The model has no element with the PLEML keyword #featureTree' },
-      h('span', { class: 'sv-cell-mark', 'aria-hidden': 'true' }, '□'), 'No PLEML Feature Tree found');
+      'No PLEML Feature Tree found');
   }
   const names = v.featureTrees.map((t) => t.name).join(', ');
   return h('a', { class: 'sv-cell on', href: plemlEditor, target: '_blank', rel: 'noopener', title: 'Open the PLEML editor (feature tree: ' + names + ')' },
-    h('span', { class: 'sv-cell-mark', 'aria-hidden': 'true' }, '■'), LABEL.FEATURE, h('span', { class: 'sr-only' }, ' (PLEML feature tree ' + names + ', opens the PLEML editor in a new tab)'));
+    LABEL.FEATURE, h('span', { class: 'sr-only' }, ' (PLEML feature tree ' + names + ', opens the PLEML editor in a new tab)'));
 }
 
 function mapCell(v, k, label = LABEL[k]) {
@@ -237,10 +237,10 @@ function mapCell(v, k, label = LABEL[k]) {
   const on = v.map[k];
   if (!on) {
     return h('span', { class: 'sv-cell', title: label + ': not in the model' },
-      h('span', { class: 'sv-cell-mark', 'aria-hidden': 'true' }, '□'), label, h('span', { class: 'sr-only' }, ' (not in the model)'));
+      label, h('span', { class: 'sr-only' }, ' (not in the model)'));
   }
   return h('a', { class: 'sv-cell on', href: '#' + targetOf(k), title: 'Go to ' + label, onclick: (e) => { if (e.currentTarget.classList.contains('sv-cell-hidden')) e.preventDefault(); } },
-    h('span', { class: 'sv-cell-mark', 'aria-hidden': 'true' }, '■'), label, h('span', { class: 'sr-only' }, ' (in the model)'));
+    label, h('span', { class: 'sr-only' }, ' (in the model)'));
 }
 
 /** A row of cells of the Map Navigator, or a box with a title around the cells of the parts of one artifact */
@@ -249,12 +249,12 @@ function mapRow(v, row) {
   return h('div', { class: 'sv-map-box', role: 'group', 'aria-label': row.title },
     h('p', { class: 'ui sv-map-box-h' }, row.title),
     // inside its box the specification architecture goes without the word "System"
-    h('div', { class: 'sv-row' }, row.keys.map((k) => mapCell(v, k, k === 'SC' ? 'Specification Architecture' : LABEL[k]))));
+    row.rows.map((keys) => h('div', { class: 'sv-row' }, keys.map((k) => mapCell(v, k, k === 'SC' ? 'Specification Architecture' : LABEL[k])))));
 }
 
 function mapSection(v) {
   const jump = (id, kind, name) => h('a', { class: 'sv-cell on', href: '#' + id, title: 'Go to the ' + kind },
-    h('span', { class: 'sv-cell-mark', 'aria-hidden': 'true' }, '■'), h('span', {}, kind + ': ' + name));
+    h('span', {}, kind + ': ' + name));
   const sysmodMap = h('div', { class: 'sv-map' },
     h('div', { class: 'sv-row sv-map-context' },
       jump('sv-project', 'Project', v.name),
